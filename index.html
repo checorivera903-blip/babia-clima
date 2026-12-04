@@ -2,7 +2,11 @@
 <html lang="es" class="tv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07100c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Babia Clima">
 <meta name="robots" content="noindex">
 <title>Babia · Monitoreo agroclimático</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +20,7 @@
 html{font-size:16px}
 html.tv{font-size:calc(min(100vw / 1920, 100vh / 1080) * 16)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Archivo,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body{margin:0;background:radial-gradient(1400px 700px at 0% -10%,#143823 0%,transparent 60%),radial-gradient(1100px 600px at 100% 0%,#0f2a2a 0%,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font-family:Archivo,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 html.tv body{height:100vh;overflow:hidden}
 html.tv.hidecur,html.tv.hidecur *{cursor:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -31,6 +35,8 @@ html.desk .app{padding:14px;gap:12px}
 .brand{display:flex;align-items:center;gap:1rem;flex:none}
 .logo{display:flex;align-items:center;gap:.5rem;height:3rem}
 .logo img{height:3rem;width:auto;display:block}
+.logo .plate{background:#fff;border-radius:.8rem;padding:.35rem .8rem;display:flex;align-items:center;height:3.4rem;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.35)}
+.logo .plate img{height:2.4rem}
 .logo .wm{font-weight:800;font-size:2.1rem;letter-spacing:-.02em;color:var(--ink)}
 .logo svg{width:2.4rem;height:2.4rem}
 .brand .sep{width:1px;height:2.6rem;background:var(--line)}
@@ -74,9 +80,9 @@ html.tv .gear{opacity:.35}html.tv .gear:hover{opacity:1}
 .banner{display:flex;align-items:stretch;gap:.7rem;min-height:4.2rem}
 .banner .lead{flex:none;display:flex;flex-direction:column;justify-content:center;padding:.5rem 1.1rem;border-radius:.8rem;background:var(--panel);border:1px solid var(--line);min-width:13rem}
 .banner .lead b{font-size:1.25rem}.banner .lead span{color:var(--mut);font-size:.85rem}
-.banner.l2 .lead{background:var(--hi);border-color:var(--hi);color:#1a0705}.banner.l2 .lead span{color:#3d0f0a}
-.banner.l1 .lead{background:var(--mod);border-color:var(--mod);color:#231700}.banner.l1 .lead span{color:#4a3300}
-.banner.l0 .lead{background:#123a28;border-color:#1d5a3d}
+.banner.l2 .lead{background:linear-gradient(135deg,#ff6b5c,#e0372b);border-color:var(--hi);color:#1a0705}.banner.l2 .lead span{color:#3d0f0a}
+.banner.l1 .lead{background:linear-gradient(135deg,#ffc24d,#e89a12);border-color:var(--mod);color:#231700}.banner.l1 .lead span{color:#4a3300}
+.banner.l0 .lead{background:linear-gradient(135deg,#1c6b45,#124a30);border-color:#2a7a52}
 .alerts{flex:1;display:flex;gap:.7rem;overflow:hidden}
 .al{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:.15rem;padding:.45rem 1rem;border-radius:.8rem;background:var(--panel);border:1px solid var(--line);border-left:.35rem solid var(--mod);max-width:28rem}
 .al.l2{border-left-color:var(--hi);background:#24110f}
@@ -86,6 +92,8 @@ html.tv .gear{opacity:.35}html.tv .gear:hover{opacity:1}
 .al .tag{display:inline-block;font-size:.72rem;font-weight:700;padding:.05rem .4rem;border-radius:.3rem;background:#24384d;color:#bfe0ff;margin-left:.4rem;vertical-align:.12rem}
 html.desk .banner{flex-direction:column}html.desk .alerts{flex-direction:column}html.desk .al{max-width:none}
 </style>
+<section class="hello"><h1 id="hi">Clima en campo</h1><p id="hip"></p></section>
+<section id="sum" class="sum"></section>
 <section id="banner" class="banner l0" aria-live="polite"></section>
 
 <style>
@@ -95,24 +103,28 @@ html.desk .banner{flex-direction:column}html.desk .alerts{flex-direction:column}
 html.tv .view{position:absolute;inset:0}
 .grid8{gap:.75rem;grid-template-columns:repeat(var(--c,4),minmax(0,1fr));grid-template-rows:repeat(var(--r,2),minmax(0,1fr))}
 html.desk .grid8{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));grid-template-rows:none}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.95rem 1.1rem;display:flex;flex-direction:column;gap:.6rem;position:relative;overflow:hidden}
+.card{background:linear-gradient(165deg,#13251c 0%,#0c1712 70%);border:1px solid #1f3a2c;border-radius:1rem;box-shadow:0 .8rem 2rem -1rem rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);padding:.95rem 1.1rem;display:flex;flex-direction:column;gap:.6rem;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;inset:0 auto 0 0;width:.35rem;background:var(--ok)}
 .card.l1::before{background:var(--mod)}.card.l2::before{background:var(--hi)}
-.card.l2{background:linear-gradient(180deg,#22130f,var(--panel) 45%)}
+.card.l2{background:linear-gradient(165deg,#2c1510 0%,#120f0c 60%,#0c1712 100%);border-color:#4a2219}
+.card.l1{background:linear-gradient(165deg,#251d0b 0%,#0f150f 60%,#0c1712 100%);border-color:#3d3214}
+.card::after{content:"";position:absolute;right:-3rem;top:-3rem;width:9rem;height:9rem;border-radius:50%;background:radial-gradient(circle,rgba(143,209,79,.10),transparent 70%);pointer-events:none}
+.card.l1::after{background:radial-gradient(circle,rgba(245,179,53,.14),transparent 70%)}.card.l2::after{background:radial-gradient(circle,rgba(255,91,79,.16),transparent 70%)}
 .c-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
 .c-hd h2{margin:0;font-size:1.65rem;line-height:1.1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-hd .sub{color:var(--mut);font-size:.9rem;margin-top:.2rem;white-space:nowrap}
 .pill{flex:none;font-size:.85rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;background:#123a28;color:#7ff0b8}
-.pill.l1{background:var(--mod);color:#231700}.pill.l2{background:var(--hi);color:#1a0705}
+.pill.l1{background:var(--mod);color:#231700}.pill.l2{background:var(--hi);color:#1a0705;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(255,91,79,.5)}to{box-shadow:0 0 0 .35rem rgba(255,91,79,0)}}
 .c-now{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:.7rem}
-.c-now .ico{width:4.4rem;height:4.4rem}
-.c-now .tmp{font-size:4.6rem;font-weight:700;line-height:.9;letter-spacing:-.03em}
+.c-now .ico{width:4.4rem;height:4.4rem;filter:drop-shadow(0 0 .9rem rgba(255,200,69,.25))}
+.c-now .tmp{font-size:4.6rem;font-weight:800;line-height:.9;letter-spacing:-.04em;background:linear-gradient(180deg,#fff 30%,#bfe3cc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .c-now .cond{display:flex;flex-direction:column;gap:.25rem;text-align:right}
 .c-now .cond b{font-size:1.15rem;font-weight:600;line-height:1.15}
 .c-now .cond span{color:var(--mut);font-size:1.1rem;white-space:nowrap}
 .c-now .cond span em{font-style:normal;color:var(--ink);font-weight:700}
 .mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
-.met{background:var(--panel2);border-radius:.6rem;padding:.45rem .65rem}
+.met{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.04);border-radius:.6rem;padding:.45rem .65rem}
 .met span{display:block;color:var(--mut);font-size:.85rem;white-space:nowrap}
 .met b{font-size:1.5rem;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:.3rem}
 .met b small{font-size:.8rem;color:var(--mut);font-weight:500}
@@ -178,16 +190,80 @@ html.desk .mx-wrap{overflow-x:auto}html.desk table.mx{min-width:980px}
 .foot a{color:var(--dim)}
 html.desk .foot{flex-direction:column;align-items:flex-start}
 @media (max-width:760px){
- html.desk .top{flex-wrap:wrap;gap:10px}html.desk .brand{gap:10px}html.desk .logo,html.desk .logo img{height:32px}html.desk .logo .wm{font-size:24px}html.desk .logo svg{width:26px;height:26px}
- html.desk #dte{display:none}html.desk .sync{font-size:12px;padding:6px 10px}html.desk .gear{width:40px;height:40px}html.desk .tabs{order:3;width:100%;margin:0;overflow-x:auto}
+ html.desk .top{gap:10px}html.desk .brand{gap:10px}html.desk .logo,html.desk .logo img{height:32px}html.desk .logo .wm{font-size:24px}html.desk .logo svg{width:26px;height:26px}
+ html.desk #dte{display:none}html.desk .sync{font-size:12px;padding:6px 10px}html.desk .gear{width:40px;height:40px}
  html.desk .meta{margin-left:auto;gap:10px}html.desk .fx{display:none}html.desk .brand .sep,html.desk .brand .t2{display:none}
- html.desk .t1{font-size:1rem}html.desk .clk{font-size:1.4rem}
+}
+.tabs svg{display:none}.tabs .sn{display:none}
+.rkm{display:none}
+.sum{display:none}
+html.desk .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{border-radius:14px;padding:12px 12px 10px;background:rgba(255,255,255,.04);border:1px solid var(--line);position:relative;overflow:hidden}
+.sum b{display:block;font-size:30px;font-weight:800;line-height:1}
+.sum span{font-size:12px;color:var(--mut)}
+.sum .s2{background:linear-gradient(150deg,rgba(255,91,79,.28),rgba(255,91,79,.06));border-color:rgba(255,91,79,.45)}.sum .s2 b{color:#ff8a7f}
+.sum .s1{background:linear-gradient(150deg,rgba(245,179,53,.25),rgba(245,179,53,.05));border-color:rgba(245,179,53,.4)}.sum .s1 b{color:#ffd27a}
+.sum .s0{background:linear-gradient(150deg,rgba(62,207,142,.22),rgba(62,207,142,.04));border-color:rgba(62,207,142,.35)}.sum .s0 b{color:#7ff0b8}
+.hello{display:none}
+html.desk .hello{display:block}
+.hello h1{margin:2px 0 0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.hello p{margin:4px 0 0;color:var(--mut);font-size:14px}
+@media (max-width:760px){
+ html.desk body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ html.desk .app{padding:calc(10px + env(safe-area-inset-top)) 12px 16px;gap:12px}
+ html.desk .top{position:sticky;top:0;z-index:5;background:rgba(7,16,12,.97);margin:calc(-10px - env(safe-area-inset-top)) -12px 0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);flex-wrap:nowrap!important}
+ html.desk .brand .t1{display:none}
+ html.desk .logo .plate{height:38px;padding:4px 10px;border-radius:10px}html.desk .logo .plate img{height:28px}
+ html.desk .c-now .tmp{font-size:54px}
+ html.desk .meta>div:nth-child(2){display:none}
+ html.desk .sync{font-size:12px!important}
+ html.desk .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:6;margin:0;width:auto;order:0;border-radius:0;border:0;border-top:1px solid var(--line);background:rgba(10,20,15,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:6px 10px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible}
+ html.desk .tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 14px;border-radius:12px;font-size:12px;min-width:84px;min-height:52px;justify-content:center}
+ html.desk .tabs button.on{background:#15291f;box-shadow:none;color:var(--leaf)}
+ html.desk .tabs svg{display:block;width:22px;height:22px}html.desk .tabs .ln{display:none}html.desk .tabs .sn{display:block}
+ html.desk .banner{gap:8px}
+ html.desk .banner .lead{min-width:0;padding:12px 14px;border-radius:14px}
+ html.desk .banner .lead b{font-size:17px}html.desk .banner .lead span{font-size:13px}
+ html.desk .alerts{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:0 -12px;padding:0 12px 4px;scrollbar-width:none}
+ html.desk .alerts::-webkit-scrollbar{display:none}
+ html.desk .al{flex:0 0 82%;max-width:none;scroll-snap-align:start;padding:10px 14px;border-radius:12px}
+ html.desk .al.calm{flex-basis:100%}
+ html.desk .al .a1{font-size:15px}html.desk .al .a2{font-size:13px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ html.desk .grid8{grid-template-columns:minmax(0,1fr);gap:12px}
+ html.desk .card{padding:14px 16px;border-radius:16px;gap:10px}
+ html.desk .c-hd h2{font-size:21px}html.desk .c-hd .sub{font-size:13px}
+ html.desk .pill{font-size:12px}
+ html.desk .c-now{grid-template-columns:52px auto minmax(0,1fr);gap:10px}
+ html.desk .c-now .ico{width:52px;height:52px}
+ html.desk .c-now .tmp{font-size:52px}
+ html.desk .c-now .cond b{font-size:15px}
+ html.desk .c-now .cond span{font-size:14px;white-space:normal}
+ html.desk .mets{gap:6px}html.desk .met{padding:7px 9px;border-radius:10px}
+ html.desk .met span{font-size:11px}html.desk .met b{font-size:18px}html.desk .met b small{font-size:11px}
+ html.desk .rain{grid-template-columns:repeat(3,minmax(0,1fr))}html.desk .rain .lbl{grid-column:1/-1}
+ html.desk .rain .lbl br{display:none}html.desk .rb div:last-child{font-size:13px}html.desk .rb div:last-child b{font-size:15px}
+ html.desk .chip{font-size:14px}
+ html.desk .wk{gap:3px}html.desk .dy{padding:7px 0;border-radius:9px}
+ html.desk .dy .dn{font-size:11px}html.desk .dy svg{width:26px;height:26px}
+ html.desk .dy .mx{font-size:15px}html.desk .dy .mn{font-size:13px}html.desk .dy .pp,html.desk .dy .mm{font-size:10.5px}
+ html.desk .wkleg{font-size:11px;flex-wrap:wrap;gap:4px 12px}
+ html.desk .rkhd{flex-direction:column;align-items:flex-start;gap:4px}html.desk .rkhd h3{font-size:18px}html.desk .rkhd p{display:none}
+ html.desk .mx-wrap{display:none}
+ html.desk .rkm{display:grid;gap:12px}
+ html.desk .rkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ html.desk .rt{background:var(--panel2);border-radius:10px;padding:7px 6px;display:flex;flex-direction:column;gap:2px;text-align:center}
+ html.desk .rt span{font-size:11px;color:var(--mut)}html.desk .rt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.desk .rt em{font-style:normal;font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html.desk .rt.l1{background:#3a2a08;box-shadow:inset 0 0 0 1px #8a6414}html.desk .rt.l1 em{color:#f3d189}
+ html.desk .rt.l2{background:#3f1512;box-shadow:inset 0 0 0 1px #a8352c}html.desk .rt.l2 em{color:#ffb4ac}
+ html.desk .foot{font-size:11px;gap:6px}
+ .modal{place-items:stretch}.sheet{width:100vw;max-height:none;height:100%;border-radius:0;border:0;padding-top:env(safe-area-inset-top)}
+ .sh-ft{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 }
 </style>
 <footer class="foot">
   <div id="dots" class="dots"></div>
   <div class="disc">Indicadores de riesgo calculados a partir del pronóstico meteorológico; no representan daño confirmado en campo. Lluvia de las últimas 24 h estimada por modelo.</div>
-  <div>Datos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · Avisos EUA: NWS</div>
+  <div><b style="color:var(--leaf)">Fresh n' Tasty</b> · Datos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · Avisos EUA: NWS</div>
 </footer>
 </div>
 
@@ -227,6 +303,8 @@ html.desk .foot{flex-direction:column;align-items:flex-start}
 <script>
 {
 /* ---------- Configuración por defecto ---------- */
+const BABIA_LOGO = 'https://static.wixstatic.com/media/5d9c4f_1d53be684ed24eca80fc9c590e925c37~mv2.png';
+window.BABIA_WM = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36C9 30 6 19 12 8c6 4 9 9 8 16 1-7 5-12 12-14 3 12-2 22-12 26z" fill="#8fd14f"/><path d="M20 36c0-9 0-15 6-22" stroke="#07100c" stroke-width="2" fill="none"/></svg><span class="wm">babia</span>';
 const DEF = {
   locations: [
     {id:'cerritos',   name:'Cerritos',        state:'Guanajuato', country:'MX', lat:20.9820, lon:-100.8000, on:true},
@@ -370,7 +448,7 @@ function analyze(d){
   for (const D of dl){
     if (D.tmax < 18) continue;
     const l = Math.min(ge(D.rain, T.rainM, T.rainH), ge(D.wet, T.wetM, T.wetH));
-    if (l > pin.l) pin = {l, v:fMM(D.rain)+' '+uMM()+' · '+D.wet+' h', t:D.t, day:true};
+    if (l > pin.l) pin = {l, v:'Sí · '+fMM(D.rain)+' '+uMM(), t:D.t, day:true};
   }
   out.pin = pin;
   out.field = {l:ge(tot, T.fieldM, T.fieldH), v:fMM(tot)+' '+uMM(), t:now, span:true};
@@ -378,7 +456,7 @@ function analyze(d){
   const run = th => { let best=0, cur=0, st=null, bs=null; for (const i of idx){ if (num(rh[i])>=th){ if(!cur) st=h.time[i]; cur++; if(cur>best){best=cur; bs=st;} } else cur=0; } return {best, bs}; };
   const rH = run(T.rhH), rM = run(T.rhM);
   const rl = rH.best >= T.rhHours ? 2 : rM.best >= T.rhHours ? 1 : 0;
-  out.rh = {l:rl, v:rM.best+' h ≥'+T.rhM+'%', t:(rl===2?rH.bs:rM.bs) || now};
+  out.rh = {l:rl, v:rM.best+' h', t:(rl===2?rH.bs:rM.bs) || now};
   if (!S.show.risk) for (const k in out) out[k].l = 0;
   out.max = Math.max(...RISKS.map(r=>out[r.k].l));
   return out;
@@ -522,7 +600,7 @@ function cardNow(x){
   const T = S.th, scale = Math.max(T.rainH*1.5, dv.n72||0);
   const rb = (lbl, v, lv) => `<div class="rb l${lv}"><div class="bar"><i style="width:${isNaN(v)?0:Math.min(100, v/scale*100).toFixed(0)}%"></i></div><div>${lbl} <b>${fMM(v)}</b></div></div>`;
   const lr = v => ge(v, T.rainM, T.rainH);
-  const rain = S.show.rain ? `<div class="rain"><div class="lbl">Lluvia<br>esperada (${uMM()})</div>${rb('24 h', dv.n24, lr(dv.n24))}${rb('48 h', dv.n48, 0)}${rb('72 h', dv.n72, 0)}</div>` : '';
+  const rain = S.show.rain ? `<div class="rain"><div class="lbl">Lluvia <br>esperada (${uMM()})</div>${rb('24 h', dv.n24, lr(dv.n24))}${rb('48 h', dv.n48, 0)}${rb('72 h', dv.n72, 0)}</div>` : '';
   const act = RISKS.map(r=>({...rk[r.k], ...r})).filter(r=>r.l>0).sort((a,b)=>b.l-a.l||a.t-b.t);
   const nws = (S.show.nws && NWS[l.id]) || [];
   let chips = act.slice(0, nws.length ? 1 : 2).map(r => `<div class="chip l${r.l}"><i></i><b>${r.n} ${r.v}</b><span>${r.span?'72 h':whenLbl(r.t, tz, r.day)}</span></div>`).join('');
@@ -563,7 +641,9 @@ function viewRisk(xs){
   const T = S.th;
   return `<div class="rkhd"><h3>Matriz de riesgo agroclimático · próximas 72 horas</h3>
     <p>Helada ≤${T.frostM}° / ≤${T.frostH}° · Calor ≥${T.heatM}° / ≥${T.heatH}° · Lluvia ≥${T.rainM} / ≥${T.rainH} mm/día · Ráfagas ≥${T.gustM} / ≥${T.gustH} km/h · Humedad ≥${T.rhM}% / ≥${T.rhH}% por ${T.rhHours} h · Hoja mojada ≥${T.wetM} / ≥${T.wetH} h/día</p></div>
-    <div class="mx-wrap"><table class="mx"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+    <div class="mx-wrap"><table class="mx"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+    <div class="rkm">${xs.map(x => !x.d ? '' : `<article class="card l${x.rk.max}"><div class="c-hd"><div><h2>${esc(x.l.name)}</h2><div class="sub">${esc(x.l.state)} · ${esc(x.l.country)}</div></div><span class="pill l${x.rk.max}">${lvlTxt[x.rk.max]}</span></div>
+      <div class="rkg">${RISKS.map(r => { const c = x.rk[r.k]; return `<div class="rt l${c.l}"><span>${r.n}</span><b>${c.v}</b><em>${c.l ? (c.span?'72 h':whenLbl(c.t, x.d.timezone, c.day)) : '—'}</em></div>`; }).join('')}</div></article>`).join('')}</div>`;
 }
 function banner(xs){
   const el = $('banner'), list = [];
@@ -579,7 +659,7 @@ function banner(xs){
   if (!CACHE){ lead = `<b>Sin datos</b><span>${esc(/clon/i.test(lastErr||'') ? 'Este visor bloquea internet: ábrelo en Chrome' : (lastErr||'Conectando con el servicio…'))}</span>`; cls='l1'; }
   else if (st){ lead = `<b>Datos desactualizados</b><span>Última actualización ${ago(Date.now()-CACHE.ts)}</span>`; cls = st===2?'l2':'l1'; }
   else lead = top ? `<b>${nHi?nHi+' alerta'+(nHi>1?'s':'')+' alta'+(nHi>1?'s':''):''}${nHi&&nMod?' · ':''}${nMod?nMod+' moderada'+(nMod>1?'s':''):''}</b><span>Riesgo climático · próximas 72 h</span>` : `<b>Sin alertas</b><span>Próximas 72 horas</span>`;
-  const maxA = isTV() ? 4 : innerWidth < 760 ? 3 : 8;
+  const maxA = isTV() ? 4 : innerWidth < 760 ? 30 : 8;
   const anyData = xs.some(x => x.d);
   const items = !anyData ? `<div class="al"><div class="a1">Esperando datos del servicio de clima</div><div class="a2">Revisa que este equipo tenga internet y que abras el archivo en Chrome o desde su liga publicada.</div></div>`
     : list.length ? list.slice(0,maxA).map(a=>`<div class="al l${a.lv}"><div class="a1">${esc(a.a1)}${a.nws?'<span class="tag">NWS</span>':''}</div><div class="a2">${esc(a.a2)}</div></div>`).join('')
@@ -589,8 +669,10 @@ function banner(xs){
   el.innerHTML = `<div class="lead">${lead}</div><div class="alerts">${items}</div>`;
 }
 function renderLogo(){
-  $('logo').innerHTML = S.logo ? `<img src="${esc(S.logo)}" alt="Babia">`
-    : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36C9 30 6 19 12 8c6 4 9 9 8 16 1-7 5-12 12-14 3 12-2 22-12 26z" fill="#8fd14f"/><path d="M20 36c0-9 0-15 6-22" stroke="#07100c" stroke-width="2" fill="none"/></svg><span class="wm">babia</span>`;
+  const src = S.logo || BABIA_LOGO;
+  if ($('logo').dataset.src === src) return; $('logo').dataset.src = src;
+  $('logo').innerHTML = src ? `<span class="plate"><img src="${esc(src)}" alt="Babia" onerror="this.closest('.logo').dataset.src='';this.closest('.logo').innerHTML=window.BABIA_WM"></span>`
+    : window.BABIA_WM;
 }
 function render(){
   setSync(); renderLogo();
@@ -599,6 +681,11 @@ function render(){
   $('v-week').innerHTML = xs.map(cardWeek).join('');
   $('v-risk').innerHTML = viewRisk(xs);
   banner(xs);
+  const cnt=[0,0,0]; xs.forEach(x=>{ if(x.d) cnt[x.rk.max]++; });
+  $('sum').innerHTML = [2,1,0].map(l=>`<div class="s${l}"><b>${cnt[l]}</b><span>${['Normal','Moderado','Alto'][l]} · región${cnt[l]===1?'':'es'}</span></div>`).join('');
+  const hr = new Date().getHours();
+  $('hi').textContent = (hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches');
+  $('hip').textContent = `${xs.length} regiones productivas · México y EUA`;
   $('fx').innerHTML = S.show.fx && FX ? `<div class="t2" style="margin:0">USD / MXN</div><b>${(+FX.rate).toFixed(2)}</b>` : '';
 }
 function tick(){
@@ -608,7 +695,10 @@ function tick(){
 }
 
 /* ---------- Vistas y rotación ---------- */
-const VIEWS = [{id:'now', n:'Condiciones y 72 h'}, {id:'week', n:'Pronóstico 7 días'}, {id:'risk', n:'Matriz de riesgo'}];
+const VIEWS = [
+  {id:'now', n:'Condiciones y 72 h', s:'Ahora', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'},
+  {id:'week', n:'Pronóstico 7 días', s:'7 días', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'},
+  {id:'risk', n:'Matriz de riesgo', s:'Riesgo', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>'}];
 let cur = 0, rotT = null;
 const isTV = () => document.documentElement.classList.contains('tv');
 function applyMode(){
@@ -619,7 +709,8 @@ function applyMode(){
 function show(i){
   cur = (i + VIEWS.length) % VIEWS.length;
   VIEWS.forEach((v,j)=> $('v-'+v.id).classList.toggle('on', j===cur));
-  $('tabs').innerHTML = VIEWS.map((v,j)=>`<button data-v="${j}" class="${j===cur?'on':''}">${v.n}</button>`).join('');
+  $('tabs').innerHTML = VIEWS.map((v,j)=>`<button data-v="${j}" class="${j===cur?'on':''}" aria-label="${v.n}">${v.i}<span class="ln">${v.n}</span><span class="sn">${v.s}</span></button>`).join('');
+  if (!isTV()) scrollTo({top:0});
   clearTimeout(rotT);
   const rot = isTV() && S.rotate, s = Math.max(5, +S.rotSec[VIEWS[cur].id] || 20);
   $('dots').innerHTML = rot ? VIEWS.map((v,j)=>`<span class="${j===cur?'on':j<cur?'done':''}">${j===cur?`<i style="animation-duration:${s}s"></i>`:''}</span>`).join('') : '';
@@ -666,7 +757,7 @@ function buildSettings(){
       <label>Segundos · matriz<input type="number" id="s-r-risk" min="5" value="${W.rotSec.risk}"></label>
       <label>Logo (PNG/SVG, fondo transparente)<input type="file" id="s-logo" accept="image/png,image/svg+xml,image/webp,image/jpeg"></label>
     </div>
-    <div style="margin-top:8px"><button class="btn ghost" id="s-logo-x" type="button">Quitar logo personalizado</button></div>
+    <div style="margin-top:8px"><button class="btn ghost" id="s-logo-x" type="button">Usar logo oficial de babia.com.mx</button></div>
 
     <h4>Indicadores visibles</h4>
     <div class="fgrid">${chk('hum','Humedad relativa')}${chk('dew','Punto de rocío')}${chk('wind','Viento y ráfagas')}${chk('rain','Lluvia y probabilidad')}${chk('risk','Semáforo de riesgo agrícola')}${chk('nws','Avisos oficiales NWS (EUA)')}${chk('fx','Tipo de cambio USD/MXN')}</div>
