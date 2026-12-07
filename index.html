@@ -837,7 +837,7 @@ function banner(xs, rt, bs){
   }
   for (const x of xs){
     if (!x.d) continue;
-    for (const r of RISKS){ const c = x.rk[r.k]; if (c.l>0) list.push({lv:c.l, t:c.t, a1:`${r.n} · ${x.l.name}`, a2:`${c.v} · ${c.span?'próximas 72 h':whenLbl(c.t, x.d.timezone, c.day)} · ${r.impact}${c.note?' ('+c.note+')':''}`}); }
+    for (const r of RISKS){ const c = x.rk[r.k]; if (r.k==='rh' && c.l<2) continue; if (c.l>0) list.push({lv:c.l, t:c.t, a1:`${r.n} · ${x.l.name}`, a2:`${c.v} · ${c.span?'próximas 72 h':whenLbl(c.t, x.d.timezone, c.day)} · ${r.impact}${c.note?' ('+c.note+')':''}`}); }
     if (S.show.nws) for (const a of (NWS[x.l.id]||[])) list.push({lv: a.sev==='Extreme'||a.sev==='Severe' ? 2 : 1, t: Date.parse(a.onset)/1000 || 0, a1:`${NWS_ES[a.ev]||a.ev} · ${x.l.name}`, a2:`Aviso oficial del NWS${a.ends?' · hasta '+whenLbl(Date.parse(a.ends)/1000, x.d.timezone):''}`, nws:true});
   }
   list.sort((a,b)=>b.lv-a.lv || a.t-b.t);
@@ -1010,7 +1010,7 @@ function setMap(i, user){
   if (f.getAttribute('src') !== src) f.setAttribute('src', src);
   $('mtabs').innerHTML = MAPS.map((x,j)=>`<button data-m="${j}" class="${j===mapIdx?'on':''}">${esc(x.n)}</button>`).join('');
   clearTimeout(mapT);
-  if (isTV() && VIEWS[cur] && VIEWS[cur].id==='bridge' && !user) mapT = setTimeout(()=>setMap(mapIdx+1), 15000);
+  if (isTV() && VIEWS[cur] && VIEWS[cur].id==='bridge' && !user) mapT = setTimeout(()=>setMap(mapIdx+1), 25000);
 }
 function renderLogo(){
   const src = S.logo || BABIA_LOGO;
