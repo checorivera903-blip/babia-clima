@@ -1,6 +1,6 @@
 {
  "fecha": "2026-11-30",
- "actualizado": "2026-12-08T16:33Z",
+ "actualizado": "2026-12-08T16:35Z",
  "fuente": "USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)",
  "productos": {
   "brocoli": [
@@ -255,7 +255,7 @@
     "central": 13.95
    },
    {
-    "origen": "FVWTRDS SANTA MARIA CALIFORNIA",
+    "origen": "SANTA MARIA CALIFORNIA",
     "mov": "16-5-9",
     "trading": "Moderate",
     "precios": "Lower",
@@ -516,6 +516,12 @@
    ]
   ],
   "romana|FVWTRDS SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-30",
+    27.85
+   ]
+  ],
+  "romana|SANTA MARIA CALIFORNIA": [
    [
     "2026-11-30",
     27.85
