@@ -1,0 +1,96 @@
+"""Baja el reporte diario de USDA 'National Shipping Point Trends' (FVWTRDS)
+y guarda en data/precios.json los precios de los productos de Babia.
+Fuente pública: https://www.ams.usda.gov/mnreports/fvwtrds.pdf (sin clave)."""
+import io, json, re, sys, datetime, urllib.request
+from pypdf import PdfReader
+
+URLS = ['https://www.ams.usda.gov/mnreports/fvwtrds.pdf', 'https://ams.prod.usda.gov/mnreports/fvwtrds.pdf']
+PRODUCTOS = {  # nombre de sección en el reporte -> clave
+    'BROCCOLI': 'brocoli', 'CAULIFLOWER': 'coliflor', 'CELERY': 'apio',
+    'LETTUCE, ICEBERG': 'lechuga', 'LETTUCE, ROMAINE': 'romana', 'CABBAGE': 'repollo'}
+OUT = 'data/precios.json'
+
+def bajar():
+    last = None
+    for u in URLS:
+        try:
+            req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (babia-clima; +https://checorivera903-blip.github.io/babia-clima/)'})
+            return urllib.request.urlopen(req, timeout=60).read()
+        except Exception as e:
+            last = e
+    raise SystemExit(f'No se pudo bajar el reporte: {last}')
+
+RUIDO = re.compile(r'^(NATIONAL SHIPPING POINT TRENDS|Agricultural Marketing Service|Specialty Crops Market News|Page \d+.*|Email us.*|https?://\S+|Source:|mailto:\S+|[A-Z][a-z]+ +\d{1,2}, +\d{4})$')
+
+def texto(pdf):
+    r = PdfReader(io.BytesIO(pdf))
+    lines = []
+    for p in r.pages:
+        for ln in (p.extract_text() or '').splitlines():
+            ln = ln.strip()
+            if ln and not RUIDO.match(ln):
+                lines.append(ln)
+    return ' '.join(lines)
+
+def fecha(t):
+    m = re.search(r'Prices? for \w+,? (\w+ \d{1,2}, \d{4})', t) or re.search(r'(\w+ \d{1,2}, \d{4}) compared', t)
+    if m:
+        try: return datetime.datetime.strptime(m.group(1), '%B %d, %Y').date().isoformat()
+        except Exception: pass
+    return datetime.date.today().isoformat()
+
+HDR = re.compile(r'((?:[A-Z][A-Z\.\-/&]*)(?:[ ,]+[A-Z][A-Z\.\-/&]*)*)(?: \d{4} CROP)? (Shipments|Crossings|Imports|Movement)\s+([\d\*]+-[\d\*]+-[\d\*]+|light|moderate|heavy)?\s*---')
+
+def precio_central(cuerpo):
+    m = re.search(r'mostly (\d+\.\d\d)(?:-(\d+\.\d\d))?', cuerpo) or re.search(r'(\d+\.\d\d)-(\d+\.\d\d)', cuerpo) or re.search(r'(\d+\.\d\d)', cuerpo)
+    if not m: return None
+    a = float(m.group(1)); b = float(m.group(2)) if m.lastindex and m.lastindex >= 2 and m.group(2) else a
+    return round((a + b) / 2, 2)
+
+def secciones(t):
+    out = {}
+    partes = re.split(r'---([A-Z][A-Z ,\-]+?)(?= [A-Z][A-Z]+ |\s+[A-Z]{3,})', t)
+    # partes: [antes, nombre1, cuerpo1, nombre2, cuerpo2, ...]
+    for i in range(1, len(partes) - 1, 2):
+        nombre = partes[i].strip().rstrip(',')
+        clave = PRODUCTOS.get(nombre)
+        if not clave: continue
+        cuerpo = partes[i + 1]
+        heads = list(HDR.finditer(cuerpo))
+        items = []
+        for j, h in enumerate(heads):
+            fin = heads[j + 1].start() if j + 1 < len(heads) else len(cuerpo)
+            body = cuerpo[h.end():fin].strip()
+            origen = h.group(1).strip(' ,')
+            tr = re.search(r'Trading ([A-Za-z ,]+?)\.', body)
+            pr = re.search(r'Prices? ([A-Za-z ,]+?)\.', body)
+            det = body
+            if pr: det = body[pr.end():]
+            det = re.split(r'Quality|\(\* revised\)|Movement expected', det)[0].strip(' .')
+            items.append({'origen': origen, 'mov': h.group(3) or '', 'trading': tr.group(1).strip() if tr else '',
+                          'precios': pr.group(1).strip() if pr else '', 'detalle': det[:260], 'central': precio_central(det)})
+        if items: out.setdefault(clave, []).extend(items)
+    return out
+
+def main():
+    t = texto(bajar())
+    f = fecha(t)
+    sec = secciones(t)
+    if not sec:
+        print('No se encontraron productos; el formato del reporte pudo cambiar.'); print(t[:1500]); sys.exit(1)
+    try: prev = json.load(open(OUT))
+    except Exception: prev = {'historial': {}}
+    hist = prev.get('historial', {})
+    for k, items in sec.items():
+        for it in items:
+            if it['central'] is None: continue
+            key = f"{k}|{it['origen']}"
+            h = [x for x in hist.get(key, []) if x[0] != f]
+            h.append([f, it['central']]); hist[key] = sorted(h)[-40:]
+    json.dump({'fecha': f, 'actualizado': datetime.datetime.utcnow().isoformat(timespec='minutes') + 'Z',
+               'fuente': 'USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)',
+               'productos': sec, 'historial': hist}, open(OUT, 'w'), ensure_ascii=False, indent=1)
+    print(f, {k: len(v) for k, v in sec.items()})
+
+if __name__ == '__main__':
+    main()
