@@ -6,8 +6,10 @@ from pypdf import PdfReader
 
 URLS = ['https://www.ams.usda.gov/mnreports/fvwtrds.pdf', 'https://ams.prod.usda.gov/mnreports/fvwtrds.pdf']
 PRODUCTOS = {  # nombre de sección en el reporte -> clave
-    'BROCCOLI': 'brocoli', 'CAULIFLOWER': 'coliflor', 'CELERY': 'apio',
-    'LETTUCE, ICEBERG': 'lechuga', 'LETTUCE, ROMAINE': 'romana', 'CABBAGE': 'repollo'}
+    'BROCCOLI': 'brocoli', 'CAULIFLOWER': 'coliflor', 'CELERY': 'apio', 'CABBAGE': 'repollo', 'CARROTS': 'zanahoria',
+    'LETTUCE, ICEBERG': 'lechuga', 'LETTUCE ICEBERG': 'lechuga', 'ICEBERG LETTUCE': 'lechuga',
+    'LETTUCE, ROMAINE': 'romana', 'LETTUCE ROMAINE': 'romana', 'ROMAINE': 'romana',
+    'LETTUCE, GREEN LEAF': 'hoja_verde', 'LETTUCE, RED LEAF': 'hoja_roja', 'LETTUCE, BOSTON': 'boston'}
 OUT = 'data/precios.json'
 
 UA = {'User-Agent': 'Mozilla/5.0 (babia-clima; +https://checorivera903-blip.github.io/babia-clima/)'}
@@ -63,12 +65,15 @@ def precio_central(cuerpo):
     a = float(m.group(1)); b = float(m.group(2)) if m.lastindex and m.lastindex >= 2 and m.group(2) else a
     return round((a + b) / 2, 2)
 
+TODAS = set()
+
 def secciones(t):
     out = {}
     partes = re.split(r'---([A-Z][A-Z ,\-]+?)(?= [A-Z][A-Z]+ |\s+[A-Z]{3,})', t)
     # partes: [antes, nombre1, cuerpo1, nombre2, cuerpo2, ...]
     for i in range(1, len(partes) - 1, 2):
-        nombre = partes[i].strip().rstrip(',')
+        nombre = re.sub(r'\s+', ' ', partes[i].strip().rstrip(','))
+        TODAS.add(nombre)
         clave = PRODUCTOS.get(nombre)
         if not clave: continue
         cuerpo = partes[i + 1]
@@ -107,6 +112,7 @@ def main():
     json.dump({'fecha': f, 'actualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
                'fuente': 'USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)',
                'productos': sec, 'historial': hist}, open(OUT, 'w'), ensure_ascii=False, indent=1)
+    print('Secciones del reporte:', sorted(TODAS))
     print(f, {k: len(v) for k, v in sec.items()})
     for k, v in sec.items():
         for it in v[:6]: print(k, '|', it['origen'], '|', it['trading'], '|', it['precios'], '|', it['central'], '|', it['detalle'][:140])
