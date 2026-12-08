@@ -10,9 +10,23 @@ PRODUCTOS = {  # nombre de sección en el reporte -> clave
     'LETTUCE, ICEBERG': 'lechuga', 'LETTUCE, ROMAINE': 'romana', 'CABBAGE': 'repollo'}
 OUT = 'data/precios.json'
 
+UA = {'User-Agent': 'Mozilla/5.0 (babia-clima; +https://checorivera903-blip.github.io/babia-clima/)'}
+
+def ultimo():
+    # La página del reporte tiene la liga al PDF más reciente (ruta con fecha)
+    try:
+        html = urllib.request.urlopen(urllib.request.Request('https://mymarketnews.ams.usda.gov/viewReport/1662', headers=UA), timeout=60).read().decode('utf-8', 'ignore')
+        m = re.search(r'href="(/filerepo/[^"]+\.pdf)"[^>]*>\s*Latest Report', html) or re.search(r'href="(/filerepo/sites/default/files/1662/[^"]+\.pdf)"', html)
+        if m: return 'https://mymarketnews.ams.usda.gov' + m.group(1)
+    except Exception as e:
+        print('No se pudo leer la página del reporte:', e)
+    return None
+
 def bajar():
     last = None
-    for u in URLS:
+    u0 = ultimo()
+    if u0: print('Reporte más reciente:', u0)
+    for u in ([u0] if u0 else []) + URLS:
         try:
             req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (babia-clima; +https://checorivera903-blip.github.io/babia-clima/)'})
             return urllib.request.urlopen(req, timeout=60).read()
