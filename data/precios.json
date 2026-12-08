@@ -1,6 +1,6 @@
 {
- "fecha": "2026-11-27",
- "actualizado": "2026-12-08T16:30Z",
+ "fecha": "2026-11-30",
+ "actualizado": "2026-12-08T16:33Z",
  "fuente": "USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)",
  "productos": {
   "brocoli": [
@@ -141,17 +141,19 @@
     "central": 13.45
    }
   ],
-  "lechuga": [
+  "boston": [
    {
-    "origen": "BOSTON WESTERN ARIZONA",
+    "origen": "WESTERN ARIZONA",
     "mov": "2-3-2",
     "trading": "Moderate",
     "precios": "Slightly Lower",
     "detalle": "Cartons 24s mostly 12.50-13.75",
     "central": 13.12
-   },
+   }
+  ],
+  "hoja_verde": [
    {
-    "origen": "GREEN LEAF WESTERN ARIZONA",
+    "origen": "WESTERN ARIZONA",
     "mov": "19-24-27",
     "trading": "Moderate",
     "precios": "Slightly Lower",
@@ -173,9 +175,11 @@
     "precios": "Slightly Lower",
     "detalle": "ORGANIC Cartons 24s mostly 25.50-28.85",
     "central": 27.18
-   },
+   }
+  ],
+  "lechuga": [
    {
-    "origen": "ICEBERG WESTERN ARIZONA",
+    "origen": "WESTERN ARIZONA",
     "mov": "189-295*-252",
     "trading": "Moderate",
     "precios": "",
@@ -205,9 +209,11 @@
     "precios": "",
     "detalle": "",
     "central": null
-   },
+   }
+  ],
+  "hoja_roja": [
    {
-    "origen": "RED LEAF WESTERN ARIZONA",
+    "origen": "WESTERN ARIZONA",
     "mov": "5-5-4",
     "trading": "Moderate",
     "precios": "Slightly Lower",
@@ -229,9 +235,11 @@
     "precios": "Slightly Lower",
     "detalle": "ORGANIC Cartons 24s mostly 25.50-28.85",
     "central": 27.18
-   },
+   }
+  ],
+  "romana": [
    {
-    "origen": "ROMAINE WESTERN ARIZONA",
+    "origen": "WESTERN ARIZONA",
     "mov": "202-270*-226",
     "trading": "Moderate",
     "precios": "Slightly Lower",
@@ -261,11 +269,19 @@
    [
     "2026-11-27",
     12.5
+   ],
+   [
+    "2026-11-30",
+    12.5
    ]
   ],
   "brocoli|WESTERN ARIZONA": [
    [
     "2026-11-27",
+    13.68
+   ],
+   [
+    "2026-11-30",
     13.68
    ]
   ],
@@ -273,11 +289,19 @@
    [
     "2026-11-27",
     10.05
+   ],
+   [
+    "2026-11-30",
+    10.05
    ]
   ],
   "brocoli|SALINAS-WATSONVILLE CALIFORNIA": [
    [
     "2026-11-27",
+    13.3
+   ],
+   [
+    "2026-11-30",
     13.3
    ]
   ],
@@ -285,11 +309,19 @@
    [
     "2026-11-27",
     24.12
+   ],
+   [
+    "2026-11-30",
+    24.12
    ]
   ],
   "repollo|MEXICO CROSSINGS THROUGH TEXAS": [
    [
     "2026-11-27",
+    18.5
+   ],
+   [
+    "2026-11-30",
     18.5
    ]
   ],
@@ -297,11 +329,19 @@
    [
     "2026-11-27",
     16.35
+   ],
+   [
+    "2026-11-30",
+    16.35
    ]
   ],
   "coliflor|SANTA MARIA CALIFORNIA": [
    [
     "2026-11-27",
+    28.55
+   ],
+   [
+    "2026-11-30",
     28.55
    ]
   ],
@@ -309,11 +349,19 @@
    [
     "2026-11-27",
     36.5
+   ],
+   [
+    "2026-11-30",
+    36.5
    ]
   ],
   "coliflor|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
    [
     "2026-11-27",
+    31.25
+   ],
+   [
+    "2026-11-30",
     31.25
    ]
   ],
@@ -321,11 +369,19 @@
    [
     "2026-11-27",
     19.12
+   ],
+   [
+    "2026-11-30",
+    19.12
    ]
   ],
   "apio|OXNARD DISTRICT CALIFORNIA": [
    [
     "2026-11-27",
+    19.62
+   ],
+   [
+    "2026-11-30",
     19.62
    ]
   ],
@@ -333,17 +389,29 @@
    [
     "2026-11-27",
     13.45
+   ],
+   [
+    "2026-11-30",
+    13.45
    ]
   ],
   "zanahoria|MEXICO CROSSINGS THROUGH TEXAS": [
    [
     "2026-11-27",
     9.5
+   ],
+   [
+    "2026-11-30",
+    9.5
    ]
   ],
   "zanahoria|PORTS OF ENTRY SOUTH FLORIDA": [
    [
     "2026-11-27",
+    18.0
+   ],
+   [
+    "2026-11-30",
     18.0
    ]
   ],
@@ -375,6 +443,10 @@
    [
     "2026-11-27",
     12.0
+   ],
+   [
+    "2026-11-30",
+    12.0
    ]
   ],
   "lechuga|RED LEAF WESTERN ARIZONA": [
@@ -392,6 +464,60 @@
   "lechuga|FVWTRDS SANTA MARIA CALIFORNIA": [
    [
     "2026-11-27",
+    27.85
+   ]
+  ],
+  "boston|WESTERN ARIZONA": [
+   [
+    "2026-11-30",
+    13.12
+   ]
+  ],
+  "hoja_verde|WESTERN ARIZONA": [
+   [
+    "2026-11-30",
+    13.2
+   ]
+  ],
+  "hoja_verde|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
+   [
+    "2026-11-30",
+    13.95
+   ]
+  ],
+  "hoja_verde|SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-30",
+    27.18
+   ]
+  ],
+  "hoja_roja|WESTERN ARIZONA": [
+   [
+    "2026-11-30",
+    13.12
+   ]
+  ],
+  "hoja_roja|SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-30",
+    27.18
+   ]
+  ],
+  "romana|WESTERN ARIZONA": [
+   [
+    "2026-11-30",
+    13.62
+   ]
+  ],
+  "romana|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
+   [
+    "2026-11-30",
+    13.95
+   ]
+  ],
+  "romana|FVWTRDS SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-30",
     27.85
    ]
   ]
