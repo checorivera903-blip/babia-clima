@@ -1,0 +1,207 @@
+{
+ "fecha": "2026-11-27",
+ "actualizado": "2026-12-08T00:23Z",
+ "fuente": "USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)",
+ "productos": {
+  "brocoli": [
+   {
+    "origen": "MEXICO CROSSINGS THROUGH TEXAS",
+    "mov": "86-98-96",
+    "trading": "Fairly Slow",
+    "precios": "Generally Unchanged",
+    "detalle": "20 pound cartons loose Crown Cut Short Trim mostly 12.00-13.00",
+    "central": 12.5
+   },
+   {
+    "origen": "WESTERN ARIZONA",
+    "mov": "10-28-38",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "Prices Cartons bunched 14s mostly 12.45-14.90, 18s mostly 12.95-15.40; 20 pound cartons loose Crown Cut mostly 13.45-16.90, Short Trim mostly 14.45-17.90",
+    "central": 13.68
+   },
+   {
+    "origen": "SANTA MARIA CALIFORNIA",
+    "mov": "21-12-18",
+    "trading": "Moderate",
+    "precios": "Crown Cut Lower, Others Generally Unchanged",
+    "detalle": "Cartons bunched 14s mostly 9.55-10.55, 20 pound loose Crown Cut mostly 13.55-15.55, Short Trim mostly 18.55-20.55",
+    "central": 10.05
+   },
+   {
+    "origen": "SALINAS-WATSONVILLE CALIFORNIA",
+    "mov": "48-25-13",
+    "trading": "Moderate",
+    "precios": "Bunched Slightly Higher, Crown Cut Short Trim Slightly Lower, Crown Cut Generally Unchanged",
+    "detalle": "Cartons bunched 14s mostly 12.65-13.95, 18s mostly 13.15-14.45; 20 pound cartons loose Crown Cut mostly 14.95-15.55, Short Trim mostly 15.95-16.55. Wide range in price",
+    "central": 13.3
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "0-2-3",
+    "trading": "Moderate",
+    "precios": "Much Lower",
+    "detalle": "ORGANIC cartons bunched 14s mostly 22.50-25.75; 20 pound cartons loose Crown Cut mostly 24.85-27.75 (wide range in prices)",
+    "central": 24.12
+   }
+  ],
+  "repollo": [
+   {
+    "origen": "NEW YORK",
+    "mov": "68-31-36",
+    "trading": "",
+    "precios": "",
+    "detalle": "",
+    "central": null
+   },
+   {
+    "origen": "MEXICO CROSSINGS THROUGH TEXAS",
+    "mov": "17-20-20",
+    "trading": "early Fairly Active, late Moderate",
+    "precios": "sacks Slightly Higher, cartons Slightly Lower",
+    "detalle": "Round Green Type 50 pound medium cartons mostly 18.00-19.00, 50 pound sacks mostly 12.00-13.00",
+    "central": 18.5
+   },
+   {
+    "origen": "SOUTH GEORGIA",
+    "mov": "2-4-6",
+    "trading": "Moderate",
+    "precios": "Slightly Higher",
+    "detalle": "Includes palletizing and precooling. 1 3/4 bushel crates and 50 pound cartons Round Green medium mostly 16.35",
+    "central": 16.35
+   }
+  ],
+  "coliflor": [
+   {
+    "origen": "SANTA MARIA CALIFORNIA",
+    "mov": "13-7-18",
+    "trading": "Moderate",
+    "precios": "Generally Unchanged",
+    "detalle": "Carton film wrapped White 12s mostly 27.55-29.55",
+    "central": 28.55
+   },
+   {
+    "origen": "SALINAS-WATSONVILLE CALIFORNIA",
+    "mov": "56-39-16",
+    "trading": "Moderate",
+    "precios": "Lower",
+    "detalle": "Cartons film wrapped White 12s mostly 35.50-37.50, 9s mostly 30.65-35.50, 16s mostly 30.45-35.50. Wide range in price",
+    "central": 36.5
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "0-2-5",
+    "trading": "Moderate",
+    "precios": "Lower",
+    "detalle": "ORGANIC cartons film wrapped White 12s mostly 29.95-32.55",
+    "central": 31.25
+   }
+  ],
+  "apio": [
+   {
+    "origen": "SALINAS-WATSONVILLE CALIFORNIA",
+    "mov": "265-190-99",
+    "trading": "Moderate",
+    "precios": "Lower",
+    "detalle": "Cartons 2-3 dozen mostly 18.50-19.75; Hearts cartons film bags 18s mostly 19.65-22.45.  Wide range in price",
+    "central": 19.12
+   },
+   {
+    "origen": "OXNARD DISTRICT CALIFORNIA",
+    "mov": "49-67-68",
+    "trading": "Moderate",
+    "precios": "Much Lower",
+    "detalle": "Cartons 2-3 dozen mostly 18.50-20.75; Hearts cartons film bags 18s mostly 19.75-22.75",
+    "central": 19.62
+   },
+   {
+    "origen": "SANTA MARIA CALIFORNIA",
+    "mov": "53-31-36",
+    "trading": "Moderate",
+    "precios": "Generally Unchanged",
+    "detalle": "Cartons 2 dozen mostly 12.45-14.45, and 2 1/2 dozen mostly 12.55-14.55",
+    "central": 13.45
+   }
+  ]
+ },
+ "historial": {
+  "brocoli|MEXICO CROSSINGS THROUGH TEXAS": [
+   [
+    "2026-11-27",
+    12.5
+   ]
+  ],
+  "brocoli|WESTERN ARIZONA": [
+   [
+    "2026-11-27",
+    13.68
+   ]
+  ],
+  "brocoli|SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-27",
+    10.05
+   ]
+  ],
+  "brocoli|SALINAS-WATSONVILLE CALIFORNIA": [
+   [
+    "2026-11-27",
+    13.3
+   ]
+  ],
+  "brocoli|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
+   [
+    "2026-11-27",
+    24.12
+   ]
+  ],
+  "repollo|MEXICO CROSSINGS THROUGH TEXAS": [
+   [
+    "2026-11-27",
+    18.5
+   ]
+  ],
+  "repollo|SOUTH GEORGIA": [
+   [
+    "2026-11-27",
+    16.35
+   ]
+  ],
+  "coliflor|SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-27",
+    28.55
+   ]
+  ],
+  "coliflor|SALINAS-WATSONVILLE CALIFORNIA": [
+   [
+    "2026-11-27",
+    36.5
+   ]
+  ],
+  "coliflor|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
+   [
+    "2026-11-27",
+    31.25
+   ]
+  ],
+  "apio|SALINAS-WATSONVILLE CALIFORNIA": [
+   [
+    "2026-11-27",
+    19.12
+   ]
+  ],
+  "apio|OXNARD DISTRICT CALIFORNIA": [
+   [
+    "2026-11-27",
+    19.62
+   ]
+  ],
+  "apio|SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-27",
+    13.45
+   ]
+  ]
+ }
+}
