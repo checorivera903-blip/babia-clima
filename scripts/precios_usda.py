@@ -6,7 +6,7 @@ from pypdf import PdfReader
 
 URLS = ['https://www.ams.usda.gov/mnreports/fvwtrds.pdf', 'https://ams.prod.usda.gov/mnreports/fvwtrds.pdf']
 PRODUCTOS = {  # nombre de sección en el reporte -> clave
-    'BROCCOLI': 'brocoli', 'CAULIFLOWER': 'coliflor', 'CELERY': 'apio', 'CABBAGE': 'repollo', 'CARROTS': 'zanahoria',
+    'BROCCOLI': 'brocoli', 'LETTUCE': 'lechuga', 'CAULIFLOWER': 'coliflor', 'CELERY': 'apio', 'CABBAGE': 'repollo', 'CARROTS': 'zanahoria',
     'LETTUCE, ICEBERG': 'lechuga', 'LETTUCE ICEBERG': 'lechuga', 'ICEBERG LETTUCE': 'lechuga',
     'LETTUCE, ROMAINE': 'romana', 'LETTUCE ROMAINE': 'romana', 'ROMAINE': 'romana',
     'LETTUCE, GREEN LEAF': 'hoja_verde', 'LETTUCE, RED LEAF': 'hoja_roja', 'LETTUCE, BOSTON': 'boston'}
@@ -16,15 +16,23 @@ UA = {'User-Agent': 'Mozilla/5.0 (babia-clima; +https://checorivera903-blip.gith
 
 def ultimo():
     # La página del reporte tiene la liga al PDF más reciente (ruta con fecha)
-    for intento in range(3):
+    for intento in range(1):
       try:
-        html = urllib.request.urlopen(urllib.request.Request('https://mymarketnews.ams.usda.gov/viewReport/1662', headers=UA), timeout=120).read().decode('utf-8', 'ignore')
+        html = urllib.request.urlopen(urllib.request.Request('https://mymarketnews.ams.usda.gov/viewReport/1662', headers=UA), timeout=40).read().decode('utf-8', 'ignore')
         m = re.search(r'href="(/filerepo/[^"]+\.pdf)"[^>]*>\s*Latest Report', html) or re.search(r'href="(/filerepo/sites/default/files/1662/[^"]+\.pdf)"', html)
         if m: return 'https://mymarketnews.ams.usda.gov' + m.group(1)
         break
       except Exception as e:
         print('No se pudo leer la página del reporte (intento', intento + 1, '):', e)
     return None
+
+def prueba_mars():
+    for u in ['https://marsapi.ams.usda.gov/services/v1.2/reports/1662?lastReports=1', 'https://marsapi.ams.usda.gov/services/v1.2/reports/1662']:
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=40)
+            print('MARS', u, r.status, r.read(300))
+        except Exception as e:
+            print('MARS', u, 'error', e)
 
 def bajar():
     last = None
@@ -94,7 +102,9 @@ def secciones(t):
     return out
 
 def main():
+    prueba_mars()
     t = texto(bajar())
+    print('Inicio del reporte:', t[:200])
     f = fecha(t)
     sec = secciones(t)
     if not sec:
