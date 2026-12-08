@@ -14,12 +14,14 @@ UA = {'User-Agent': 'Mozilla/5.0 (babia-clima; +https://checorivera903-blip.gith
 
 def ultimo():
     # La página del reporte tiene la liga al PDF más reciente (ruta con fecha)
-    try:
-        html = urllib.request.urlopen(urllib.request.Request('https://mymarketnews.ams.usda.gov/viewReport/1662', headers=UA), timeout=60).read().decode('utf-8', 'ignore')
+    for intento in range(3):
+      try:
+        html = urllib.request.urlopen(urllib.request.Request('https://mymarketnews.ams.usda.gov/viewReport/1662', headers=UA), timeout=120).read().decode('utf-8', 'ignore')
         m = re.search(r'href="(/filerepo/[^"]+\.pdf)"[^>]*>\s*Latest Report', html) or re.search(r'href="(/filerepo/sites/default/files/1662/[^"]+\.pdf)"', html)
         if m: return 'https://mymarketnews.ams.usda.gov' + m.group(1)
-    except Exception as e:
-        print('No se pudo leer la página del reporte:', e)
+        break
+      except Exception as e:
+        print('No se pudo leer la página del reporte (intento', intento + 1, '):', e)
     return None
 
 def bajar():
