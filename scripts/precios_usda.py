@@ -1,7 +1,7 @@
 """Baja el reporte diario de USDA 'National Shipping Point Trends' (FVWTRDS)
 y guarda en data/precios.json los precios de los productos de Babia.
 Fuente pública: https://www.ams.usda.gov/mnreports/fvwtrds.pdf (sin clave)."""
-import io, json, re, sys, datetime, urllib.request
+import io, json, os, re, sys, datetime, urllib.request
 from pypdf import PdfReader
 
 URLS = ['https://www.ams.usda.gov/mnreports/fvwtrds.pdf', 'https://ams.prod.usda.gov/mnreports/fvwtrds.pdf']
@@ -87,10 +87,13 @@ def main():
             key = f"{k}|{it['origen']}"
             h = [x for x in hist.get(key, []) if x[0] != f]
             h.append([f, it['central']]); hist[key] = sorted(h)[-40:]
-    json.dump({'fecha': f, 'actualizado': datetime.datetime.utcnow().isoformat(timespec='minutes') + 'Z',
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump({'fecha': f, 'actualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
                'fuente': 'USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)',
                'productos': sec, 'historial': hist}, open(OUT, 'w'), ensure_ascii=False, indent=1)
     print(f, {k: len(v) for k, v in sec.items()})
+    for k, v in sec.items():
+        for it in v[:6]: print(k, '|', it['origen'], '|', it['trading'], '|', it['precios'], '|', it['central'], '|', it['detalle'][:140])
 
 if __name__ == '__main__':
     main()
