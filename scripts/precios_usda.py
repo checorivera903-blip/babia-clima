@@ -87,7 +87,7 @@ def secciones(t):
         for j, h in enumerate(heads):
             fin = heads[j + 1].start() if j + 1 < len(heads) else len(cuerpo)
             body = cuerpo[h.end():fin].strip()
-            origen = h.group(1).strip(' ,')
+            origen = h.group(1).replace('FVWTRDS ', '').strip(' ,')
             ck = clave
             if clave == 'lechuga':
                 for pref, sub in (('ICEBERG', 'lechuga'), ('ROMAINE', 'romana'), ('GREEN LEAF', 'hoja_verde'), ('RED LEAF', 'hoja_roja'), ('BOSTON', 'boston')):
