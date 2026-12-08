@@ -1,6 +1,6 @@
 {
  "fecha": "2026-11-27",
- "actualizado": "2026-12-08T00:35Z",
+ "actualizado": "2026-12-08T16:27Z",
  "fuente": "USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)",
  "productos": {
   "brocoli": [
@@ -69,6 +69,24 @@
     "precios": "Slightly Higher",
     "detalle": "Includes palletizing and precooling. 1 3/4 bushel crates and 50 pound cartons Round Green medium mostly 16.35",
     "central": 16.35
+   }
+  ],
+  "zanahoria": [
+   {
+    "origen": "MEXICO CROSSINGS THROUGH TEXAS",
+    "mov": "23-36-50",
+    "trading": "Moderate",
+    "precios": "Generally Unchanged",
+    "detalle": "50 lb sacks loose jumbo mostly 9.00-10.00",
+    "central": 9.5
+   },
+   {
+    "origen": "PORTS OF ENTRY SOUTH FLORIDA",
+    "mov": "4-5-5",
+    "trading": "Moderate",
+    "precios": "Generally Unchanged",
+    "detalle": "Cartons 5-lb film bags Mixed Color mostly 18.00, Orange 22.00- 24.00. KERN DISTRICT CALIFORNIA",
+    "central": 18.0
    }
   ],
   "coliflor": [
@@ -201,6 +219,18 @@
    [
     "2026-11-27",
     13.45
+   ]
+  ],
+  "zanahoria|MEXICO CROSSINGS THROUGH TEXAS": [
+   [
+    "2026-11-27",
+    9.5
+   ]
+  ],
+  "zanahoria|PORTS OF ENTRY SOUTH FLORIDA": [
+   [
+    "2026-11-27",
+    18.0
    ]
   ]
  }
