@@ -1321,8 +1321,7 @@ const toneLv = t => (/bajan/.test(t) && /suben/.test(t)) || /,/.test(t) ? 'eq' :
 const toneShort = t => /,/.test(t) ? 'mixtos (unos suben, otros bajan)' : t;
 function viewPrecios(){
   if (!PRE || !PRE.productos) return `<div class="rkhd"><h3>Precios de mercado en EUA</h3><p class="rnote">Cargando precios de USDA…</p></div>`;
-  const lech = ['lechuga','romana','hoja_verde','boston','hoja_roja'].filter(k => PRE.productos[k] && PRE.productos[k].some(i=>i.central!=null)).slice(0,2);
-  const order = ['brocoli','coliflor',...lech,'apio','zanahoria','repollo'].filter(k => PRE.productos[k] && PRE.productos[k].some(i=>i.central!=null)).slice(0,7);
+  const order = ['brocoli','coliflor','lechuga','romana','hoja_verde','apio','zanahoria','boston','repollo'].filter(k => PRE.productos[k] && PRE.productos[k].some(i=>i.central!=null)).slice(0,7);
   const fd = d => { try { return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'}); } catch(e){ return d; } };
   const card = k => {
     const items = PRE.productos[k].filter(i => i.central != null);
