@@ -46,7 +46,7 @@ html.desk .app{padding:14px;gap:12px}
 .t1{font-weight:700;font-size:1.35rem;line-height:1.1}
 .t2{color:var(--mut);font-size:.9rem;margin-top:.15rem}
 .tabs{flex:none;display:flex;gap:.3rem;margin-inline:auto;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
-.tabs button{white-space:nowrap;border:0;background:none;color:var(--mut);padding:.45rem .75rem;border-radius:999px;font-size:.95rem;font-weight:600;cursor:pointer}
+.tabs button{white-space:nowrap;border:0;background:none;color:var(--mut);padding:.45rem .6rem;border-radius:999px;font-size:.95rem;font-weight:600;cursor:pointer}
 .tabs button.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .meta{display:flex;align-items:center;gap:1rem;flex:none}
 .fx{text-align:right}.fx b{font-size:1.3rem;font-weight:700}
@@ -271,6 +271,23 @@ html.desk .rdg{overflow:visible}html.desk .rdl{overflow:visible}
 @media (max-width:760px){html.desk .rdg-h h3{font-size:16px}html.desk .rd-h b{font-size:14px}html.desk .rd-ok,html.desk .rd-w,html.desk .rd-i,html.desk .rd-mut{font-size:12.5px}}
 </style>
   <div id="v-roads" class="view"></div>
+<style>
+#v-precios{grid-template-rows:auto 1fr;gap:.6rem}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.8rem;min-height:0}
+.pc{gap:.5rem}
+.pbig{display:flex;align-items:flex-end;gap:.8rem}.pbig b{font-size:4.2rem;font-weight:800;line-height:.9;letter-spacing:-.03em}.pbig span{color:var(--mut);font-size:1rem;line-height:1.3}
+.pa{font-weight:800}.pa.up{color:#7ff0b8}.pa.dn{color:#ff8a7f}.pa.eq{color:var(--mut)}
+.ptone{flex:none;font-size:.9rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;background:var(--panel2);color:var(--mut)}
+.ptone.up{background:#123a28;color:#7ff0b8}.ptone.dn{background:#3f1512;color:#ffb4ac}
+.pdet{color:var(--ink);font-size:1rem;line-height:1.3}.pdem{color:var(--mut);font-size:.95rem}.pdem b{color:var(--ink)}
+.prs{display:flex;flex-direction:column;gap:.3rem;margin-top:auto}.prh{color:var(--dim);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,8.5rem);gap:.6rem;align-items:center;background:var(--panel2);border-radius:.55rem;padding:.3rem .6rem;font-size:.95rem}
+.pr span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr b{font-size:1.05rem}.pr em{font-style:normal;font-size:.85rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.pr em.up{color:#7ff0b8}.pr em.dn{color:#ff8a7f}
+.pinfo h2{margin:0;font-size:1.4rem;color:var(--leaf)}.pinfo p{margin:0;font-size:1rem;line-height:1.35;color:var(--mut)}.pinfo p b{color:var(--ink)}
+html.desk .pgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));grid-auto-rows:auto}
+@media (max-width:760px){html.desk .pbig b{font-size:48px}html.desk .pdet,html.desk .pr{font-size:13px}}
+</style>
+  <div id="v-precios" class="view"></div>
 <style>
 #v-map{grid-template-columns:minmax(0,1fr) 27rem;gap:.8rem}
 .mapw{min-height:0;border-radius:1rem;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 40%,#0c1d22,#060d0b 75%)}
@@ -614,7 +631,7 @@ const DEF = {
   th: {frostM:3, frostH:0, heatM:32, heatH:35, rainM:5, rainH:10, gustM:40, gustH:60, rhM:85, rhH:95, rhHours:6,
        wetM:10, wetH:16, fieldM:20, fieldH:40,
        roadRainM:20, roadRainH:40, roadRateM:5, roadRateH:10, roadGustM:50, roadGustH:70, visM:1000, visH:200, corridorH:10, bwtM:90, bwtH:150},
-  units:'metric', refreshMin:15, mode:'auto', rotate:true, rotSec:{map:30, now:45, week:20, risk:20, route:20, roads:30, bridge:30, guide:25},
+  units:'metric', refreshMin:15, mode:'auto', rotate:true, rotSec:{map:30, now:45, week:20, risk:20, route:20, roads:30, bridge:30, guide:25, precios:25},
   show:{dew:true, wind:true, rain:true, hum:true, risk:true, nws:true, fx:true, bwt:true, frase:true, roads:true},
   api:{base:'https://api.open-meteo.com/v1/forecast', key:''},
   tomtom:{key:'', cap:2400},
@@ -642,6 +659,7 @@ let FX = LS.get('babia.fx');                // {rate, date, ts}
 let ROADW = LS.get('babia.roadw');          // clima por punto de carretera {ts, items}
 let INC = LS.get('babia.inc') || {};        // incidentes por grupo {g:{ts, list}}
 let TTU = LS.get('babia.ttu') || {m:'', n:0}; // consumo mensual TomTom
+let PRE = LS.get('babia.pre');              // precios USDA (data/precios.json)
 let BWT = LS.get('babia.bwt');              // {ts, ports:{id:{...}}}
 let lastErr = null, fails = 0, loading = false, syncTimer = null;
 
@@ -885,8 +903,11 @@ function incSchedule(){
   (async () => { for (const G of RGROUPS.filter(g=>g.auto)){ const due = !INC[G.g] || Date.now() - INC[G.g].ts > 4*3600e3 - 600000; if (S.tomtom.key && S.show.roads && due && h >= 6 && h < 20) await syncIncidents(G.g); } })();
   incT = setTimeout(incSchedule, 10*60000);
 }
+async function loadPrecios(){
+  try { const r = await getJSON('data/precios.json?t=' + Date.now(), {}, 15000); if (r.ok){ PRE = await r.json(); LS.set('babia.pre', PRE); render(); } } catch(e){}
+}
 async function loadExtras(){
-  syncRoads();
+  syncRoads(); loadPrecios();
   if (S.show.nws){
     const us = S.locations.filter(l=>l.on && l.country==='US').concat(ROUTE.filter(r=>r.country==='US'));
     await Promise.all(us.map(async l => {
@@ -1281,6 +1302,51 @@ function viewMap(xs, rd, bs){
       <div class="mkey"><span><i class="kc"></i>Campo</span><span><i class="kr"></i>Ruta</span><span><i class="kb"></i>Puente</span><span><i class="kp"></i>Rojo parpadea</span></div>
     </aside>`;
 }
+const PNOM = {brocoli:'Brócoli', coliflor:'Coliflor', apio:'Apio', lechuga:'Lechuga iceberg', romana:'Lechuga romana', repollo:'Repollo'};
+const ORIG = {'MEXICO CROSSINGS THROUGH TEXAS':'México vía Texas (Pharr / Laredo)', 'MEXICO CROSSINGS THROUGH ARIZONA, CALIFORNIA AND TEXAS':'México vía AZ, CA y TX', 'MEXICO CROSSINGS THROUGH OTAY MESA':'México vía Otay Mesa', 'MEXICO CROSSINGS THROUGH NOGALES ARIZONA':'México vía Nogales',
+  'SALINAS-WATSONVILLE CALIFORNIA':'Salinas, CA', 'SANTA MARIA CALIFORNIA':'Santa Maria, CA', 'WESTERN ARIZONA':'Yuma, AZ', 'IMPERIAL AND COACHELLA VALLEYS CALIFORNIA':'Imperial / Coachella, CA', 'OXNARD DISTRICT CALIFORNIA':'Oxnard, CA', 'SOUTH GEORGIA':'Sur de Georgia', 'NEW YORK':'Nueva York'};
+const tc = t => String(t||'').toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
+const oNom = o => ORIG[o] || tc(o);
+function esTone(t){
+  const m = [[/very active/ig,'muy activa'],[/fairly active/ig,'algo activa'],[/active/ig,'activa'],[/very slow/ig,'muy lenta'],[/fairly slow/ig,'algo lenta'],[/slow/ig,'lenta'],[/moderate/ig,'moderada'],[/early/ig,'temprano'],[/late/ig,'tarde'],
+    [/much higher/ig,'suben mucho'],[/much lower/ig,'bajan mucho'],[/slightly higher/ig,'suben un poco'],[/slightly lower/ig,'bajan un poco'],[/generally unchanged/ig,'sin cambio'],[/unchanged/ig,'sin cambio'],[/higher/ig,'suben'],[/lower/ig,'bajan'],[/others/ig,'los demás'],
+    [/bunched/ig,'en manojo'],[/crown cut/ig,'corona'],[/short trim/ig,'recorte corto'],[/cartons/ig,'cajas'],[/sacks/ig,'costales']];
+  let s = String(t||''); for (const [a,b] of m) s = s.replace(a,b); return s;
+}
+function esDet(t){
+  const m = [[/cartons?/ig,'caja'],[/(\d+) pound/ig,'$1 lb'],[/loose/ig,'a granel'],[/bunched/ig,'en manojo'],[/Crown Cut/g,'corona'],[/Short Trim/g,'recorte corto'],[/film wrapped/ig,'con film'],[/White/g,'blanca'],[/mostly/ig,''],[/sacks/ig,'costales'],[/dozen/ig,'docenas'],[/Hearts/g,'corazones'],[/film bags/ig,'bolsa'],[/ORGANIC/g,'ORGÁNICO'],[/\(?wide range in prices?\)?\.?/ig,'(rango amplio)'],[/medium/ig,'medianas'],[/Includes palletizing and precooling\.?/ig,'Incluye paletizado y preenfriado.'],[/Round Green Type/ig,'verde redondo'],[/Round Green/ig,'verde redondo'],[/Prices /g,''],[/ and /g,' y '],[/ +/g,' ']];
+  let s = String(t||''); for (const [a,b] of m) s = s.replace(a,b); return s.trim();
+}
+const toneLv = t => (/bajan/.test(t) && /suben/.test(t)) || /,/.test(t) ? 'eq' : /bajan/.test(t) ? 'dn' : /suben/.test(t) ? 'up' : 'eq';
+const toneShort = t => /,/.test(t) ? 'mixtos (unos suben, otros bajan)' : t;
+function viewPrecios(){
+  if (!PRE || !PRE.productos) return `<div class="rkhd"><h3>Precios de mercado en EUA</h3><p class="rnote">Cargando precios de USDA…</p></div>`;
+  const order = ['brocoli','coliflor','lechuga','romana','apio','repollo'].filter(k => PRE.productos[k]);
+  const fd = d => { try { return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'}); } catch(e){ return d; } };
+  const card = k => {
+    const items = PRE.productos[k].filter(i => i.central != null);
+    if (!items.length) return '';
+    const hero = items.find(i => /MEXICO CROSSINGS THROUGH TEXAS/.test(i.origen)) || items.find(i=>/MEXICO/.test(i.origen)) || items[0];
+    const h = (PRE.historial||{})[k+'|'+hero.origen] || [], prev = h.length > 1 ? h[h.length-2][1] : null;
+    const diff = prev != null ? hero.central - prev : null;
+    const arrow = diff == null ? '' : diff > 0.004 ? `<span class="pa up">▲ ${diff.toFixed(2)}</span>` : diff < -0.004 ? `<span class="pa dn">▼ ${Math.abs(diff).toFixed(2)}</span>` : '<span class="pa eq">= sin cambio</span>';
+    const tone = esTone(hero.precios), trd = esTone(hero.trading);
+    const rows = items.filter(i => i !== hero).slice(0,4).map(i => { const t = esTone(i.precios); return `<div class="pr"><span>${esc(oNom(i.origen))}</span><b>$${i.central.toFixed(2)}</b><em class="${toneLv(t)}">${esc(/,/.test(t) ? 'mixto' : (t||'—'))}</em></div>`; }).join('');
+    return `<article class="card pc"><div class="c-hd"><div><h2>${PNOM[k]||k}</h2><div class="sub">${esc(oNom(hero.origen))}</div></div><span class="ptone ${toneLv(tone)}">${esc(tone ? 'Precios ' + toneShort(tone) : '')}</span></div>
+      <div class="pbig"><b>$${hero.central.toFixed(2)}</b><span>USD por caja<br>${arrow}</span></div>
+      <div class="pdet">${esc(esDet(hero.detalle))}</div>
+      <div class="pdem">Demanda: <b>${esc(trd || '—')}</b></div>
+      ${rows ? `<div class="prs"><div class="prh">Otros orígenes</div>${rows}</div>` : ''}</article>`;
+  };
+  return `<div class="rkhd"><h3>Precios de mercado en EUA · USDA</h3><p class="rnote">Reporte del <b>${esc(fd(PRE.fecha))}</b> · USDA lo publica cada semana; la pantalla lo revisa sola todos los días hábiles</p></div>
+    <div class="pgrid">${order.map(card).join('')}
+      <article class="card pc pinfo"><h2>¿Cómo leer esto?</h2>
+        <p><b>Precio F.O.B.:</b> lo que paga el comprador por caja <b>en el punto de embarque</b>, sin flete. En dólares.</p>
+        <p><b>El número grande</b> es el precio medio de la presentación principal (por ejemplo, brócoli corona caja de 20 lb).</p>
+        <p><b>▲ / ▼</b> cuánto cambió contra el reporte anterior. <b>Demanda</b> = qué tan rápido se está vendiendo.</p>
+        <p><b>México vía Texas</b> es el producto mexicano que cruza por Pharr y Laredo: la competencia directa de Babia.</p></article>
+    </div>`;
+}
 function viewGuide(){
   const T = S.th, u = '°';
   return `<div class="rkhd"><h3>Guía · cómo leer esta pantalla</h3><p class="rnote">Todo lo que ves son <b>pronósticos y reportes</b>: sirven para anticiparse, no son una garantía. Ante la duda, confirma con el grower o el transportista.</p></div>
@@ -1348,6 +1414,7 @@ function render(){
   const rd = roadData();
   $('v-roads').innerHTML = viewRoads(rd);
   $('v-guide').innerHTML = viewGuide();
+  $('v-precios').innerHTML = viewPrecios();
   const bs = bridgeData();
   $('br-cards').innerHTML = viewBridge(bs);
   banner(xs, rt, bs, rd);
@@ -1376,6 +1443,7 @@ const VIEWS = [
   {id:'route', n:'Ruta', s:'Ruta', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>'},
   {id:'roads', n:'Carreteras', s:'Carreteras', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v2"/></svg>'},
   {id:'bridge', n:'Puentes', s:'Puentes', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17h20M4 17V9M20 17V9M2 9c4 0 6-3 10-3s6 3 10 3M8 17v-5M12 17v-6M16 17v-5"/></svg>'},
+  {id:'precios', n:'Precios', s:'Precios', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>'},
   {id:'guide', n:'Guía', s:'Guía', tab:false, i:''}];
 let cur = 0, rotT = null;
 const HELP = {
@@ -1386,6 +1454,7 @@ const HELP = {
   roads:'Cada renglón es un tramo de carretera. Primero el clima que viene en ese tramo; luego los incidentes (choques, cierres, obras) que están pasando ahora.',
   bridge:() => 'Minutos que espera un camión en la fila antes de la revisión de aduana de EUA. Verde: menos de '+S.th.bwtM+' min · amarillo: '+S.th.bwtM+' a '+S.th.bwtH+' · rojo: más de '+S.th.bwtH+'.',
   map:'Mapa de la operación: campos (círculos), rutas (líneas), puentes (cuadros). El color de cada uno es su riesgo; lo rojo parpadea.',
+  precios:'Precio por caja en EUA según USDA (en dólares, en el punto de embarque, sin flete). Flecha verde = subió, roja = bajó contra el reporte anterior.',
   guide:'Esta página explica qué significa cada color, cada riesgo y qué hacer. Se repite en la rotación.'
 };
 function setHelp(){ const h = HELP[VIEWS[cur].id]; $('vhelp').innerHTML = '<b>Qué estás viendo:</b> ' + esc(typeof h === 'function' ? h() : (h||'')); }
@@ -1457,6 +1526,7 @@ function buildSettings(){
       <label>Segundos · carreteras<input type="number" id="s-r-roads" min="5" value="${W.rotSec.roads||30}"></label>
       <label>Segundos · guía<input type="number" id="s-r-guide" min="5" value="${W.rotSec.guide||25}"></label>
       <label>Segundos · mapa<input type="number" id="s-r-map" min="5" value="${W.rotSec.map||30}"></label>
+      <label>Segundos · precios<input type="number" id="s-r-precios" min="5" value="${W.rotSec.precios||25}"></label>
       <label>Segundos · puentes y tráfico<input type="number" id="s-r-bridge" min="5" value="${W.rotSec.bridge||30}"></label>
       <label>Logo (PNG/SVG, fondo transparente)<input type="file" id="s-logo" accept="image/png,image/svg+xml,image/webp,image/jpeg"></label>
     </div>
@@ -1525,7 +1595,7 @@ function buildSettings(){
     W.mode = $('s-mode').value; W.units = $('s-units').value;
     W.refreshMin = Math.min(180, Math.max(5, +$('s-ref').value || 15));
     W.rotate = $('s-rot').checked;
-    W.rotSec = {now:+$('s-r-now').value||45, week:+$('s-r-week').value||20, risk:+$('s-r-risk').value||20, route:+$('s-r-route').value||20, bridge:+$('s-r-bridge').value||30, roads:+$('s-r-roads').value||30, guide:+$('s-r-guide').value||25, map:+$('s-r-map').value||30};
+    W.rotSec = {now:+$('s-r-now').value||45, week:+$('s-r-week').value||20, risk:+$('s-r-risk').value||20, route:+$('s-r-route').value||20, bridge:+$('s-r-bridge').value||30, roads:+$('s-r-roads').value||30, guide:+$('s-r-guide').value||25, map:+$('s-r-map').value||30, precios:+$('s-r-precios').value||25};
     M.querySelectorAll('[data-show]').forEach(i => W.show[i.dataset.show] = i.checked);
     M.querySelectorAll('[data-th]').forEach(i => { const v = parseFloat(i.value); if (!isNaN(v)) W.th[i.dataset.th] = v; });
     W.api = {base: $('s-base').value.trim() || DEF.api.base, key: $('s-key').value.trim()};
@@ -1581,9 +1651,10 @@ setInterval(() => {
   if (h === 3 && Date.now()-BOOT > 20*3600e3 && navigator.onLine !== false && M.hidden) location.reload();
 }, 1000*15);
 setInterval(render, 60000);
+setInterval(loadPrecios, 60*60000);
 
 /* ---------- Arranque ---------- */
-applyMode(); fsBtn(); tick(); render(); show(0); keepAwake(); setTimeout(incSchedule, 8000);
+applyMode(); fsBtn(); tick(); render(); show(0); keepAwake(); setTimeout(incSchedule, 8000); loadPrecios();
 if (CACHE && Date.now()-CACHE.ts < S.refreshMin*60000 - 30000 && CACHE.items.some(i=>i.id==='r-pha')){ syncTimer = setTimeout(sync, S.refreshMin*60000 - (Date.now()-CACHE.ts)); loadExtras(); }
 else sync();
 }
