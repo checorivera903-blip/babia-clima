@@ -273,9 +273,9 @@ html.desk .rdg{overflow:visible}html.desk .rdl{overflow:visible}
   <div id="v-roads" class="view"></div>
 <style>
 #v-precios{grid-template-rows:auto 1fr;gap:.6rem}
-.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.8rem;min-height:0}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.8rem;min-height:0}
 .pc{gap:.5rem}
-.pbig{display:flex;align-items:flex-end;gap:.8rem}.pbig b{font-size:4.2rem;font-weight:800;line-height:.9;letter-spacing:-.03em}.pbig span{color:var(--mut);font-size:1rem;line-height:1.3}
+.pbig{display:flex;align-items:flex-end;gap:.8rem}.pbig b{font-size:3.6rem;font-weight:800;line-height:.9;letter-spacing:-.03em}.pbig span{color:var(--mut);font-size:1rem;line-height:1.3}
 .pa{font-weight:800}.pa.up{color:#7ff0b8}.pa.dn{color:#ff8a7f}.pa.eq{color:var(--mut)}
 .ptone{flex:none;font-size:.9rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;background:var(--panel2);color:var(--mut)}
 .ptone.up{background:#123a28;color:#7ff0b8}.ptone.dn{background:#3f1512;color:#ffb4ac}
@@ -1302,7 +1302,7 @@ function viewMap(xs, rd, bs){
       <div class="mkey"><span><i class="kc"></i>Campo</span><span><i class="kr"></i>Ruta</span><span><i class="kb"></i>Puente</span><span><i class="kp"></i>Rojo parpadea</span></div>
     </aside>`;
 }
-const PNOM = {brocoli:'Brócoli', coliflor:'Coliflor', apio:'Apio', lechuga:'Lechuga iceberg', romana:'Lechuga romana', repollo:'Repollo'};
+const PNOM = {brocoli:'Broccoli', coliflor:'Cauliflower', apio:'Celery', lechuga:'Lettuce · Iceberg', romana:'Lettuce · Romaine', hoja_verde:'Lettuce · Green Leaf', hoja_roja:'Lettuce · Red Leaf', boston:'Lettuce · Boston', repollo:'Cabbage', zanahoria:'Carrots'};
 const ORIG = {'MEXICO CROSSINGS THROUGH TEXAS':'México vía Texas (Pharr / Laredo)', 'MEXICO CROSSINGS THROUGH ARIZONA, CALIFORNIA AND TEXAS':'México vía AZ, CA y TX', 'MEXICO CROSSINGS THROUGH OTAY MESA':'México vía Otay Mesa', 'MEXICO CROSSINGS THROUGH NOGALES ARIZONA':'México vía Nogales',
   'SALINAS-WATSONVILLE CALIFORNIA':'Salinas, CA', 'SANTA MARIA CALIFORNIA':'Santa Maria, CA', 'WESTERN ARIZONA':'Yuma, AZ', 'IMPERIAL AND COACHELLA VALLEYS CALIFORNIA':'Imperial / Coachella, CA', 'OXNARD DISTRICT CALIFORNIA':'Oxnard, CA', 'SOUTH GEORGIA':'Sur de Georgia', 'NEW YORK':'Nueva York'};
 const tc = t => String(t||'').toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
@@ -1321,7 +1321,8 @@ const toneLv = t => (/bajan/.test(t) && /suben/.test(t)) || /,/.test(t) ? 'eq' :
 const toneShort = t => /,/.test(t) ? 'mixtos (unos suben, otros bajan)' : t;
 function viewPrecios(){
   if (!PRE || !PRE.productos) return `<div class="rkhd"><h3>Precios de mercado en EUA</h3><p class="rnote">Cargando precios de USDA…</p></div>`;
-  const order = ['brocoli','coliflor','lechuga','romana','apio','repollo'].filter(k => PRE.productos[k]);
+  const lech = ['lechuga','romana','hoja_verde','boston','hoja_roja'].filter(k => PRE.productos[k] && PRE.productos[k].some(i=>i.central!=null)).slice(0,2);
+  const order = ['brocoli','coliflor',...lech,'apio','zanahoria','repollo'].filter(k => PRE.productos[k] && PRE.productos[k].some(i=>i.central!=null)).slice(0,7);
   const fd = d => { try { return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'}); } catch(e){ return d; } };
   const card = k => {
     const items = PRE.productos[k].filter(i => i.central != null);
@@ -1331,7 +1332,7 @@ function viewPrecios(){
     const diff = prev != null ? hero.central - prev : null;
     const arrow = diff == null ? '' : diff > 0.004 ? `<span class="pa up">▲ ${diff.toFixed(2)}</span>` : diff < -0.004 ? `<span class="pa dn">▼ ${Math.abs(diff).toFixed(2)}</span>` : '<span class="pa eq">= sin cambio</span>';
     const tone = esTone(hero.precios), trd = esTone(hero.trading);
-    const rows = items.filter(i => i !== hero).slice(0,4).map(i => { const t = esTone(i.precios); return `<div class="pr"><span>${esc(oNom(i.origen))}</span><b>$${i.central.toFixed(2)}</b><em class="${toneLv(t)}">${esc(/,/.test(t) ? 'mixto' : (t||'—'))}</em></div>`; }).join('');
+    const rows = items.filter(i => i !== hero).slice(0,3).map(i => { const t = esTone(i.precios); return `<div class="pr"><span>${esc(oNom(i.origen))}</span><b>$${i.central.toFixed(2)}</b><em class="${toneLv(t)}">${esc(/,/.test(t) ? 'mixto' : (t||'—'))}</em></div>`; }).join('');
     return `<article class="card pc"><div class="c-hd"><div><h2>${PNOM[k]||k}</h2><div class="sub">${esc(oNom(hero.origen))}</div></div><span class="ptone ${toneLv(tone)}">${esc(tone ? 'Precios ' + toneShort(tone) : '')}</span></div>
       <div class="pbig"><b>$${hero.central.toFixed(2)}</b><span>USD por caja<br>${arrow}</span></div>
       <div class="pdet">${esc(esDet(hero.detalle))}</div>
@@ -1344,7 +1345,7 @@ function viewPrecios(){
         <p><b>Precio F.O.B.:</b> lo que paga el comprador por caja <b>en el punto de embarque</b>, sin flete. En dólares.</p>
         <p><b>El número grande</b> es el precio medio de la presentación principal (por ejemplo, brócoli corona caja de 20 lb).</p>
         <p><b>▲ / ▼</b> cuánto cambió contra el reporte anterior. <b>Demanda</b> = qué tan rápido se está vendiendo.</p>
-        <p><b>México vía Texas</b> es el producto mexicano que cruza por Pharr y Laredo: la competencia directa de Babia.</p></article>
+        <p><b>Nombres en inglés</b> como los usa el mercado de EUA. <b>México vía Texas</b> es el producto mexicano que cruza por Pharr y Laredo: la competencia directa de Babia.</p></article>
     </div>`;
 }
 function viewGuide(){

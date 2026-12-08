@@ -26,14 +26,6 @@ def ultimo():
         print('No se pudo leer la página del reporte (intento', intento + 1, '):', e)
     return None
 
-def prueba_mars():
-    for u in ['https://marsapi.ams.usda.gov/services/v1.2/reports/1662?lastReports=1', 'https://marsapi.ams.usda.gov/services/v1.2/reports/1662']:
-        try:
-            r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=40)
-            print('MARS', u, r.status, r.read(300))
-        except Exception as e:
-            print('MARS', u, 'error', e)
-
 def bajar():
     last = None
     u0 = ultimo()
@@ -59,6 +51,11 @@ def texto(pdf):
     return ' '.join(lines)
 
 def fecha(t):
+    ds = []
+    for m in re.finditer(r'(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),? (\w+ \d{1,2}, \d{4})', t):
+        try: ds.append(datetime.datetime.strptime(m.group(1), '%B %d, %Y').date())
+        except Exception: pass
+    if ds: return max(ds).isoformat()
     m = re.search(r'Prices? for \w+,? (\w+ \d{1,2}, \d{4})', t) or re.search(r'(\w+ \d{1,2}, \d{4}) compared', t)
     if m:
         try: return datetime.datetime.strptime(m.group(1), '%B %d, %Y').date().isoformat()
@@ -91,20 +88,23 @@ def secciones(t):
             fin = heads[j + 1].start() if j + 1 < len(heads) else len(cuerpo)
             body = cuerpo[h.end():fin].strip()
             origen = h.group(1).strip(' ,')
+            ck = clave
+            if clave == 'lechuga':
+                for pref, sub in (('ICEBERG', 'lechuga'), ('ROMAINE', 'romana'), ('GREEN LEAF', 'hoja_verde'), ('RED LEAF', 'hoja_roja'), ('BOSTON', 'boston')):
+                    if origen.startswith(pref + ' '): ck, origen = sub, origen[len(pref):].strip(); break
+                else: ck = getattr(secciones, 'ult', 'lechuga')
+                secciones.ult = ck
             tr = re.search(r'Trading ([A-Za-z ,]+?)\.', body)
             pr = re.search(r'Prices? ([A-Za-z ,]+?)\.', body)
             det = body
             if pr: det = body[pr.end():]
             det = re.split(r'Quality|\(\* revised\)|Movement expected', det)[0].strip(' .')
-            items.append({'origen': origen, 'mov': h.group(3) or '', 'trading': tr.group(1).strip() if tr else '',
+            out.setdefault(ck, []).append({'origen': origen, 'mov': h.group(3) or '', 'trading': tr.group(1).strip() if tr else '',
                           'precios': pr.group(1).strip() if pr else '', 'detalle': det[:260], 'central': precio_central(det)})
-        if items: out.setdefault(clave, []).extend(items)
     return out
 
 def main():
-    prueba_mars()
     t = texto(bajar())
-    print('Inicio del reporte:', t[:200])
     f = fecha(t)
     sec = secciones(t)
     if not sec:
