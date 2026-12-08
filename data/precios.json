@@ -1,6 +1,6 @@
 {
  "fecha": "2026-11-27",
- "actualizado": "2026-12-08T16:27Z",
+ "actualizado": "2026-12-08T16:30Z",
  "fuente": "USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)",
  "productos": {
   "brocoli": [
@@ -140,6 +140,120 @@
     "detalle": "Cartons 2 dozen mostly 12.45-14.45, and 2 1/2 dozen mostly 12.55-14.55",
     "central": 13.45
    }
+  ],
+  "lechuga": [
+   {
+    "origen": "BOSTON WESTERN ARIZONA",
+    "mov": "2-3-2",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "Cartons 24s mostly 12.50-13.75",
+    "central": 13.12
+   },
+   {
+    "origen": "GREEN LEAF WESTERN ARIZONA",
+    "mov": "19-24-27",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "Cartons 24s mostly 12.50-13.90",
+    "central": 13.2
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "2-4-4",
+    "trading": "Moderate",
+    "precios": "Lower",
+    "detalle": "24s mostly 12.95-14.95",
+    "central": 13.95
+   },
+   {
+    "origen": "SANTA MARIA CALIFORNIA",
+    "mov": "3-1-0",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "ORGANIC Cartons 24s mostly 25.50-28.85",
+    "central": 27.18
+   },
+   {
+    "origen": "ICEBERG WESTERN ARIZONA",
+    "mov": "189-295*-252",
+    "trading": "Moderate",
+    "precios": "",
+    "detalle": "",
+    "central": null
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "1-28-36",
+    "trading": "Moderate",
+    "precios": "",
+    "detalle": "",
+    "central": null
+   },
+   {
+    "origen": "MEXICO CROSSINGS THROUGH TEXAS",
+    "mov": "34-35-25",
+    "trading": "Fairly Slow",
+    "precios": "Slightly Lower",
+    "detalle": "Cartons 24s film wrapped mostly 11.00-13.00",
+    "central": 12.0
+   },
+   {
+    "origen": "SANTA MARIA CALIFORNIA",
+    "mov": "18-7-4",
+    "trading": "Moderate",
+    "precios": "",
+    "detalle": "",
+    "central": null
+   },
+   {
+    "origen": "RED LEAF WESTERN ARIZONA",
+    "mov": "5-5-4",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "Cartons 24s mostly 12.50-13.75",
+    "central": 13.12
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "0-2-1",
+    "trading": "Moderate",
+    "precios": "",
+    "detalle": "",
+    "central": null
+   },
+   {
+    "origen": "SANTA MARIA CALIFORNIA",
+    "mov": "1-0-0",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "ORGANIC Cartons 24s mostly 25.50-28.85",
+    "central": 27.18
+   },
+   {
+    "origen": "ROMAINE WESTERN ARIZONA",
+    "mov": "202-270*-226",
+    "trading": "Moderate",
+    "precios": "Slightly Lower",
+    "detalle": "Cartons 24s mostly 12.50-14.75; Hearts cartons 12 3-count packages mostly 14.65-16.75, cartons film lined 48s mostly 16.90-18.75",
+    "central": 13.62
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "4-19-9",
+    "trading": "Moderate",
+    "precios": "Lower",
+    "detalle": "cartons 24s mostly 12.95-14.95, Hearts cartons 12 3-count packages 16.95-19.95",
+    "central": 13.95
+   },
+   {
+    "origen": "FVWTRDS SANTA MARIA CALIFORNIA",
+    "mov": "16-5-9",
+    "trading": "Moderate",
+    "precios": "Lower",
+    "detalle": "ORGANIC Cartons 24s mostly 26.85-28.85; Hearts 12 3-count packages mostly 29.85-32.55",
+    "central": 27.85
+   }
   ]
  },
  "historial": {
@@ -231,6 +345,54 @@
    [
     "2026-11-27",
     18.0
+   ]
+  ],
+  "lechuga|BOSTON WESTERN ARIZONA": [
+   [
+    "2026-11-27",
+    13.12
+   ]
+  ],
+  "lechuga|GREEN LEAF WESTERN ARIZONA": [
+   [
+    "2026-11-27",
+    13.2
+   ]
+  ],
+  "lechuga|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
+   [
+    "2026-11-27",
+    13.95
+   ]
+  ],
+  "lechuga|SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-27",
+    27.18
+   ]
+  ],
+  "lechuga|MEXICO CROSSINGS THROUGH TEXAS": [
+   [
+    "2026-11-27",
+    12.0
+   ]
+  ],
+  "lechuga|RED LEAF WESTERN ARIZONA": [
+   [
+    "2026-11-27",
+    13.12
+   ]
+  ],
+  "lechuga|ROMAINE WESTERN ARIZONA": [
+   [
+    "2026-11-27",
+    13.62
+   ]
+  ],
+  "lechuga|FVWTRDS SANTA MARIA CALIFORNIA": [
+   [
+    "2026-11-27",
+    27.85
    ]
   ]
  }
