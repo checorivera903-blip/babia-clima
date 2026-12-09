@@ -32,6 +32,7 @@ Guía para cualquier IA o persona que le dé mantenimiento. Escribir y explicar 
 - Clima pesado en las próximas 6 h donde va el camión.
 - Temperatura de la caja fuera del rango de Config (32–38 °F de inicio) → Vigilar; 3 °F o más fuera → Atender.
 - Recorder con alarmas de temperatura activas → Vigilar.
+- Embarques MX / USA / Entregas: salen del PROGRAMA por SHIP DATE (entregas por DLV DATE). Semáforo = color con que pintan la fila en el PROGRAMA (verde bien, amarillo/naranja checar, rojo cancelada). Growers que cargan en EUA (Anavale, Texas, Parker, Loomis) van a Embarques USA: lista `VEND_USA` en index.html.
 - La pantalla además sube el semáforo si el tramo de carretera donde va está en riesgo.
 
 ## Clientes (abreviatura del PROGRAMA → nombre)

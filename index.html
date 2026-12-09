@@ -359,6 +359,14 @@ html.desk .ecol{max-height:none;overflow:visible}
 .etab .t-dest{font-weight:700;color:var(--ink)}
 .etab .t-dim{color:var(--dim)}
 .etab tr.t-ok td{opacity:.6}
+.t-sem{width:1%;white-space:nowrap}
+.sem{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--disp);font-weight:800;font-size:.95rem;border-radius:2rem;padding:.12rem .65rem .12rem .45rem;background:rgba(255,255,255,.07);color:var(--mut)}
+.sem i{width:.8rem;height:.8rem;border-radius:50%;background:currentColor}
+.sem.v{background:rgba(52,211,153,.16);color:#6ee7b7}.sem.a{background:rgba(251,191,36,.18);color:#fcd34d}.sem.n{background:rgba(249,115,22,.2);color:#fdba74}.sem.r{background:rgba(251,92,108,.22);color:#fda4af}
+.etab tr.r-r td{background:rgba(251,92,108,.08) !important}.etab tr.r-r .t-po{text-decoration:line-through;text-decoration-color:rgba(251,92,108,.7)}
+.etab tr.r-a td:first-child,.etab tr.r-n td:first-child{box-shadow:inset .3rem 0 0 #fbbf24}.etab tr.r-n td:first-child{box-shadow:inset .3rem 0 0 #f97316}.etab tr.r-r td:first-child{box-shadow:inset .3rem 0 0 #fb5c6c}.etab tr.r-v td:first-child{box-shadow:inset .3rem 0 0 #34d399}
+.t-nota{color:#ffd9a0;font-size:.95rem;max-width:18rem}
+.ek .ksem{gap:.35rem;padding:.35rem .6rem}.ek .ksem .sem{font-size:1.25rem;padding:.15rem .65rem .15rem .45rem}
 html.desk .etab{font-size:14px}html.desk .ecol.tabw{max-height:none;overflow-x:auto}
 </style>
   <div id="v-emx" class="view vemb"></div>
@@ -1570,7 +1578,7 @@ function viewCargas(rd){
       <div class="rnote"><b>Bien</b> va normal · <b>Vigilar</b> parado mucho, GPS sin reportar, llegando a puente o mal clima · <b>Atender</b> parado más del doble, espera larga en puente o clima fuerte.${CAR && CAR.actualizado ? ' Revisado ' + ago(now - Date.parse(CAR.actualizado)) + '.' : ''}</div></aside>`;
 }
 // Growers / vendors que cargan en EUA (se van a «Embarques USA» aunque traigan ship date)
-const VEND_USA = {ANAVALE: 'INCO', TEXAS: 'INCO'};
+const VEND_USA = {ANAVALE: 'INCO', TEXAS: 'INCO', PARKER: 'INCO', LOOMIS: ''};
 const esVendUSA = x => Object.keys(VEND_USA).some(k => String(x.ve || '').trim().toUpperCase().startsWith(k));
 function viewEmb(modo){
   const hoy = new Date(), dk = k => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + k); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
@@ -1585,12 +1593,14 @@ function viewEmb(modo){
   const cajas = x => (x.it || []).reduce((s, t) => s + (parseInt(t) || 0), 0);
   // --- clasificar ---
   const mx = D ? D.mx.filter(x => !esVendUSA(x)) : [], dl = D ? D.dl : [];
-  const usBod = D ? D.us.filter(x => x.pw && !/^(direct|directo)/i.test(x.pw) && x.pw.trim().toUpperCase() !== String(x.ve || '').trim().toUpperCase() && !mx.some(m => m.po === x.po)) : [];
-  const usVend = D ? D.mx.filter(esVendUSA).map(x => Object.assign({}, x, {pw: x.pw || VEND_USA[Object.keys(VEND_USA).find(k => String(x.ve).trim().toUpperCase().startsWith(k))]})) : [];
-  const us = [...usBod, ...usVend.filter(v => !usBod.some(u => u.po === v.po))];
+  // USA = ship date de hoy con grower/vendor que carga en EUA (Anavale, Texas…); bodega = PICK UP WH o la de ese vendor
+  const us = D ? D.mx.filter(esVendUSA).map(x => Object.assign({}, x, {pw: x.pw || VEND_USA[Object.keys(VEND_USA).find(k => String(x.ve).trim().toUpperCase().startsWith(k))] || x.ve})) : [];
   const porCarrier = {}; us.forEach(x => { const k = String(x.tu || '').trim().toUpperCase(); if (k) porCarrier[k] = (porCarrier[k] || 0) + 1; });
   const nOk = dl.filter(entregada).length, nPe = dl.length - nOk;
   // --- celdas ---
+  const SEMT = {v: ['v', 'Bien'], a: ['a', 'Checar'], n: ['n', 'Checar'], r: ['r', 'Cancelada'], '': ['s', '—']};
+  const cSem = x => { const [k, t] = SEMT[x.sem || ''] || SEMT['']; return `<td class="t-sem"><span class="sem ${k}" title="${esc(x.cm || '')}"><i></i>${t}</span></td>`; };
+  const cNota = x => `<td class="t-nota">${x.cm ? esc(x.cm) : ''}</td>`;
   const cCli = x => { const n = cliNom(x.cu); return `<td class="t-cli"><span class="cf-cli" style="--cc:${col(n)}">${esc(n)}</span></td>`; };
   const cPO = x => `<td class="t-po">${esc(x.po)}</td>`;
   const cProd = x => `<td class="t-prod">${(x.it || []).map(t => { const m = String(t).match(/^(\d[\d,]*)\s*·\s*(.*)$/); return m ? `<div><b>${m[1]}</b> ${esc(m[2])}</div>` : `<div>${esc(t)}</div>`; }).join('') || '—'}</td>`;
@@ -1603,28 +1613,29 @@ function viewEmb(modo){
   const vacio = t => `<div class="eempty">${t}</div>`;
   let cuerpo;
   if (modo === 'mx') {
-    cuerpo = mx.length ? tabla([['Cliente'], ['PO'], ['Producto'], ['Cajas', 't-num'], ['Truck MX'], ['Llega a bodega'], ['Destino']],
+    cuerpo = mx.length ? tabla([[''], ['Cliente'], ['PO'], ['Producto'], ['Cajas', 't-num'], ['Truck MX'], ['Llega a bodega'], ['Destino'], ['Nota']],
       agrupar(mx, x => x.ve).map(([g, xs]) => sep('🌱 ' + g, xs.length).replace('{cj}', xs.reduce((a, x) => a + cajas(x), 0).toLocaleString('es-MX') + ' cajas') +
-        xs.map(x => `<tr>${cCli(x)}${cPO(x)}${cProd(x)}${cTot(x)}${cTx(x.tm, 't-truck')}${cTx(x.wh)}${cTx(x.ds)}</tr>`).join('')).join(''))
+        xs.map(x => `<tr class="r-${x.sem || 's'}">${cSem(x)}${cCli(x)}${cPO(x)}${cProd(x)}${cTot(x)}${cTx(x.tm, 't-truck')}${cTx(x.wh)}${cTx(x.ds)}${cNota(x)}</tr>`).join('')).join(''))
       : vacio(D ? 'No hay embarques de México registrados para este día en el PROGRAMA.' : 'Esperando datos del PROGRAMA…');
   } else if (modo === 'us') {
-    cuerpo = us.length ? tabla([['Cliente'], ['PO'], ['Carrier'], ['Producto'], ['Cajas', 't-num'], ['Destino'], ['Viene de'], ['Estatus']],
+    cuerpo = us.length ? tabla([[''], ['Cliente'], ['PO'], ['Carrier'], ['Producto'], ['Cajas', 't-num'], ['Destino'], ['Grower'], ['Estatus'], ['Nota']],
       agrupar(us, x => x.pw).map(([g, xs]) => sep('🏬 ' + g, xs.length, BODEGA[g.toUpperCase()] ? ` <span class="t-city">${BODEGA[g.toUpperCase()]}</span>` : '').replace('{cj}', xs.reduce((a, x) => a + cajas(x), 0).toLocaleString('es-MX') + ' cajas') +
         xs.map(x => { const k = String(x.tu || '').trim().toUpperCase(), n = porCarrier[k] || 0;
           const car = x.tu ? `<b class="ec-car">🚚 ${esc(x.tu)}</b>${n > 1 ? `<div><span class="ec-part">carga partida · ${n} PO</span></div>` : ''}` : '<b class="ec-car none">Sin carrier</b>';
           const st = x.pr ? '<span class="ec-st ok">Recogida</span>' : x.whs ? `<span class="ec-st">${esc(x.whs)}</span>` : '<span class="t-dim">—</span>';
-          return `<tr>${cCli(x)}${cPO(x)}<td>${car}</td>${cProd(x)}${cTot(x)}${cTx(x.ds)}${cTx(x.ve)}<td>${st}</td></tr>`; }).join('')).join(''))
+          return `<tr class="r-${x.sem || 's'}">${cSem(x)}${cCli(x)}${cPO(x)}<td>${car}</td>${cProd(x)}${cTot(x)}${cTx(x.ds)}${cTx(x.ve)}<td>${st}</td>${cNota(x)}</tr>`; }).join('')).join(''))
       : vacio(D ? 'No hay embarques de USA para este día.' : 'Esperando datos del PROGRAMA…');
   } else {
     const ord = dl.slice().sort((a, b) => entregada(a) - entregada(b) || String(a.ds).localeCompare(String(b.ds)));
-    cuerpo = dl.length ? tabla([['Estatus'], ['Cliente'], ['PO'], ['Destino'], ['Producto'], ['Cajas', 't-num'], ['Carrier'], ['Sale de']],
-      ord.map(x => { const ok = entregada(x); return `<tr class="${ok ? 't-ok' : ''}"><td>${ok ? '<span class="ec-st ok">✓ Entregada</span>' : embDia < 0 ? '<span class="ec-st late">No entregada</span>' : '<span class="ec-st pe">Pendiente</span>'}</td>${cCli(x)}${cPO(x)}${cTx(x.ds, 't-dest')}${cProd(x)}${cTot(x)}${cTx(x.tu, 't-truck')}${cTx(x.pw || x.ve)}</tr>`; }).join(''))
+    cuerpo = dl.length ? tabla([[''], ['Estatus'], ['Cliente'], ['PO'], ['Destino'], ['Producto'], ['Cajas', 't-num'], ['Carrier'], ['Sale de']],
+      ord.map(x => { const ok = entregada(x); return `<tr class="${ok ? 't-ok' : ''} r-${x.sem || 's'}">${cSem(x)}<td>${ok ? '<span class="ec-st ok">✓ Entregada</span>' : embDia < 0 ? '<span class="ec-st late">No entregada</span>' : '<span class="ec-st pe">Pendiente</span>'}</td>${cCli(x)}${cPO(x)}${cTx(x.ds, 't-dest')}${cProd(x)}${cTot(x)}${cTx(x.tu, 't-truck')}${cTx(x.pw || x.ve)}</tr>`; }).join(''))
       : vacio(D ? 'No hay entregas programadas para este día.' : 'Esperando datos del PROGRAMA…');
   }
   const T = {mx: ['🌱', 'Embarques MX'], us: ['🇺🇸', 'Embarques USA'], dl: ['📦', 'Entregas ' + ['de ayer', 'de hoy', 'de mañana'][embDia + 1]]}[modo];
   const totC = arr => arr.reduce((a, x) => a + cajas(x), 0).toLocaleString('es-MX');
-  const kpi = modo === 'mx' ? `<div><b>${mx.length}</b><span>PO</span></div><div><b>${new Set(mx.map(x => x.ve)).size}</b><span>growers</span></div><div><b>${totC(mx)}</b><span>cajas</span></div>`
-    : modo === 'us' ? `<div><b>${us.length}</b><span>PO</span></div><div><b>${new Set(us.map(x => x.pw)).size}</b><span>bodegas</span></div><div><b>${totC(us)}</b><span>cajas</span></div><div class="pe"><b>${us.filter(x => !x.tu).length}</b><span>sin carrier</span></div>`
+  const semK = arr => `<div class="ksem"><span class="sem v"><i></i>${arr.filter(x => x.sem === 'v').length}</span><span class="sem a"><i></i>${arr.filter(x => x.sem === 'a' || x.sem === 'n').length}</span><span class="sem r"><i></i>${arr.filter(x => x.sem === 'r').length}</span></div>`;
+  const kpi = modo === 'mx' ? `${semK(mx)}<div><b>${mx.length}</b><span>PO</span></div><div><b>${new Set(mx.map(x => x.ve)).size}</b><span>growers</span></div><div><b>${totC(mx)}</b><span>cajas</span></div>`
+    : modo === 'us' ? `${semK(us)}<div><b>${us.length}</b><span>PO</span></div><div><b>${new Set(us.map(x => x.pw)).size}</b><span>bodegas</span></div><div><b>${totC(us)}</b><span>cajas</span></div><div class="pe"><b>${us.filter(x => !x.tu).length}</b><span>sin carrier</span></div>`
     : `<div><b>${dl.length}</b><span>entregas</span></div><div class="ok"><b>${nOk}</b><span>entregadas</span></div><div class="pe"><b>${nPe}</b><span>${embDia < 0 ? 'sin entregar' : 'pendientes'}</span></div>`;
   return `<div class="eh"><h2>${T[0]} ${T[1]} · <span>${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</span></h2>
       ${isTV() ? '' : `<div class="edays">${[-1, 0, 1].map(k => `<button data-dia="${k}" class="${k === embDia ? 'on' : ''}">${['Ayer', 'Hoy', 'Mañana'][k + 1]}</button>`).join('')}</div>`}
