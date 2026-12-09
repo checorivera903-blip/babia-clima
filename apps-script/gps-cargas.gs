@@ -41,7 +41,7 @@ function instalar() {
   const last = sh.getLastRow();
   const old = last > 1 ? sh.getRange(2, 1, last - 1, Math.max(2, sh.getLastColumn())).getValues() : [];
   const headOld = sh.getRange(1, 1, 1, Math.max(2, sh.getLastColumn())).getValues()[0].map(String);
-  const iPO = headOld.indexOf('PO'), iL = headOld.indexOf('Link GPS');
+  const iPO = Math.max(0, headOld.findIndex(h => /PO$/.test(h))), iL = Math.max(1, headOld.indexOf('Link GPS'));
   sh.clear();
   sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
   if (old.length) {
@@ -127,20 +127,38 @@ function buscarPO_(map, po) {
 /* ---------- GPS Tracksolid ---------- */
 function tracksolid_(link) {
   const base = link.match(/^https?:\/\/[^/]+/)[0];
-  const r1 = UrlFetchApp.fetch(link, {followRedirects: true, muteHttpExceptions: true});
-  const sc = r1.getAllHeaders()['Set-Cookie'];
-  const cookie = (Array.isArray(sc) ? sc : (sc ? [sc] : [])).map(c => c.split(';')[0]).join('; ');
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
+  const jar = {};
+  const guardar = resp => { const sc = resp.getAllHeaders()['Set-Cookie']; (Array.isArray(sc) ? sc : (sc ? [sc] : [])).forEach(c => { const kv = c.split(';')[0]; const i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1); }); };
+  const cookie = () => Object.keys(jar).map(k => k + '=' + jar[k]).join('; ');
+  // abrir la liga siguiendo redirecciones a mano para no perder la sesión
+  let url = link;
+  for (let i = 0; i < 6; i++) {
+    const r = UrlFetchApp.fetch(url, {followRedirects: false, muteHttpExceptions: true, headers: {'User-Agent': UA, Cookie: cookie()}});
+    guardar(r);
+    const loc = r.getAllHeaders()['Location'];
+    if (r.getResponseCode() >= 300 && r.getResponseCode() < 400 && loc) { url = /^https?:/.test(loc) ? loc : base + (loc.startsWith('/') ? '' : '/') + loc; continue; }
+    break;
+  }
   const r2 = UrlFetchApp.fetch(base + '/api/share?method=getTraceDevicePoint&ver=2&cTimeZones=360&_=' + Date.now(),
-    {headers: {Cookie: cookie, Referer: link}, muteHttpExceptions: true});
-  const j = JSON.parse(r2.getContentText() || '{}');
+    {headers: {Cookie: cookie(), Referer: link, 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest'}, muteHttpExceptions: true});
+  let j = {};
+  try { j = JSON.parse(r2.getContentText() || '{}'); } catch (e) { throw new Error('respuesta rara del GPS (' + r2.getResponseCode() + ')'); }
   const d = j.data || {}, g = d.gps || {};
-  if (!g.latitude) throw new Error('la liga no regresó ubicación (puede que ya caducó)');
+  if (!g.latitude) throw new Error('la liga no regresó ubicación (puede que ya caducó) · ' + String(j.msg || j.code || r2.getResponseCode()).slice(0, 40));
   return {lat: +g.latitude, lon: +g.longitude, vel: +(d.speedKm || g.gpsSpeed || 0),
           gpsTime: g.gpsTime || g.gateTime || '', stopTime: g.stopTime || ''};
 }
 function leerGPS_(link) {
   if (/tracksolid/i.test(link)) return tracksolid_(link);
   throw new Error('este tipo de GPS todavía no es compatible');
+}
+
+/* Prueba rápida del primer link (ver en Registro de ejecución) */
+function probarGPS() {
+  const sh = SpreadsheetApp.openById(GPS_SHEET_ID).getSheetByName('Cargas');
+  const link = String(sh.getRange(2, C['Link GPS']).getValue());
+  try { console.log(JSON.stringify(leerGPS_(link))); } catch (e) { console.log('ERROR ' + e.message); }
 }
 
 /* ---------- Ayudas ---------- */
