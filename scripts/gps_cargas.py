@@ -82,7 +82,76 @@ def navixy(link, unidad=''):
             'gpsTime': local(g.get('updated') or st.get('last_update')), 'stopTime': '', 'unidad': str(trk[0].get('label', ''))}
 
 
+SERIE = re.compile(r'^(?:sensiwatch\s*[:#]?\s*)?([A-Z0-9]{8,12})$', re.I)
+_pw = {}
+
+
+def _pagina():
+    if 'page' not in _pw:
+        from playwright.sync_api import sync_playwright
+        _pw['p'] = sync_playwright().start()
+        _pw['b'] = _pw['p'].chromium.launch()
+        _pw['page'] = _pw['b'].new_page(locale='en-US', timezone_id='America/Monterrey')
+    return _pw['page']
+
+
+def _geo(lugar):
+    """Nombre de lugar → coordenadas (OpenStreetMap, 1 consulta/seg)."""
+    partes = [x.strip() for x in lugar.split(',') if x.strip()]
+    for k in range(len(partes)):
+        q = ', '.join(partes[k:])
+        try:
+            time.sleep(1.1)
+            r = json.loads(get('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + urllib.parse.quote(q),
+                               headers={'User-Agent': 'babia-clima/1.0 (github.com/checorivera903-blip/babia-clima)'}))
+            if r:
+                return float(r[0]['lat']), float(r[0]['lon'])
+        except Exception:
+            pass
+    raise ValueError('no se pudo ubicar «' + lugar + '» en el mapa')
+
+
+def sensiwatch(serie):
+    """Recorder TempTale de Sensitech: seguimiento público en sensiwatch.com con el número de serie."""
+    pg = _pagina()
+    pg.goto('https://sensiwatch.com/login', wait_until='domcontentloaded', timeout=60000)
+    caja = pg.get_by_placeholder(re.compile('serial|serie', re.I))
+    try:
+        caja.wait_for(timeout=20000)
+    except Exception:
+        caja = pg.get_by_role('textbox', name=re.compile('serial|serie', re.I))
+        caja.wait_for(timeout=20000)
+    caja.fill(serie)
+    pg.get_by_role('button', name=re.compile('^(Track|Seguimiento)$', re.I)).click()
+    try:
+        pg.get_by_text(re.compile('Most Recent|Más reciente', re.I)).first.wait_for(timeout=45000)
+    except Exception:
+        raise ValueError(f'SensiWatch no encontró el recorder {serie} (revisa el número)')
+    pg.wait_for_timeout(1500)
+    t = [x.strip() for x in pg.inner_text('body').split('\n') if x.strip()]
+    i = next(k for k, x in enumerate(t) if re.match(r'Most Recent|Más reciente', x, re.I))
+    fecha, lugar = t[i + 1], t[i + 2]
+    temp = next((x for x in t[i + 3:i + 6] if '°' in x), '')
+    estado = next((t[k] for k in range(len(t)) if t[k] in ('In Transit', 'Arrived', 'Completed', 'En tránsito', 'Llegó', 'Completado')), '')
+    act = 0
+    for k, x in enumerate(t[:i]):
+        if re.match(r'^(Active|Activas?)$', x, re.I) and t[k - 1].isdigit():
+            act = int(t[k - 1])
+    dt = datetime.datetime.strptime(fecha, '%m/%d/%Y %I:%M:%S %p')
+    lat, lon = _geo(lugar)
+    tf = float(re.sub(r'[^0-9.\-]', '', temp) or 'nan') if temp else None
+    return {'lat': round(lat, DEC), 'lon': round(lon, DEC), 'vel': 0.0, 'gpsTime': dt.strftime('%Y-%m-%d %H:%M:%S'), 'stopTime': '',
+            'lugar': lugar.split(',')[-2].strip() + ', ' + lugar.split(',')[-1].strip() if lugar.count(',') >= 2 else lugar,
+            'temp': tf, 'alarmas': act, 'estadoViaje': estado, 'recorder': serie.upper()}
+
+
 def leer(link):
+    m0 = SERIE.match(link.strip())
+    if m0:
+        return sensiwatch(m0.group(1).upper())
+    m1 = re.search(r'sensiwatch\.com/trips/public-details/[^/]+/([A-Z0-9]{8,12})', link, re.I)
+    if m1:
+        return sensiwatch(m1.group(1).upper())
     m = re.search(r'\s*#\s*([A-Za-z0-9-]+)\s*$', link)
     unidad = m.group(1) if m and not re.search(r'#.*[/=?]', link) else ''
     if unidad:
@@ -95,6 +164,9 @@ def leer(link):
 
 
 def main():
+    if os.environ.get('GPS_PRUEBA'):  # prueba manual de una liga o recorder (no guarda nada)
+        print(json.dumps(leer(os.environ['GPS_PRUEBA'])))
+        return
     if not API:
         print('Falta el secreto GPS_URL; no hay nada que leer todavía.')
         return
@@ -112,7 +184,7 @@ def main():
                     try: tracksolid(it['link'], m)
                     except Exception as ex: print('  ', ex)
             p = leer(it['link'].strip())
-            if not p['stopTime'] and p['vel'] < 3:  # desde cuándo está parado, si el GPS no lo dice
+            if not p.get('recorder') and not p['stopTime'] and p['vel'] < 3:  # desde cuándo está parado, si el GPS no lo dice
                 a = antes.get(it['id']) or {}
                 p['stopTime'] = a.get('stopTime') if a.get('stopTime') and (a.get('vel') or 0) < 3 else p['gpsTime']
             pos[it['id']] = p
@@ -120,6 +192,8 @@ def main():
             pos[it['id']] = {'err': str(ex)[:120]}
         print(it['id'], pos[it['id']].get('err') or 'ok')
     os.makedirs('data', exist_ok=True)
+    if 'b' in _pw:
+        _pw['b'].close(); _pw['p'].stop()
     json.dump({'actualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'pos': pos},
               open(OUT, 'w'), ensure_ascii=False, indent=1)
 

@@ -1409,6 +1409,7 @@ function viewCargas(rd){
     const gt = parseLocal(c.gpsTime), st = parseLocal(c.stopTime);
     const viejo = !!(gt && now - gt > 2*3600e3);
     if (c.ok && c.pickup) return {gt, viejo, mov: 'Cargando en ' + c.pickup + (st ? ' desde ' + hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone) : ''), rk: null, lv: Math.min(c.lv || 0, viejo ? 1 : 2), pick: true, moving: false};
+    if (c.ok && c.recorder) return {gt, viejo, mov: 'Recorder' + (c.temp != null ? ` · ${c.temp} °F` : ''), rk: cargaRiesgo(c, rd), lv: Math.max(c.lv || 0, viejo ? 1 : 0), moving: false};
     const mov = !c.ok ? 'Sin ubicación' : c.vel > 3 ? `En movimiento · ${Math.round(c.vel)} km/h` : st ? `Parado desde ${hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : 'Parado';
     const rk = c.ok ? cargaRiesgo(c, rd) : null;
     let lv = Math.max(c.lv || 0, rk ? rk.x.lv : 0); if (viejo) lv = Math.max(lv, 1);

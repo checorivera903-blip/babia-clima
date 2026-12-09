@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       debug: {description: 'Depurar', required: false, default: ''}
+      prueba: {description: 'Probar una liga o recorder', required: false, default: ''}
   push:
     paths: ['scripts/gps_cargas.py', '.github/workflows/gps.yml']
 permissions:
@@ -13,13 +14,16 @@ concurrency: gps
 jobs:
   gps:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
+      - name: Navegador para recorders (SensiWatch)
+        run: pip install -q playwright && python3 -m playwright install --with-deps chromium > /dev/null
       - run: python3 scripts/gps_cargas.py
         env:
           GPS_URL: ${{ secrets.GPS_URL }}
           GPS_DEBUG: ${{ github.event.inputs.debug }}
+          GPS_PRUEBA: ${{ github.event.inputs.prueba }}
       - name: Guardar
         run: |
           git config user.name "babia-bot"

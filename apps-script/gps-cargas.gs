@@ -280,21 +280,22 @@ function actualizar() {
           const lugar = lugar_(g.lat, g.lon), gt = parseT_(g.gpsTime), st = parseT_(g.stopTime);
           const sinGPS = gt ? (ahora - gt) / 60000 : 0, parado = g.vel < 3 && st ? (ahora - st) / 60000 : 0;
           r[C['Dónde va'] - 1] = lugar;
-          r[C['Estado'] - 1] = g.vel >= 3 ? 'En movimiento · ' + Math.round(g.vel) + ' km/h' : 'Parado' + (st ? ' desde ' + fmt_(st, 'HH:mm') + ' (' + dur_(parado) + ')' : '');
+          r[C['Estado'] - 1] = g.recorder ? 'Recorder ' + g.recorder + (g.temp != null ? ' · ' + g.temp + ' °F' : '') + (g.estadoViaje ? ' · ' + g.estadoViaje : '') : g.vel >= 3 ? 'En movimiento · ' + Math.round(g.vel) + ' km/h' : 'Parado' + (st ? ' desde ' + fmt_(st, 'HH:mm') + ' (' + dur_(parado) + ')' : '');
           r[C['Último GPS'] - 1] = gt ? fmt_(gt) : '';
           r[C['_lat'] - 1] = g.lat; r[C['_lon'] - 1] = g.lon;
+          if (g.recorder && g.alarmas) { alerta.push('Recorder con ' + g.alarmas + (g.alarmas === 1 ? ' alarma' : ' alarmas') + ' de temperatura activa' + (g.alarmas === 1 ? '' : 's') + (g.temp != null ? ' · ahora ' + g.temp + ' °F' : '')); lv = Math.max(lv, 1); }
           if (sinGPS > minSinGPS) { alerta.push('GPS sin reportar desde ' + fmt_(gt, 'HH:mm')); lv = Math.max(lv, 1); }
           // ¿está en recolección? parado en un empaque conocido, o parado y su fecha de salida es hoy o después
           const emp = EMPAQUES.find(e => km_(g.lat, g.lon, e.lat, e.lon) < e.r);
           const sale = p ? fechaPrograma_(p.ship) : null, hoy0 = new Date(new Date().toDateString());
-          const enPickup = g.vel < 3 && (emp || (sale && sale >= hoy0));
+          const enPickup = !g.recorder && g.vel < 3 && (emp || (sale && sale >= hoy0));
           if (enPickup) {
             item.pickup = (emp ? emp.n : (p && p.vendor) || 'origen');
             r[C['Estado'] - 1] = 'Cargando en ' + item.pickup + (st ? ' desde ' + fmt_(st, 'HH:mm') : '');
           } else if (parado > minParado) { alerta.push('Parado ' + dur_(parado) + ' en ' + lugar); lv = Math.max(lv, parado > 2 * minParado ? 2 : 1); }
           PUENTES.forEach(b => { const d = km_(g.lat, g.lon, b.lat, b.lon); if (d < kmPuente) { const e = esperas[b.id]; alerta.push('Llegando a ' + b.n + (e != null ? ' · espera ' + e + ' min' : '')); lv = Math.max(lv, e != null && e >= 150 ? 2 : e != null && e >= 90 ? 1 : lv); } });
           const w = enPickup ? null : climaRuta_(g.lat, g.lon); if (w) { alerta.push(w.txt); lv = Math.max(lv, w.lv); }
-          Object.assign(item, {ok: true, lat: Math.round(g.lat * 100) / 100, lon: Math.round(g.lon * 100) / 100, vel: g.vel, gpsTime: g.gpsTime, stopTime: g.stopTime, lugar});
+          Object.assign(item, {ok: true, lat: Math.round(g.lat * 100) / 100, lon: Math.round(g.lon * 100) / 100, vel: g.vel, gpsTime: g.gpsTime, stopTime: g.stopTime, lugar, temp: g.temp != null ? g.temp : undefined, recorder: g.recorder || undefined});
         } catch (e) {
           alerta.push('GPS: ' + e.message); lv = Math.max(lv, 1);
           r[C['Estado'] - 1] = '—';
