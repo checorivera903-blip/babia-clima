@@ -670,7 +670,7 @@ let NWS = LS.get('babia.nws') || {};        // id -> [alerts]
 let FX = LS.get('babia.fx');                // {rate, date, ts}
 let ROADW = LS.get('babia.roadw');          // clima por punto de carretera {ts, items}
 let INC = LS.get('babia.inc') || {};
-if (INC.__v !== 2){ INC = {__v:2}; LS.set('babia.inc', INC); }  // v2: solo incidentes sobre la carretera        // incidentes por grupo {g:{ts, list}}
+if (INC.__v !== 3){ INC = {__v:3}; LS.set('babia.inc', INC); }  // v2: solo incidentes sobre la carretera        // incidentes por grupo {g:{ts, list}}
 let TTU = LS.get('babia.ttu') || {m:'', n:0}; // consumo mensual TomTom
 let CAR = LS.get('babia.car');              // cargas con GPS (data/cargas.json)
 let PRE = LS.get('babia.pre');              // precios USDA (data/precios.json)
@@ -895,11 +895,11 @@ async function syncIncidents(g, force){
         const P = f.properties || {}, id = P.id || JSON.stringify([P.from,P.to,P.iconCategory]);
         if (seen[id]) continue; seen[id] = 1;
         const cat = +P.iconCategory; if (!ICAT[cat]) continue;
-        if (cat===6 && (+P.magnitudeOfDelay||0) < 2) continue;
+        if (cat===6 && (+P.magnitudeOfDelay||0) < 3) continue;
         const c = f.geometry && f.geometry.coordinates; const pt = Array.isArray(c && c[0]) ? c[0] : c; if (!pt) continue;
         const nums = (P.roadNumbers||[]).join(' ').match(/\d+/g) || [];
         let best = null, bd = Infinity;
-        for (const s of segs){ const d = distKm(pt[1], pt[0], s.pts); const match = nums.some(n => s.hw.includes(String(+n))); if (match && d < 40) { if (d < bd){ bd = d; best = s; } } }
+        for (const s of segs){ const d = distKm(pt[1], pt[0], s.pts); const match = nums.some(n => s.hw.includes(String(+n))); if (match && d < 15) { if (d < bd){ bd = d; best = s; } } }
         if (!best) continue;
         const lv = (cat===8 || cat===11 || ((cat===1||cat===14) && (+P.magnitudeOfDelay||0) >= 3) || (+P.magnitudeOfDelay||0) >= 4) ? 2 : 1;
         list.push({seg:best.id, cat, lv, txt:(P.events&&P.events[0]&&P.events[0].description) || ICAT[cat], from:P.from||'', to:P.to||'', delay:+P.delay||0, road:(P.roadNumbers||[]).join(', '), t:Date.parse(P.startTime)||0});
@@ -1658,7 +1658,7 @@ function buildSettings(){
     W.api = {base: $('s-base').value.trim() || DEF.api.base, key: $('s-key').value.trim()};
     const newTT = $('s-tt').value.trim(), ttChanged = newTT !== (S.tomtom.key||'');
     W.tomtom = {key:newTT, cap:Math.max(0, +$('s-ttcap').value || 2400)};
-    if (ttChanged) setTimeout(()=>{ INC = {__v:2}; LS.set('babia.inc', INC); incSchedule(); }, 500);
+    if (ttChanged) setTimeout(()=>{ INC = {__v:3}; LS.set('babia.inc', INC); incSchedule(); }, 500);
     W.locations = W.locations.filter(l => l.name && isFinite(l.lat) && isFinite(l.lon) && Math.abs(l.lat)<=90 && Math.abs(l.lon)<=180);
     if ($('s-pinx').checked) W.pin = ''; else if ($('s-pin').value) W.pin = hash($('s-pin').value);
     S = W;
