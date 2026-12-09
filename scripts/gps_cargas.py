@@ -2,7 +2,9 @@
 Pide a la hoja «Babia · GPS de cargas» (Apps Script, con clave) las ligas activas, lee cada GPS
 y guarda data/gps.json SIN ligas ni PO: solo un id corto, la posición aproximada y la hora.
 La hoja toma esos datos cada 10 min para llenar «Dónde va», el semáforo y los avisos."""
-import json, os, time, datetime, urllib.request, urllib.parse, http.cookiejar
+import json, os, re, time, datetime, urllib.request, urllib.parse, http.cookiejar
+from zoneinfo import ZoneInfo
+MTY = ZoneInfo('America/Monterrey')
 
 API = os.environ.get('GPS_URL', '').strip()  # liga /exec de la hoja con ?k=clave (secreto de GitHub)
 OUT = 'data/gps.json'
@@ -49,22 +51,59 @@ def tracksolid(link, modo=None):
             'gpsTime': g.get('gpsTime') or g.get('gateTime') or '', 'stopTime': g.get('stopTime') or ''}
 
 
+def navixy(link):
+    """Ligas de ubicación compartida de plataformas Navixy (Navstar y similares): https://<sitio>/ls/<hash>"""
+    u = urllib.parse.urlparse(link)
+    h = re.search(r'/ls/([0-9a-f]{16,})', u.path).group(1)
+    base = f'{u.scheme}://{u.netloc}/api-v2/'
+    post = lambda m, d: json.loads(urllib.request.urlopen(urllib.request.Request(base + m, data=json.dumps(d).encode(),
+                                   headers={**UA, 'Content-Type': 'application/json'}), timeout=40).read())
+    info = post('tracker/location/link/shared/read', {'hash': h})
+    v = info.get('value') or {}
+    tz = ZoneInfo(((v.get('user_settings') or {}).get('time_zone')) or 'America/Monterrey')
+    ids = [t['tracker_id'] for t in v.get('trackers') or []]
+    if not ids:
+        raise ValueError('la liga ya no comparte ninguna unidad (puede que ya caducó)')
+    st = (post('tracker/get_states', {'hash': h, 'trackers': ids}).get('states') or {}).get(str(ids[0])) or {}
+    g = st.get('gps') or {}
+    loc = g.get('location') or {}
+    if loc.get('lat') is None:
+        raise ValueError('la liga no regresó ubicación')
+    local = lambda t: datetime.datetime.strptime(t, '%Y-%m-%d %H:%M:%S').replace(tzinfo=tz).astimezone(MTY).strftime('%Y-%m-%d %H:%M:%S') if t else ''
+    return {'lat': round(float(loc['lat']), DEC), 'lon': round(float(loc['lng']), DEC), 'vel': float(g.get('speed') or 0),
+            'gpsTime': local(g.get('updated') or st.get('last_update')), 'stopTime': ''}
+
+
+def leer(link):
+    if 'tracksolid' in link:
+        return tracksolid(link)
+    if re.search(r'/ls/[0-9a-f]{16,}', link):
+        return navixy(link)
+    raise ValueError('este tipo de GPS todavía no es compatible')
+
+
 def main():
     if not API:
         print('Falta el secreto GPS_URL; no hay nada que leer todavía.')
         return
     links = json.loads(get(API, timeout=60)).get('links', [])
+    try:
+        antes = json.load(open(OUT)).get('pos', {})
+    except Exception:
+        antes = {}
     pos = {}
     for it in links:
         try:
-            if 'tracksolid' not in it['link']:
-                raise ValueError('este tipo de GPS todavía no es compatible')
-            if os.environ.get('GPS_DEBUG'):
+            if os.environ.get('GPS_DEBUG') and 'tracksolid' in it['link']:
                 for m in ('simple', 'nav', 'full'):
                     print('modo', m)
                     try: tracksolid(it['link'], m)
                     except Exception as ex: print('  ', ex)
-            pos[it['id']] = tracksolid(it['link'])
+            p = leer(it['link'].strip())
+            if not p['stopTime'] and p['vel'] < 3:  # desde cuándo está parado, si el GPS no lo dice
+                a = antes.get(it['id']) or {}
+                p['stopTime'] = a.get('stopTime') if a.get('stopTime') and (a.get('vel') or 0) < 3 else p['gpsTime']
+            pos[it['id']] = p
         except Exception as ex:
             pos[it['id']] = {'err': str(ex)[:120]}
         print(it['id'], pos[it['id']].get('err') or 'ok')
