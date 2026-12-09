@@ -1395,7 +1395,12 @@ function cargaRiesgo(c, rd){
   return best && bd < 30 ? {x:best, d:bd} : null;
 }
 function viewCargas(rd){
-  const all = (CAR && CAR.cargas) || [], now = Date.now();
+  const crudo = (CAR && CAR.cargas) || [], now = Date.now();
+  const all = []; const porCam = {};
+  crudo.forEach(c => { const k = c.cam || null;
+    if (k && porCam[k]) { const g = porCam[k]; g.pos.push(c.po); g.lv = Math.max(g.lv || 0, c.lv || 0); if (c.producto && !g.prods.includes(c.producto)) g.prods.push(c.producto); if (c.cliente && !g.clis.includes(c.cliente)) g.clis.push(c.cliente); return; }
+    const g = Object.assign({}, c, {pos: [c.po], prods: c.producto ? [c.producto] : [], clis: c.cliente ? [c.cliente] : []}); if (k) porCam[k] = g; all.push(g); });
+  all.forEach(g => { g.producto = g.prods.join(' + '); if (g.clis.length > 1) g.cliente = g.clis.join(' / '); });
   const nombre = c => cliNom(c.cliente);
   const clientes = [...new Set(all.map(nombre))].sort((a, b) => (a === 'Sin cliente') - (b === 'Sin cliente') || a.localeCompare(b));
   const col = n => cliCol(n, clientes);
@@ -1412,7 +1417,7 @@ function viewCargas(rd){
   const usados = [];
   const marks = [], tags = [];
   ok.forEach(c => { const [x,y] = PJ(c.lat, c.lon), I = info(c), sc = I.viejo ? '#93aa9d' : LC[I.lv], n = nombre(c), cc = col(n);
-    const t1 = n + (cliLargo(n) ? ' · ' + cliLargo(n).split(' · ')[0] : ''), t2 = 'PO ' + (c.po || '¿?'), w = Math.max(t1.length * 18.5, t2.length * 17) + 40;
+    const t1 = n + (cliLargo(n) ? ' · ' + cliLargo(n).split(' · ')[0] : ''), t2 = (c.pos.length > 1 ? 'PO ' + c.pos.join(' + ') : 'PO ' + (c.po || '¿?')), w = Math.max(t1.length * 18.5, t2.length * 17) + 40;
     const lx = x + 36; let ly = y - 34;
     const choca = yy => usados.some(u => lx < u.x + u.w && lx + w > u.x && yy < u.y + 76 && yy + 76 > u.y);
     for (let k = 1; choca(ly) && k < 12; k++) ly = y - 34 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 78;
@@ -1436,13 +1441,13 @@ function viewCargas(rd){
     const gps = c.ok && I.gt ? `GPS ${ago(now - I.gt)}${I.viejo ? ' · <b class="old">sin reportar más de 2 h</b>' : ''}` : '';
     const alerta = c.alerta ? `<div class="cg-al l${lv}">⚠ ${esc(c.alerta)}</div>` : '';
     const tramo = c.ok && I.rk && I.rk.x.lv ? `<div class="cg-al l${I.rk.x.lv}">Carretera ${esc(I.rk.x.r.n)}: ${esc(I.rk.x.w.txt || (I.rk.x.inc[0] ? ICAT[I.rk.x.inc[0].cat] : ''))}</div>` : '';
-    return `<div class="cg l${lv}" style="--cc:${col(n)}">${cli}<div class="cg-po">PO ${esc(c.po || '¿?')}</div>${where}
+    return `<div class="cg l${lv}" style="--cc:${col(n)}">${cli}<div class="cg-po">${c.pos.length > 1 ? 'POs ' + c.pos.map(esc).join(' + ') : 'PO ' + esc(c.po || '¿?')}</div>${c.pos.length > 1 ? '<div class="cg-meta dim">Van juntas en el mismo camión</div>' : ''}${where}
       ${meta ? `<div class="cg-meta">${esc(meta)}</div>` : ''}${fechas ? `<div class="cg-meta dim">${esc(fechas)}</div>` : ''}${gps ? `<div class="cg-meta dim">${gps}</div>` : ''}${alerta}${tramo}</div>`;
   };
   const peor = n => Math.max(0, ...all.filter(c => nombre(c) === n).map(c => c.lv || 0));
   const chips = clientes.length > 1 ? `<div class="cchips"><button data-cli="" class="${carCli?'':'on'}">Todos <b>${all.length}</b></button>${clientes.map(n => `<button data-cli="${esc(n)}" style="--cc:${col(n)}" class="${carCli===n?'on':''}"><i></i>${esc(n)}${cliLargo(n) ? ' · ' + esc(cliLargo(n).split(' · ')[0]) : ''} <b>${all.filter(c=>nombre(c)===n).length}</b></button>`).join('')}</div>` : '';
-  const nAt = all.filter(c => c.lv === 2).length, nVi = all.filter(c => c.lv === 1).length;
-  const resumen = all.length ? `<div class="cg-sum"><span><b>${all.length}</b> en camino</span>${nAt ? `<span class="l2"><b>${nAt}</b> por atender</span>` : ''}${nVi ? `<span class="l1"><b>${nVi}</b> a vigilar</span>` : ''}${!nAt && !nVi ? '<span class="l0">todas bien</span>' : ''}</div>` : '';
+  const nAt = all.filter(c => c.lv === 2).length, nPO = all.reduce((a, c) => a + c.pos.length, 0), nVi = all.filter(c => c.lv === 1).length;
+  const resumen = all.length ? `<div class="cg-sum"><span><b>${all.length}</b> ${all.length === 1 ? 'camión' : 'camiones'}${nPO !== all.length ? ` · <b>${nPO}</b> PO` : ''}</span>${nAt ? `<span class="l2"><b>${nAt}</b> por atender</span>` : ''}${nVi ? `<span class="l1"><b>${nVi}</b> a vigilar</span>` : ''}${!nAt && !nVi ? '<span class="l0">todas bien</span>' : ''}</div>` : '';
   const empty = `<div class="cc"><div class="ch"><b>No hay cargas con GPS</b></div><div class="cr">${CARGAS_URL ? 'Iván o Jorge pegan el PO y el link de GPS en la hoja «Babia · GPS de cargas». En unos 15 minutos aparece aquí.' : 'Falta conectar la hoja «Babia · GPS de cargas» con esta pantalla.'}</div></div>`;
   return `<div class="mapw"><svg viewBox="0 0 ${GEO.W} ${GEO.H}" preserveAspectRatio="xMidYMid meet" aria-label="Cargas en camino">
       <path d="${GEO.o}" class="lo"/><path d="${GEO.us}" class="lus"/><path d="${GEO.mx}" class="lmx"/>${lines}${pins}</svg></div>

@@ -254,7 +254,7 @@ function actualizar() {
       r[C['Producto'] - 1] = p ? p.prod.slice(0, 4).join('\n') + (p.prod.length > 4 ? '\n+' + (p.prod.length - 4) + ' más' : '') : '';
       if (r[C['Entregada'] - 1] === true) { mover.push(i); return; }
 
-      let alerta = [], lv = 0, item = {po, cliente: p ? p.cliente : '', ship: p ? p.ship : '', wh: p ? p.wh : '', truck: p ? p.truck : '', producto: p ? (p.prod[0] || '') : '', ok: false};
+      let alerta = [], lv = 0, item = {po, cliente: p ? p.cliente : '', ship: p ? p.ship : '', wh: p ? p.wh : '', truck: p ? p.truck : '', producto: p ? (p.prod[0] || '') : '', cam: link ? llave_('', link).slice(0, 8) : '', ok: false};
       if (!link) { alerta.push('Falta pegar el link de GPS'); lv = 1; }
       else {
         try {
@@ -292,7 +292,8 @@ function actualizar() {
       r[C['_avisos'] - 1] = claves.join('|');
     });
 
-    sh.getRange(2, 1, n, HEAD.length).setValues(data);
+    // solo se escriben las columnas que llena el script (D en adelante): así no se borra lo que Iván o Jorge estén tecleando en PO / Link / Entregada
+    sh.getRange(2, 4, n, HEAD.length - 3).setValues(data.map(r => r.slice(3)));
     // pasar entregadas
     if (mover.length) {
       const en = ss.getSheetByName('Entregadas');
