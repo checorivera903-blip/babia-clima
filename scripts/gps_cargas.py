@@ -51,8 +51,9 @@ def tracksolid(link, modo=None):
             'gpsTime': g.get('gpsTime') or g.get('gateTime') or '', 'stopTime': g.get('stopTime') or ''}
 
 
-def navixy(link):
-    """Ligas de ubicación compartida de plataformas Navixy (Navstar y similares): https://<sitio>/ls/<hash>"""
+def navixy(link, unidad=''):
+    """Ligas de ubicación compartida de plataformas Navixy (Navstar y similares): https://<sitio>/ls/<hash>
+    Si la liga comparte varias unidades, se escoge con «#53005» al final de la liga."""
     u = urllib.parse.urlparse(link)
     h = re.search(r'/ls/([0-9a-f]{16,})', u.path).group(1)
     base = f'{u.scheme}://{u.netloc}/api-v2/'
@@ -61,24 +62,35 @@ def navixy(link):
     info = post('tracker/location/link/shared/read', {'hash': h})
     v = info.get('value') or {}
     tz = ZoneInfo(((v.get('user_settings') or {}).get('time_zone')) or 'America/Monterrey')
-    ids = [t['tracker_id'] for t in v.get('trackers') or []]
-    if not ids:
+    trk = v.get('trackers') or []
+    if not trk:
         raise ValueError('la liga ya no comparte ninguna unidad (puede que ya caducó)')
-    st = (post('tracker/get_states', {'hash': h, 'trackers': ids}).get('states') or {}).get(str(ids[0])) or {}
+    if unidad:
+        trk = [t for t in trk if str(t.get('label', '')).strip().lower() == unidad.lower()] or trk
+        if str(trk[0].get('label', '')).strip().lower() != unidad.lower():
+            raise ValueError(f'la unidad {unidad} no está en esa liga (trae: {", ".join(str(t.get("label")) for t in v.get("trackers"))})')
+    elif len(trk) > 1:
+        raise ValueError('la liga trae varias unidades (' + ', '.join(str(t.get('label')) for t in trk) + '): agrega al final de la liga # y el número de unidad, por ejemplo #' + str(trk[0].get('label')))
+    tid = trk[0]['tracker_id']
+    st = (post('tracker/get_states', {'hash': h, 'trackers': [tid]}).get('states') or {}).get(str(tid)) or {}
     g = st.get('gps') or {}
     loc = g.get('location') or {}
     if loc.get('lat') is None:
         raise ValueError('la liga no regresó ubicación')
     local = lambda t: datetime.datetime.strptime(t, '%Y-%m-%d %H:%M:%S').replace(tzinfo=tz).astimezone(MTY).strftime('%Y-%m-%d %H:%M:%S') if t else ''
     return {'lat': round(float(loc['lat']), DEC), 'lon': round(float(loc['lng']), DEC), 'vel': float(g.get('speed') or 0),
-            'gpsTime': local(g.get('updated') or st.get('last_update')), 'stopTime': ''}
+            'gpsTime': local(g.get('updated') or st.get('last_update')), 'stopTime': '', 'unidad': str(trk[0].get('label', ''))}
 
 
 def leer(link):
+    m = re.search(r'\s*#\s*([A-Za-z0-9-]+)\s*$', link)
+    unidad = m.group(1) if m and not re.search(r'#.*[/=?]', link) else ''
+    if unidad:
+        link = link[:m.start()].strip()
     if 'tracksolid' in link:
         return tracksolid(link)
     if re.search(r'/ls/[0-9a-f]{16,}', link):
-        return navixy(link)
+        return navixy(link, unidad)
     raise ValueError('este tipo de GPS todavía no es compatible')
 
 
