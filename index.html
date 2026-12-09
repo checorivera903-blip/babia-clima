@@ -300,9 +300,13 @@ html.desk #v-cargas{grid-template-columns:minmax(0,1fr)}
 <style>
 /* ===== Embarques del día (PROGRAMA) ===== */
 .vemb{grid-template-rows:auto minmax(0,1fr);gap:.8rem}
-.ecol.wide{padding:.9rem 1rem}
+.ecol.wide{padding:.9rem 1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(25rem,1fr));gap:.6rem .9rem;align-content:start;align-items:start}
+.ecol.wide>.egrid,.ecol.wide>.eempty{grid-column:1/-1}
+.eblk{min-width:0;display:flex;flex-direction:column;gap:.4rem}.eblk.big{grid-column:1/-1}
+.eblk .egrid{margin:0}.eblk:not(.big) .egrid{grid-template-columns:minmax(0,1fr)}
+.ecol.wide .eg{position:static;margin:0 !important;padding:.2rem .1rem .35rem !important;background:none;border-bottom:2px solid var(--line)}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(23rem,1fr));gap:.55rem;align-items:start;margin:.2rem 0 .5rem}
-.eg{margin:0 -1rem !important;padding:.5rem 1.1rem .4rem !important;font-size:1.35rem !important}
+.eg{font-size:1.35rem !important}
 .eh{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
 .eh h2{margin:0;font-family:var(--disp);font-weight:800;font-size:2.1rem;letter-spacing:-.02em;color:var(--ink)}
 .eh h2 span{color:var(--leaf)}
@@ -1561,7 +1565,7 @@ function viewEmb(modo){
   const BODEGA = {'INCO': 'Pharr, TX', 'FRESH HOUSE': 'Pharr, TX', 'LIBRADO PIÑA': 'Laredo, TX', 'LIBRADO PINA': 'Laredo, TX'};
   const conCiudad = k => { const c = BODEGA[k.toUpperCase()]; return c ? `${k} <span style="font-family:'Hanken Grotesk',sans-serif;font-weight:600;font-size:.95rem;color:var(--mut)">· ${c}</span>` : esc(k); };
   const grupos = (arr, gk, fn) => { const g = {}; arr.forEach(x => { const k = (x[gk] || 'Sin dato').trim(); (g[k] = g[k] || []).push(x); });
-    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eg">${gk === 'pw' ? conCiudad(k) : esc(k)}<em>${g[k].length} PO</em></div><div class="egrid">` + g[k].map(fn).join('') + '</div>').join(''); };
+    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eblk${g[k].length >= 3 ? ' big' : ''}"><div class="eg">${gk === 'pw' ? conCiudad(k) : esc(k)}<em>${g[k].length} PO</em></div><div class="egrid">` + g[k].map(fn).join('') + '</div></div>').join(''); };
   const vacio = t => `<div class="eempty">${t}</div>`;
   const mx = D ? D.mx : [], dl = D ? D.dl : [];
   // USA = la recoge un carrier americano en bodega (INCO, Fresh House, Librado Piña…); se quitan las directas del grower
