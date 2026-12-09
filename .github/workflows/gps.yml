@@ -26,4 +26,4 @@ jobs:
           git config user.email "babia-bot@users.noreply.github.com"
           [ -f data/gps.json ] || exit 0
           git add data/gps.json
-          git diff --cached --quiet || (git commit -m "GPS cargas" && git pull --rebase && git push)
+          git diff --cached --quiet || (git commit -m "GPS cargas" && git pull --rebase -X theirs && git push)
