@@ -298,6 +298,42 @@ html.desk #v-cargas{grid-template-columns:minmax(0,1fr)}
 </style>
   <div id="v-cargas" class="view"></div>
 <style>
+/* ===== Embarques del día (PROGRAMA) ===== */
+#v-emb{grid-template-rows:auto minmax(0,1fr);gap:.8rem}
+.eh{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.eh h2{margin:0;font-family:var(--disp);font-weight:800;font-size:2.1rem;letter-spacing:-.02em;color:var(--ink)}
+.eh h2 span{color:var(--leaf)}
+.edays{display:flex;gap:.3rem;background:var(--panel);border:1px solid var(--line);border-radius:2rem;padding:.25rem}
+.edays button{font:inherit;font-weight:700;font-size:1rem;border:0;border-radius:2rem;padding:.35rem .9rem;background:none;color:var(--mut);cursor:pointer}
+.edays button.on{background:var(--ink);color:#071114}
+.ek{display:flex;gap:.5rem;margin-left:auto;flex-wrap:wrap}
+.ek div{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.4rem .9rem;display:flex;align-items:baseline;gap:.45rem}
+.ek b{font-family:var(--disp);font-weight:800;font-size:2rem;line-height:1;color:var(--ink)}.ek span{color:var(--mut);font-size:.95rem}
+.ek .ok b{color:var(--ok)}.ek .pe b{color:var(--mod)}
+.ecols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;min-height:0}
+.ecol{background:var(--panel);border:1px solid var(--line);border-radius:var(--r,1.2rem);padding:.8rem;display:flex;flex-direction:column;gap:.45rem;overflow:auto;min-height:0;scrollbar-width:none}
+.ecol::-webkit-scrollbar{display:none}
+.ecol>h3{margin:0 0 .2rem;display:flex;align-items:center;gap:.55rem;font-family:var(--disp);font-weight:800;font-size:1.55rem;color:var(--ink)}
+.ecol>h3 i{font-style:normal;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:.7rem;background:rgba(200,241,105,.14);color:var(--leaf);font-size:1.2rem}
+.ecol>h3 em{margin-left:auto;font-style:normal;font-family:"Hanken Grotesk",sans-serif;font-size:1rem;font-weight:600;color:var(--mut)}
+.eg{position:sticky;top:-.8rem;z-index:1;background:#0c181c;margin:0 -.8rem;padding:.45rem .9rem .35rem;display:flex;align-items:baseline;gap:.5rem;font-family:var(--disp);font-weight:800;font-size:1.2rem;color:var(--sky);border-bottom:1px solid var(--line)}
+.eg em{margin-left:auto;font-style:normal;font-size:.95rem;color:var(--mut);font-family:"Hanken Grotesk",sans-serif;font-weight:600}
+.ec{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:.9rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.2rem;position:relative}
+.ec-h{display:flex;align-items:center;gap:.5rem;min-width:0}
+.ec-h .cf-cli{font-size:.95rem}
+.ec-h b{font-family:var(--disp);font-weight:800;font-size:1.35rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ec-st{margin-left:auto;flex:none;font-family:var(--disp);font-weight:800;font-size:.95rem;border-radius:2rem;padding:.08rem .65rem;background:rgba(255,255,255,.08);color:var(--txt)}
+.ec-st.ok{background:rgba(52,211,153,.18);color:#7ff0c3}.ec-st.pe{background:rgba(251,191,36,.18);color:#ffd27a}.ec-st.late{background:rgba(251,92,108,.22);color:#ffb0b8}
+.ec-it{font-size:.98rem;color:var(--txt);line-height:1.3}
+.ec-x{font-size:.92rem;color:var(--mut)}
+.ec.ok{opacity:.72}
+.eempty{color:var(--mut);font-size:1.05rem;padding:.8rem .2rem}
+html.desk .ecols{grid-template-columns:minmax(0,1fr)}
+html.desk .ecol{max-height:none;overflow:visible}
+@media (min-width:900px){html.desk .ecols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+  <div id="v-emb" class="view"></div>
+<style>
 #v-precios{grid-template-rows:auto 1fr;gap:.6rem}
 .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.8rem;min-height:0}
 .pc{gap:.5rem}
@@ -657,7 +693,7 @@ const DEF = {
   th: {frostM:3, frostH:0, heatM:32, heatH:35, rainM:5, rainH:10, gustM:40, gustH:60, rhM:85, rhH:95, rhHours:6,
        wetM:10, wetH:16, fieldM:20, fieldH:40,
        roadRainM:20, roadRainH:40, roadRateM:5, roadRateH:10, roadGustM:50, roadGustH:70, visM:1000, visH:200, corridorH:10, bwtM:90, bwtH:150},
-  units:'metric', refreshMin:15, mode:'auto', rotate:true, rotSec:{cargas:90, map:30, now:45, week:20, risk:20, route:20, roads:30, bridge:30, guide:25, precios:25},
+  units:'metric', refreshMin:15, mode:'auto', rotate:true, rotSec:{cargas:90, emb:60, map:30, now:45, week:20, risk:20, route:20, roads:30, bridge:30, guide:25, precios:25},
   show:{dew:true, wind:true, rain:true, hum:true, risk:true, nws:true, fx:true, bwt:true, frase:true, roads:true},
   api:{base:'https://api.open-meteo.com/v1/forecast', key:''},
   tomtom:{key:'', cap:2400},
@@ -934,9 +970,17 @@ function incSchedule(){
   (async () => { for (const G of RGROUPS.filter(g=>g.auto)){ const due = !INC[G.g] || Date.now() - INC[G.g].ts > 4*3600e3 - 600000; if (S.tomtom.key && S.show.roads && due && h >= 6 && h < 20) await syncIncidents(G.g); } })();
   incT = setTimeout(incSchedule, 10*60000);
 }
+let EMB = LS.get('babia.emb'), embDia = 0;
+async function unzipB64(b64){
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const st = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(st).text());
+}
 async function loadCargas(){
   if (!CARGAS_URL) return;
-  try { const r = await getJSON(CARGAS_URL + '?t=' + Date.now(), {}, 20000); if (r.ok){ CAR = await r.json(); LS.set('babia.car', CAR); render(); } } catch(e){}
+  try { const r = await getJSON(CARGAS_URL + '?t=' + Date.now(), {}, 20000); if (r.ok){ CAR = await r.json(); LS.set('babia.car', CAR);
+    if (CAR.pz){ try { EMB = await unzipB64(CAR.pz); EMB._t = CAR.actualizado; LS.set('babia.emb', EMB); } catch(e){} }
+    render(); } } catch(e){}
 }
 async function loadPrecios(){
   try { const r = await getJSON('data/precios.json?t=' + Date.now(), {}, 15000); if (r.ok){ PRE = await r.json(); LS.set('babia.pre', PRE); render(); } } catch(e){}
@@ -1480,6 +1524,38 @@ function viewCargas(rd){
     <aside class="mside cside"><div class="cls">${list.length ? grupos : empty}</div>
       <div class="rnote"><b>Bien</b> va normal · <b>Vigilar</b> parado mucho, GPS sin reportar, llegando a puente o mal clima · <b>Atender</b> parado más del doble, espera larga en puente o clima fuerte.${CAR && CAR.actualizado ? ' Revisado ' + ago(now - Date.parse(CAR.actualizado)) + '.' : ''}</div></aside>`;
 }
+function viewEmb(){
+  const hoy = new Date(), dk = k => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + k); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
+  if (isTV()) embDia = 0;
+  const key = dk(embDia), D = EMB && EMB[key];
+  const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + embDia).toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
+  const nomDia = ['Ayer', 'Hoy', 'Mañana'][embDia + 1];
+  const todos = D ? [...D.mx, ...D.us, ...D.dl].map(x => cliNom(x.cu)) : [];
+  const clientes = [...new Set(todos)].sort();
+  const col = n => cliCol(n, clientes);
+  const entregada = x => /^(y|yes|si|sí|ok|x|✓|✔|dlvd|deliv|entreg|done|listo)/i.test(String(x.st || '').trim()) || /\d{1,2}\/\d{1,2}/.test(String(x.st || ''));
+  const its = x => { const a = x.it || []; return a.slice(0, 2).map(esc).join('<br>') + (a.length > 2 ? `<br><span class="ec-x">+${a.length - 2} productos más</span>` : ''); };
+  const card = (x, extra, st) => { const n = cliNom(x.cu);
+    return `<div class="ec ${st && st[0] === 'ok' ? 'ok' : ''}" style="--cc:${col(n)}"><div class="ec-h"><span class="cf-cli">${esc(n)}</span><b>PO ${esc(x.po)}</b>${st ? `<span class="ec-st ${st[0]}">${st[1]}</span>` : ''}</div>
+      ${x.it && x.it.length ? `<div class="ec-it">${its(x)}</div>` : ''}${extra ? `<div class="ec-x">${extra}</div>` : ''}</div>`; };
+  const grupos = (arr, gk, fn) => { const g = {}; arr.forEach(x => { const k = (x[gk] || 'Sin dato').trim(); (g[k] = g[k] || []).push(x); });
+    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eg">${esc(k)}<em>${g[k].length} PO</em></div>` + g[k].map(fn).join('')).join(''); };
+  const vacio = t => `<div class="eempty">${t}</div>`;
+  const mx = D ? D.mx : [], us = D ? D.us : [], dl = D ? D.dl : [];
+  const nOk = dl.filter(entregada).length, nPe = dl.length - nOk;
+  const colMx = mx.length ? grupos(mx, 've', x => card(x, [x.tm ? 'Truck ' + esc(x.tm) : '', x.wh ? 'Llega a bodega ' + esc(x.wh) : '', x.ds ? '→ ' + esc(x.ds) : ''].filter(Boolean).join(' · '))) : vacio(D ? 'No hay salidas de México registradas para este día en el PROGRAMA.' : 'Esperando datos del PROGRAMA…');
+  const colUs = us.length ? grupos(us, 'pw', x => card(x, [x.tu ? 'Truck ' + esc(x.tu) : '', x.ds ? '→ ' + esc(x.ds) : '', x.whs ? esc(x.whs) : ''].filter(Boolean).join(' · '), x.pr ? ['ok', 'Recogida'] : null)) : vacio(D ? 'No hay salidas de bodega en Laredo para este día.' : 'Esperando datos del PROGRAMA…');
+  const colDl = dl.length ? dl.slice().sort((a, b) => entregada(a) - entregada(b)).map(x => card(x, [x.ds ? '→ ' + esc(x.ds) : '', x.tu ? 'Truck ' + esc(x.tu) : '', x.pw ? 'Sale de ' + esc(x.pw) : ''].filter(Boolean).join(' · '),
+      entregada(x) ? ['ok', '✓ Entregada'] : embDia < 0 ? ['late', 'No entregada'] : ['pe', 'Pendiente'])).join('') : vacio(D ? 'No hay entregas programadas para este día.' : 'Esperando datos del PROGRAMA…');
+  return `<div class="eh"><h2>Embarques · <span>${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</span></h2>
+      ${isTV() ? '' : `<div class="edays">${[-1, 0, 1].map(k => `<button data-dia="${k}" class="${k === embDia ? 'on' : ''}">${['Ayer', 'Hoy', 'Mañana'][k + 1]}</button>`).join('')}</div>`}
+      <div class="ek"><div><b>${mx.length}</b><span>salen de México</span></div><div><b>${us.length}</b><span>salen de Laredo</span></div><div class="ok"><b>${nOk}</b><span>entregadas</span></div><div class="pe"><b>${nPe}</b><span>${embDia < 0 ? 'sin entregar' : 'por entregar'}</span></div></div></div>
+    <div class="ecols">
+      <section class="ecol"><h3><i>🌱</i>Salen de México<em>${nomDia} · por grower</em></h3>${colMx}</section>
+      <section class="ecol"><h3><i>🏬</i>Salen de Laredo<em>${nomDia} · por bodega</em></h3>${colUs}</section>
+      <section class="ecol"><h3><i>📦</i>Entregas<em>${nomDia}</em></h3>${colDl}</section>
+    </div>`;
+}
 function viewGuide(){
   const T = S.th, u = '°';
   return `<div class="rkhd"><h3>Guía · cómo leer esta pantalla</h3><p class="rnote">Todo lo que ves son <b>pronósticos y reportes</b>: sirven para anticiparse, no son una garantía. Ante la duda, confirma con el grower o el transportista.</p></div>
@@ -1553,6 +1629,7 @@ function render(){
   banner(xs, rt, bs, rd);
   $('v-map').innerHTML = viewMap(xs, rd, bs);
   $('v-cargas').innerHTML = viewCargas(rd);
+  $('v-emb').innerHTML = viewEmb();
   const cnt=[0,0,0]; xs.forEach(x=>{ if(x.d) cnt[x.rk.max]++; });
   $('sum').innerHTML = [2,1,0].map(l=>`<div class="s${l}"><b>${cnt[l]}</b><span>región${cnt[l]===1?'':'es'} en ${['Normal','Moderado','Alto'][l]}</span></div>`).join('');
   const hr = new Date().getHours();
@@ -1571,6 +1648,7 @@ function tick(){
 /* ---------- Vistas y rotación ---------- */
 const VIEWS = [
   {id:'cargas', n:'Cargas', s:'Cargas', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1zM14 10h4l4 4v2h-8z"/><circle cx="5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>'},
+  {id:'emb', n:'Embarques', s:'Embarques', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>'},
   {id:'map', n:'Mapa', s:'Mapa', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>'},
   {id:'now', n:'Ahora', s:'Ahora', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'},
   {id:'week', n:'7 días', s:'7 días', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'},
@@ -1589,6 +1667,7 @@ const HELP = {
   roads:'Cada renglón es un tramo de carretera. Primero el clima que viene en ese tramo; luego los incidentes (choques, cierres, obras) que están pasando ahora.',
   bridge:() => 'Minutos que espera un camión en la fila antes de la revisión de aduana de EUA. Verde: menos de '+S.th.bwtM+' min · amarillo: '+S.th.bwtM+' a '+S.th.bwtH+' · rojo: más de '+S.th.bwtH+'.',
   map:'Mapa de la operación: campos (círculos), rutas (líneas), puentes (cuadros). El color de cada uno es su riesgo; lo rojo parpadea.',
+  emb:'Del PROGRAMA: lo que sale hoy de los growers en México, lo que sale de las bodegas de Laredo y lo que se tiene que entregar hoy, con su estatus. Se actualiza cada 10 minutos.',
   cargas:'Dónde va cada carga según su GPS. El color dice si el tramo donde va tiene riesgo; gris = el GPS no reporta hace más de 2 horas.',
   precios:'Precio por caja en EUA según USDA (en dólares, en el punto de embarque, sin flete). Flecha verde = subió, roja = bajó contra el reporte anterior.',
   guide:'Esta página explica qué significa cada color, cada riesgo y qué hacer. Se repite en la rotación.'
@@ -1615,6 +1694,7 @@ function show(i){
 }
 $('v-roads').addEventListener('click', async e => { const b = e.target.closest('[data-inc]'); if (!b) return; b.disabled = true; b.textContent = 'Consultando…'; const m = await syncIncidents(b.dataset.inc, true); if (m){ b.disabled = false; b.textContent = m; } });
 $('v-cargas').addEventListener('click', e => { const b = e.target.closest('[data-cli]'); if (!b) return; carCli = b.dataset.cli; LS.set('babia.carcli', carCli); render(); });
+$('v-emb').addEventListener('click', e => { const b = e.target.closest('[data-dia]'); if (!b) return; embDia = +b.dataset.dia; render(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(+b.dataset.v); });
 
 /* ---------- Configuración ---------- */
@@ -1664,6 +1744,7 @@ function buildSettings(){
       <label>Segundos · guía<input type="number" id="s-r-guide" min="5" value="${W.rotSec.guide||25}"></label>
       <label>Segundos · mapa<input type="number" id="s-r-map" min="5" value="${W.rotSec.map||30}"></label>
       <label>Segundos · cargas<input type="number" id="s-r-cargas" min="5" value="${W.rotSec.cargas||90}"></label>
+      <label>Segundos · embarques<input type="number" id="s-r-emb" min="5" value="${W.rotSec.emb||60}"></label>
       <label>Segundos · precios<input type="number" id="s-r-precios" min="5" value="${W.rotSec.precios||25}"></label>
       <label>Segundos · puentes y tráfico<input type="number" id="s-r-bridge" min="5" value="${W.rotSec.bridge||30}"></label>
       <label>Logo (PNG/SVG, fondo transparente)<input type="file" id="s-logo" accept="image/png,image/svg+xml,image/webp,image/jpeg"></label>
@@ -1733,7 +1814,7 @@ function buildSettings(){
     W.mode = $('s-mode').value; W.units = $('s-units').value;
     W.refreshMin = Math.min(180, Math.max(5, +$('s-ref').value || 15));
     W.rotate = $('s-rot').checked;
-    W.rotSec = {now:+$('s-r-now').value||45, week:+$('s-r-week').value||20, risk:+$('s-r-risk').value||20, route:+$('s-r-route').value||20, bridge:+$('s-r-bridge').value||30, roads:+$('s-r-roads').value||30, guide:+$('s-r-guide').value||25, map:+$('s-r-map').value||30, cargas:+$('s-r-cargas').value||30, precios:+$('s-r-precios').value||25};
+    W.rotSec = {now:+$('s-r-now').value||45, week:+$('s-r-week').value||20, risk:+$('s-r-risk').value||20, route:+$('s-r-route').value||20, bridge:+$('s-r-bridge').value||30, roads:+$('s-r-roads').value||30, guide:+$('s-r-guide').value||25, map:+$('s-r-map').value||30, cargas:+$('s-r-cargas').value||30, precios:+$('s-r-precios').value||25, emb:+$('s-r-emb').value||60};
     M.querySelectorAll('[data-show]').forEach(i => W.show[i.dataset.show] = i.checked);
     M.querySelectorAll('[data-th]').forEach(i => { const v = parseFloat(i.value); if (!isNaN(v)) W.th[i.dataset.th] = v; });
     W.api = {base: $('s-base').value.trim() || DEF.api.base, key: $('s-key').value.trim()};
@@ -1791,8 +1872,8 @@ setInterval(() => {
 setInterval(render, 60000);
 setInterval(loadPrecios, 60*60000);
 setInterval(loadCargas, 3*60000);
-setInterval(() => { const l = document.querySelector('#v-cargas .cls'); if (!l || !document.documentElement.classList.contains('tv') || l.scrollHeight <= l.clientHeight + 4) return;
-  const next = l.scrollTop + l.clientHeight * .8; l.scrollTo({top: next >= l.scrollHeight - l.clientHeight - 2 && l.scrollTop >= l.scrollHeight - l.clientHeight - 2 ? 0 : next, behavior: 'smooth'}); }, 8000);
+setInterval(() => { if (!document.documentElement.classList.contains('tv')) return; document.querySelectorAll('#v-cargas .cls, #v-emb .ecol').forEach(l => { if (l.scrollHeight <= l.clientHeight + 4) return;
+  const next = l.scrollTop + l.clientHeight * .8; l.scrollTo({top: next >= l.scrollHeight - l.clientHeight - 2 && l.scrollTop >= l.scrollHeight - l.clientHeight - 2 ? 0 : next, behavior: 'smooth'}); }); }, 8000);
 
 /* ---------- Arranque ---------- */
 applyMode(); fsBtn(); tick(); render(); show(0); keepAwake(); setTimeout(incSchedule, 8000); loadPrecios(); loadCargas();

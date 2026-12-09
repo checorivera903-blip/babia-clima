@@ -352,8 +352,60 @@ function enviar_(correos, nuevos) {
 
 /* ---------- Datos para la pantalla (sin ligas de GPS) ---------- */
 function publicar_(pub) {
-  PropertiesService.getScriptProperties().setProperty('cargas', JSON.stringify({actualizado: new Date().toISOString(), cargas: pub}));
+  const o = {actualizado: new Date().toISOString(), cargas: pub};
+  try { o.pz = embarquesZip_(); } catch (e) { o.pzErr = String(e.message || e).slice(0, 120); }
+  let txt = JSON.stringify(o);
+  if (txt.length > 8800) { delete o.pz; o.pzErr = 'demasiados embarques para publicar'; txt = JSON.stringify(o); }
+  PropertiesService.getScriptProperties().setProperty('cargas', txt);
 }
+
+/* ---------- Embarques del día (para la pestaña «Embarques» de la pantalla) ----------
+   Del PROGRAMA, sin precios ni márgenes:
+   mx = salen de México ese día (SHIP DATE) agrupado por grower (Vendor)
+   us = salen de bodega en EUA ese día (PU DATE) agrupado por PICK UP WH (INCO, Fresh House, Librado Piña…)
+   dl = se entregan ese día (DLV DATE) con su estatus (DLVD)
+   Se publica comprimido para ayer, hoy y mañana. */
+function fechaCorta_(t) {
+  const m = String(t || '').trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+  if (!m) return null;
+  const hoy = new Date(); let y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : hoy.getFullYear();
+  let d = new Date(y, +m[1] - 1, +m[2]);
+  if (!m[3]) { if (d - hoy > 200 * 864e5) d = new Date(y - 1, +m[1] - 1, +m[2]); if (hoy - d > 200 * 864e5) d = new Date(y + 1, +m[1] - 1, +m[2]); }
+  return d;
+}
+function embarquesDia_() {
+  const vals = SpreadsheetApp.openById(PROGRAMA_ID).getSheetByName(PROGRAMA_TAB).getDataRange().getDisplayValues();
+  const h = vals[0].map(x => String(x).trim().toUpperCase().replace(/\s+/g, ' '));
+  const col = (...names) => { for (const n of names) { const i = h.findIndex(x => x.startsWith(n)); if (i >= 0) return i; } return -1; };
+  const c = {sh: col('SHIP DATE'), po: col('PO#', 'PO'), cu: col('CUSTOMER'), wh: col('WH ARRIVAL'), q: col('QTY'), de: col('PRODUCT DESCRIPTION'),
+    tm: col('TRUCK MX'), ve: col('VENDOR'), vs: col('VENDOR STATUS'), whs: col('WH STATUS'), whr: col('WH RECEIVED'), dl: col('DLVD'), pw: col('PICK UP WH'),
+    tu: col('TRUCK US'), ds: col('DESTINATION'), pu: col('PU DATE'), pur: col('PU REAL'), dv: col('DLV DATE'), cpo: col('CUSTOMER PO'), cm: col('COMMENTS')};
+  const g = (r, k) => c[k] >= 0 ? String(r[c[k]] || '').trim() : '';
+  const key = d => d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '';
+  const hoy = new Date(), dias = [-1, 0, 1].map(k => key(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + k)));
+  const out = {}; dias.forEach(d => out[d] = {mx: {}, us: {}, dl: {}});
+  const add = (bucket, r, extra) => {
+    const po = g(r, 'po'); if (!po) return;
+    const it = bucket[po] || (bucket[po] = Object.assign({po, cu: g(r, 'cu'), ve: g(r, 've'), tm: g(r, 'tm'), tu: g(r, 'tu'), wh: g(r, 'wh'), ds: g(r, 'ds'), pw: g(r, 'pw'), cpo: g(r, 'cpo'), it: []}, extra));
+    const q = g(r, 'q'), d = g(r, 'de'); if (d) it.it.push((q ? q + ' · ' : '') + d.slice(0, 40));
+    ['tm', 'tu', 've', 'pw', 'ds', 'wh'].forEach(k => { if (!it[k] && g(r, k)) it[k] = g(r, k); });
+  };
+  for (let i = 1; i < vals.length; i++) {
+    const r = vals[i]; if (!g(r, 'po')) continue;
+    const ks = key(fechaPrograma_(g(r, 'sh'))), kp = key(fechaCorta_(g(r, 'pu'))), kd = key(fechaCorta_(g(r, 'dv')));
+    if (out[ks]) add(out[ks].mx, r, {vs: g(r, 'vs')});
+    if (out[kp]) add(out[kp].us, r, {pr: g(r, 'pur'), whs: g(r, 'whs') || g(r, 'whr')});
+    if (out[kd]) add(out[kd].dl, r, {st: g(r, 'dl')});
+  }
+  const lista = o => Object.values(o).map(x => { const y = {}; Object.keys(x).forEach(k => { if (x[k] !== '' && !(Array.isArray(x[k]) && !x[k].length)) y[k] = x[k]; }); return y; });
+  const res = {hoy: dias[1]}; dias.forEach(d => res[d] = {mx: lista(out[d].mx), us: lista(out[d].us), dl: lista(out[d].dl)});
+  return res;
+}
+function embarquesZip_() {
+  const blob = Utilities.gzip(Utilities.newBlob(JSON.stringify(embarquesDia_()), 'application/json'));
+  return Utilities.base64Encode(blob.getBytes());
+}
+function probarEmbarques() { const e = embarquesDia_(); console.log(JSON.stringify(e[e.hoy]).slice(0, 4000)); console.log('zip ' + embarquesZip_().length + ' bytes'); }
 function doGet(e) {
   if (e && e.parameter && e.parameter.k && e.parameter.k === token_()) {
     const sh = SpreadsheetApp.openById(GPS_SHEET_ID).getSheetByName('Cargas');
