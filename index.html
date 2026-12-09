@@ -276,7 +276,7 @@ html.desk .rdg{overflow:visible}html.desk .rdl{overflow:visible}
 .cg{background:var(--panel2);border-radius:.9rem;padding:.75rem .95rem .8rem;border-left:.55rem solid var(--ok);display:flex;flex-direction:column;gap:.3rem}
 .cg.l1{border-left-color:var(--mod)}.cg.l2{border-left-color:var(--hi);background:#2a1411}
 .cg-cli{display:flex;align-items:center;gap:.55rem;color:var(--cc)}.cg-cli i{width:1rem;height:1rem;border-radius:.25rem;background:var(--cc);flex:none}
-.cg-cli b{font-family:var(--disp);font-size:1.55rem;font-weight:700;line-height:1.1}.cg-cli small{font-size:.9rem;color:var(--mut);border:1px solid var(--line);border-radius:.4rem;padding:0 .35rem}
+.cg-cli b{font-family:var(--disp);font-size:1.55rem;font-weight:700;line-height:1.1}.cg-cli em{font-style:normal;font-size:1.15rem;font-weight:600;color:var(--txt)}
 .cg-sem{margin-left:auto;font-family:var(--disp);font-weight:700;font-size:1.05rem;padding:.12rem .7rem;border-radius:2rem;background:var(--ok);color:#0c1922}.cg-sem.l1{background:var(--mod)}.cg-sem.l2{background:var(--hi);color:#fff}
 .cg-po{font-family:var(--disp);font-weight:700;font-size:1.9rem;letter-spacing:.02em;line-height:1.05;color:#fff}
 .cg-where{display:flex;flex-direction:column;gap:.05rem}.cg-where b{font-size:1.35rem;line-height:1.15}.cg-where span{font-size:1.1rem;color:var(--sky)}.cg-where.none b{color:var(--mut)}
@@ -1383,9 +1383,10 @@ function viewPrecios(){
     </div>`;
 }
 const parseLocal = t => { const m = String(t||'').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); if (!m) return null; return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]).getTime(); };
-const CLI_NOM = {WM:'Walmart México', WMMX:'Walmart México', WMCAM:'Walmart Centroamérica', WMCA:'Walmart Centroamérica', WMUS:'Walmart USA', WMUSA:'Walmart USA'};
+const CLI_NOM = {WM:'Walmart USA · Colton', WMCAM:'Walmart Centroamérica', WALMEX:'Walmart México'};
 const CLI_COL = ['#4ea8ff', '#c08bff', '#38d9e8', '#ff7bc5', '#f2f5f7', '#7c8cff'];
-const cliNom = c => { const k = String(c || '').trim(); return CLI_NOM[k.toUpperCase()] || k || 'Sin cliente'; };
+const cliNom = c => String(c || '').trim().toUpperCase() || 'Sin cliente';  // se agrupa por la abreviatura del PROGRAMA
+const cliLargo = k => CLI_NOM[k] || '';
 const cliCol = (n, todos) => n === 'Sin cliente' ? '#93aa9d' : CLI_COL[Math.max(0, todos.filter(x => x !== 'Sin cliente').indexOf(n)) % CLI_COL.length];
 function cargaRiesgo(c, rd){
   let best = null, bd = Infinity;
@@ -1410,7 +1411,7 @@ function viewCargas(rd){
   const usados = [];
   const marks = [], tags = [];
   ok.forEach(c => { const [x,y] = PJ(c.lat, c.lon), I = info(c), sc = I.viejo ? '#93aa9d' : LC[I.lv], n = nombre(c), cc = col(n);
-    const t1 = n, t2 = 'PO ' + (c.po || '¿?'), w = Math.max(t1.length * 17, t2.length * 15) + 34;
+    const t1 = n + (cliLargo(n) ? ' · ' + cliLargo(n).split(' · ')[0] : ''), t2 = 'PO ' + (c.po || '¿?'), w = Math.max(t1.length * 17, t2.length * 15) + 34;
     const lx = x + 30; let ly = y - 34;
     const choca = yy => usados.some(u => lx < u.x + u.w && lx + w > u.x && yy < u.y + 76 && yy + 76 > u.y);
     for (let k = 1; choca(ly) && k < 12; k++) ly = y - 34 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 78;
@@ -1426,8 +1427,8 @@ function viewCargas(rd){
   const SEM = ['Bien', 'Vigilar', 'Atender'];
   const card = c => {
     const I = c.ok ? info(c) : {lv: c.lv || 1}, lv = c.ok && I.viejo ? Math.max(1, I.lv) : I.lv;
-    const n = nombre(c), code = String(c.cliente || '').trim();
-    const cli = `<div class="cg-cli" style="--cc:${col(n)}"><i></i><b>${esc(n)}</b>${code && code !== n ? `<small>${esc(code)}</small>` : ''}<span class="cg-sem l${lv}">${SEM[lv]}</span></div>`;
+    const n = nombre(c);
+    const cli = `<div class="cg-cli" style="--cc:${col(n)}"><i></i><b>${esc(n)}</b>${cliLargo(n) ? `<em>${esc(cliLargo(n))}</em>` : ''}<span class="cg-sem l${lv}">${SEM[lv]}</span></div>`;
     const where = c.ok ? `<div class="cg-where"><b>${esc(c.lugar || (c.lat+', '+c.lon))}</b><span>${esc(I.mov)}</span></div>` : `<div class="cg-where none"><b>Sin ubicación</b></div>`;
     const meta = [c.producto, c.truck ? 'Truck ' + c.truck : ''].filter(Boolean).join(' · ');
     const fechas = [c.ship ? 'Salió ' + c.ship : '', c.wh ? 'Llega a bodega ' + c.wh : ''].filter(Boolean).join(' · ');
@@ -1438,7 +1439,7 @@ function viewCargas(rd){
       ${meta ? `<div class="cg-meta">${esc(meta)}</div>` : ''}${fechas ? `<div class="cg-meta dim">${esc(fechas)}</div>` : ''}${gps ? `<div class="cg-meta dim">${gps}</div>` : ''}${alerta}${tramo}</div>`;
   };
   const peor = n => Math.max(0, ...all.filter(c => nombre(c) === n).map(c => c.lv || 0));
-  const chips = clientes.length > 1 ? `<div class="cchips"><button data-cli="" class="${carCli?'':'on'}">Todos <b>${all.length}</b></button>${clientes.map(n => `<button data-cli="${esc(n)}" style="--cc:${col(n)}" class="${carCli===n?'on':''}"><i></i>${esc(n)} <b>${all.filter(c=>nombre(c)===n).length}</b></button>`).join('')}</div>` : '';
+  const chips = clientes.length > 1 ? `<div class="cchips"><button data-cli="" class="${carCli?'':'on'}">Todos <b>${all.length}</b></button>${clientes.map(n => `<button data-cli="${esc(n)}" style="--cc:${col(n)}" class="${carCli===n?'on':''}"><i></i>${esc(n)}${cliLargo(n) ? ' · ' + esc(cliLargo(n).split(' · ')[0]) : ''} <b>${all.filter(c=>nombre(c)===n).length}</b></button>`).join('')}</div>` : '';
   const nAt = all.filter(c => c.lv === 2).length, nVi = all.filter(c => c.lv === 1).length;
   const resumen = all.length ? `<div class="cg-sum"><span><b>${all.length}</b> en camino</span>${nAt ? `<span class="l2"><b>${nAt}</b> por atender</span>` : ''}${nVi ? `<span class="l1"><b>${nVi}</b> a vigilar</span>` : ''}${!nAt && !nVi ? '<span class="l0">todas bien</span>' : ''}</div>` : '';
   const empty = `<div class="cc"><div class="ch"><b>No hay cargas con GPS</b></div><div class="cr">${CARGAS_URL ? 'Iván o Jorge pegan el PO y el link de GPS en la hoja «Babia · GPS de cargas». En unos 15 minutos aparece aquí.' : 'Falta conectar la hoja «Babia · GPS de cargas» con esta pantalla.'}</div></div>`;
