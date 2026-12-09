@@ -677,7 +677,7 @@ let INC = LS.get('babia.inc') || {};
 if (INC.__v !== 3){ INC = {__v:3}; LS.set('babia.inc', INC); }  // v2: solo incidentes sobre la carretera        // incidentes por grupo {g:{ts, list}}
 let TTU = LS.get('babia.ttu') || {m:'', n:0}; // consumo mensual TomTom
 let CAR = LS.get('babia.car');              // cargas con GPS (hoja «Babia · GPS de cargas»)
-const CARGAS_URL = '';                       // liga /exec de la hoja (web app)
+const CARGAS_URL = 'https://script.google.com/macros/s/AKfycbyk65_kw5rI36k2VPDvg9Rr_neHTK-bCWoztEw3Z0y_4vgnlB8osXv7ks5FpTckbt4v/exec';                       // liga /exec de la hoja (web app)
 let carCli = LS.get('babia.carcli') || '';  // filtro de cliente en Cargas
 let PRE = LS.get('babia.pre');              // precios USDA (data/precios.json)
 let BWT = LS.get('babia.bwt');              // {ts, ports:{id:{...}}}
