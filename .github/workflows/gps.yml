@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      debug: {description: 'Depurar', required: false, default: ''}
   push:
     paths: ['scripts/gps_cargas.py', '.github/workflows/gps.yml']
 permissions:
@@ -17,6 +19,7 @@ jobs:
       - run: python3 scripts/gps_cargas.py
         env:
           GPS_URL: ${{ secrets.GPS_URL }}
+          GPS_DEBUG: ${{ github.event.inputs.debug }}
       - name: Guardar
         run: |
           git config user.name "babia-bot"

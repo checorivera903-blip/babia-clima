@@ -15,12 +15,31 @@ def get(url, opener=None, timeout=40, headers=None):
     return op.open(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout).read()
 
 
-def tracksolid(link):
+NAV = {'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+       'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8', 'Upgrade-Insecure-Requests': '1',
+       'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Site': 'none', 'Sec-Fetch-User': '?1'}
+XHR = {'Accept': 'application/json, text/javascript, */*; q=0.01', 'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
+       'X-Requested-With': 'XMLHttpRequest', 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Site': 'same-origin'}
+RES = ['/resource/js/map.js?v=1', '/resource/js/jquery-1.8.3.min.js', '/resource/js/dateUtil.js']
+
+
+def tracksolid(link, modo=None):
+    modo = modo or os.environ.get('GPS_MODO', 'full')
     base = '{0.scheme}://{0.netloc}'.format(urllib.parse.urlparse(link))
-    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-    get(link, op)  # abre la sesión del enlace compartido
+    jar = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    get(link, op, headers=NAV if modo != 'simple' else None)  # abre la sesión del enlace compartido
+    if modo in ('full', 'res'):
+        for r in RES:
+            try: get(base + r, op, headers={'Referer': link})
+            except Exception: pass
+        time.sleep(1.5)
+    if os.environ.get('GPS_DEBUG'):
+        print('  cookies:', [c.name for c in jar])
     j = json.loads(get(f'{base}/api/share?method=getTraceDevicePoint&ver=2&cTimeZones=360&_={int(time.time()*1000)}', op,
-                       headers={'Referer': link, 'X-Requested-With': 'XMLHttpRequest'}))
+                       headers={**XHR, 'Referer': link}))
+    if os.environ.get('GPS_DEBUG'):
+        print('  resp:', str(j)[:90])
     d = (j or {}).get('data') or {}
     g = d.get('gps') or {}
     if not g.get('latitude'):
@@ -40,6 +59,11 @@ def main():
         try:
             if 'tracksolid' not in it['link']:
                 raise ValueError('este tipo de GPS todavía no es compatible')
+            if os.environ.get('GPS_DEBUG'):
+                for m in ('simple', 'nav', 'full'):
+                    print('modo', m)
+                    try: tracksolid(it['link'], m)
+                    except Exception as ex: print('  ', ex)
             pos[it['id']] = tracksolid(it['link'])
         except Exception as ex:
             pos[it['id']] = {'err': str(ex)[:120]}
