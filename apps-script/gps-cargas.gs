@@ -102,17 +102,32 @@ function leerPrograma_() {
   const vals = sh.getDataRange().getDisplayValues();
   const h = vals[0].map(x => String(x).trim().toUpperCase());
   const col = name => h.findIndex(x => x.replace(/\s+/g, ' ').startsWith(name));
-  const cPO = col('PO'), cCu = col('CUSTOMER'), cSh = col('SHIP DATE'), cWh = col('WH ARRIVAL'), cTr = col('TRUCK'), cDe = col('PRODUCT DESCRIPTION'), cQ = col('QTY');
+  const cVe = col('VENDOR'), cPO = col('PO'), cCu = col('CUSTOMER'), cSh = col('SHIP DATE'), cWh = col('WH ARRIVAL'), cTr = col('TRUCK'), cDe = col('PRODUCT DESCRIPTION'), cQ = col('QTY');
   const map = {};
   for (let i = 1; i < vals.length; i++) {
     const r = vals[i], po = norm_(r[cPO]);
     if (!po) continue;
-    const m = map[po] || (map[po] = {cliente: r[cCu], ship: r[cSh], wh: r[cWh], truck: r[cTr], prod: []});
+    const m = map[po] || (map[po] = {cliente: r[cCu], ship: r[cSh], wh: r[cWh], truck: r[cTr], vendor: cVe >= 0 ? String(r[cVe] || '').trim() : '', prod: []});
     if (!m.truck && r[cTr]) m.truck = r[cTr];
+    if (!m.vendor && cVe >= 0 && r[cVe]) m.vendor = String(r[cVe]).trim();
     const d = String(r[cDe] || '').trim();
     if (d) m.prod.push((r[cQ] ? r[cQ] + ' · ' : '') + d);
   }
   return map;
+}
+/* Empaques / recolecciones: si el camión está parado aquí, está cargando (no es alerta) */
+const EMPAQUES = [
+  {n: 'Don Gu', lat: 20.886, lon: -100.621, r: 4}
+];
+// «Wednesday, Dec 9,» → fecha (año más cercano a hoy)
+function fechaPrograma_(t) {
+  const m = String(t || '').match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})/i);
+  if (!m) return null;
+  const mes = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, hoy = new Date();
+  let d = new Date(hoy.getFullYear(), mes, +m[2]);
+  if (d - hoy > 200 * 864e5) d = new Date(hoy.getFullYear() - 1, mes, +m[2]);
+  if (hoy - d > 200 * 864e5) d = new Date(hoy.getFullYear() + 1, mes, +m[2]);
+  return d;
 }
 const norm_ = s => String(s || '').toUpperCase().replace(/\s+/g, '').trim();
 function buscarPO_(map, po) {
@@ -269,9 +284,16 @@ function actualizar() {
           r[C['Último GPS'] - 1] = gt ? fmt_(gt) : '';
           r[C['_lat'] - 1] = g.lat; r[C['_lon'] - 1] = g.lon;
           if (sinGPS > minSinGPS) { alerta.push('GPS sin reportar desde ' + fmt_(gt, 'HH:mm')); lv = Math.max(lv, 1); }
-          if (parado > minParado) { alerta.push('Parado ' + dur_(parado) + ' en ' + lugar); lv = Math.max(lv, parado > 2 * minParado ? 2 : 1); }
+          // ¿está en recolección? parado en un empaque conocido, o parado y su fecha de salida es hoy o después
+          const emp = EMPAQUES.find(e => km_(g.lat, g.lon, e.lat, e.lon) < e.r);
+          const sale = p ? fechaPrograma_(p.ship) : null, hoy0 = new Date(new Date().toDateString());
+          const enPickup = g.vel < 3 && (emp || (sale && sale >= hoy0));
+          if (enPickup) {
+            item.pickup = (emp ? emp.n : (p && p.vendor) || 'origen');
+            r[C['Estado'] - 1] = 'Cargando en ' + item.pickup + (st ? ' desde ' + fmt_(st, 'HH:mm') : '');
+          } else if (parado > minParado) { alerta.push('Parado ' + dur_(parado) + ' en ' + lugar); lv = Math.max(lv, parado > 2 * minParado ? 2 : 1); }
           PUENTES.forEach(b => { const d = km_(g.lat, g.lon, b.lat, b.lon); if (d < kmPuente) { const e = esperas[b.id]; alerta.push('Llegando a ' + b.n + (e != null ? ' · espera ' + e + ' min' : '')); lv = Math.max(lv, e != null && e >= 150 ? 2 : e != null && e >= 90 ? 1 : lv); } });
-          const w = climaRuta_(g.lat, g.lon); if (w) { alerta.push(w.txt); lv = Math.max(lv, w.lv); }
+          const w = enPickup ? null : climaRuta_(g.lat, g.lon); if (w) { alerta.push(w.txt); lv = Math.max(lv, w.lv); }
           Object.assign(item, {ok: true, lat: Math.round(g.lat * 100) / 100, lon: Math.round(g.lon * 100) / 100, vel: g.vel, gpsTime: g.gpsTime, stopTime: g.stopTime, lugar});
         } catch (e) {
           alerta.push('GPS: ' + e.message); lv = Math.max(lv, 1);

@@ -1408,6 +1408,7 @@ function viewCargas(rd){
   const info = c => {
     const gt = parseLocal(c.gpsTime), st = parseLocal(c.stopTime);
     const viejo = !!(gt && now - gt > 2*3600e3);
+    if (c.ok && c.pickup) return {gt, viejo, mov: 'Cargando en ' + c.pickup + (st ? ' desde ' + hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone) : ''), rk: null, lv: Math.min(c.lv || 0, viejo ? 1 : 2), pick: true, moving: false};
     const mov = !c.ok ? 'Sin ubicación' : c.vel > 3 ? `En movimiento · ${Math.round(c.vel)} km/h` : st ? `Parado desde ${hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : 'Parado';
     const rk = c.ok ? cargaRiesgo(c, rd) : null;
     let lv = Math.max(c.lv || 0, rk ? rk.x.lv : 0); if (viejo) lv = Math.max(lv, 1);
@@ -1418,8 +1419,8 @@ function viewCargas(rd){
   const ok = list.filter(c => c.ok);
   const SEM = ['Bien', 'Vigilar', 'Atender'];
   // ---- mapa con camioncitos ----
-  const muchos = ok.length > 10, usados = [], tags = [], marks = [];
-  ok.slice().sort((a, b) => a.I.lv - b.I.lv).forEach(c => { const [x, y] = PJ(c.lat, c.lon), I = c.I, sc = I.viejo ? '#93aa9d' : LC[I.lv], n = nombre(c), cc = col(n);
+  const muchos = ok.length > 10, usados = [], tags = [], marks = [];  // azul = cargando en empaque
+  ok.slice().sort((a, b) => a.I.lv - b.I.lv).forEach(c => { const [x, y] = PJ(c.lat, c.lon), I = c.I, sc = I.viejo ? '#93aa9d' : I.pick && !I.lv ? '#8fe3ff' : LC[I.lv], n = nombre(c), cc = col(n);
     const s = muchos ? .8 : 1.05, w0 = 64 * s, h0 = 34 * s;
     marks.push(`<g transform="translate(${(x - w0/2).toFixed(1)} ${(y - h0/2).toFixed(1)}) scale(${s})" class="mtrk${I.moving ? ' mov' : ''}">${I.lv===2&&!I.viejo?`<circle cx="32" cy="17" r="30" class="pulse" fill="${LC[2]}"/>`:''}<rect x="-4" y="-4" width="72" height="42" rx="10" fill="#081418" stroke="${cc}" stroke-width="3"/><g fill="${sc}"><rect x="1" y="2" width="41" height="22" rx="3"/><path d="M44 8h11l8 9v7H44z"/></g><rect x="47" y="10" width="7" height="5" rx="1" fill="#081418"/><g fill="#081418" stroke="${sc}" stroke-width="2.5"><circle cx="11" cy="28" r="4.5"/><circle cx="31" cy="28" r="4.5"/><circle cx="53" cy="28" r="4.5"/></g></g>`);
     if (muchos && I.lv === 0) return;
@@ -1441,7 +1442,8 @@ function viewCargas(rd){
     <div class="ck-t"><div><b>${nPO}</b><span>PO</span></div></div>
     <div class="ck-t l2"><div><b>${cuenta(2)}</b><span>atender</span></div></div>
     <div class="ck-t l1"><div><b>${cuenta(1)}</b><span>vigilar</span></div></div>
-    <div class="ck-t l0"><div><b>${cuenta(0)}</b><span>bien</span></div></div>
+    <div class="ck-t l0"><div><b>${cuenta(0) - all.filter(c => c.I.pick && !c.I.lv).length}</b><span>bien</span></div></div>
+    ${all.some(c => c.I.pick && !c.I.lv) ? `<div class="ck-t pk"><div><b>${all.filter(c => c.I.pick && !c.I.lv).length}</b><span>en carga</span></div></div>` : ''}
     <div class="ck-cli">${clientes.map(n => { const g = all.filter(c => nombre(c) === n); const pe = Math.max(0, ...g.map(c => c.I.lv));
       return `<button data-cli="${esc(n)}" class="${carCli===n?'on':''}" style="--cc:${col(n)}"><i></i><b>${esc(n)}</b><span>${g.length}</span>${pe ? `<em class="l${pe}"></em>` : ''}</button>`; }).join('')}${carCli ? '<button data-cli="" class="todos">Ver todos</button>' : ''}</div>
   </div>`;
@@ -1452,10 +1454,10 @@ function viewCargas(rd){
     const tramo = c.ok && I.rk && I.rk.x.lv ? 'Carretera ' + I.rk.x.r.n + ': ' + (I.rk.x.w.txt || (I.rk.x.inc[0] ? ICAT[I.rk.x.inc[0].cat] : '')) : '';
     const al = [c.alerta, tramo].filter(Boolean).join(' · ');
     const extra = [c.prods.join(' + '), c.truck ? 'Truck ' + c.truck : '', c.wh ? 'Llega a bodega ' + c.wh : ''].filter(Boolean).join(' · ');
-    return `<div class="cf l${I.lv}" style="--cc:${col(n)}">
+    return `<div class="cf l${I.lv}${I.pick ? ' pick' : ''}" style="--cc:${col(n)}">
       <div class="cf-ico">${TRK(I.moving ? 'mov' : '')}</div>
       <div class="cf-bd">
-        <div class="cf-h"><span class="cf-cli">${esc(n)}</span><b class="cf-po">${c.pos.length > 1 ? '<small>' + c.pos.length + ' PO</small>' : 'PO'} ${pos}</b><span class="cf-sem">${SEM[I.lv]}</span></div>
+        <div class="cf-h"><span class="cf-cli">${esc(n)}</span><b class="cf-po">${c.pos.length > 1 ? '<small>' + c.pos.length + ' PO</small>' : 'PO'} ${pos}</b><span class="cf-sem">${I.pick && !I.lv ? 'En carga' : SEM[I.lv]}</span></div>
         <div class="cf-w"><b>${lugar}</b><span>${esc(I.mov)}${I.gt ? ' · GPS ' + ago(now - I.gt) : ''}</span></div>
         ${extra ? `<div class="cf-x">${esc(extra)}</div>` : ''}
         ${al ? `<div class="cf-al">⚠ ${esc(al)}</div>` : ''}
@@ -1987,6 +1989,7 @@ html.desk #v-cargas{grid-template-columns:minmax(0,1fr)!important;grid-template-
 .cf-ico{display:grid;place-items:center;height:3.2rem;border-radius:.8rem;background:rgba(255,255,255,.04);color:var(--ok)}
 .cf.l1 .cf-ico{color:var(--mod)}.cf.l2 .cf-ico{color:var(--hi)}
 .cf-ico .trk{width:3.8rem;height:2rem}
+.cf.pick::before{background:var(--sky)}.cf.pick .cf-ico{color:var(--sky)}.cf.pick.l0 .cf-sem{background:rgba(143,227,255,.18);color:var(--frost)}.ck-t.pk b{color:var(--sky)}
 .trk{fill:currentColor}.trk .win{fill:#081418}.trk .wh{fill:#081418;stroke:currentColor;stroke-width:2.5}
 .trk.mov{animation:trkmov 1.1s ease-in-out infinite alternate}
 @keyframes trkmov{from{transform:translateX(-.12rem)}to{transform:translateX(.12rem)}}
