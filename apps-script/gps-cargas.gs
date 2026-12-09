@@ -75,7 +75,7 @@ function instalar() {
     cf = ss.insertSheet('Config');
     cf.getRange(1, 1, 6, 2).setValues([
       ['Ajuste', 'Valor'],
-      ['Correos para avisos (separados por coma)', 'sergio@goarvia.com'],
+      ['Correos para avisos (separados por coma)', 'shipping@babia.com.mx, jorge.regalado@babia.com.mx'],
       ['Avisar si está parado más de (minutos)', 120],
       ['Avisar si el GPS no reporta en (minutos)', 120],
       ['Avisar cuando esté a menos de (km) de un puente', 25],
@@ -313,7 +313,7 @@ function enviar_(correos, nuevos) {
     '<table style="border-collapse:collapse;min-width:420px">' + filas + '</table>' +
     '<p style="margin-top:16px"><a href="https://docs.google.com/spreadsheets/d/' + GPS_SHEET_ID + '/edit">Abrir hoja de GPS</a> · <a href="https://checorivera903-blip.github.io/babia-clima/">Abrir pantalla Babia</a></p>' +
     '<p style="color:#8a99a3;font-size:12px">Cada aviso llega una sola vez por carga. Para dejar de recibirlos, en la pestaña Config cambia «Avisos activos» a NO.</p></div>';
-  MailApp.sendEmail({to: correos.join(','), subject: asunto, htmlBody: html, name: 'Babia GPS'});
+  MailApp.sendEmail({to: correos.join(','), subject: asunto, htmlBody: html, name: 'Babia GPS', replyTo: 'shipping@babia.com.mx'});
 }
 
 /* ---------- Datos para la pantalla (sin ligas de GPS) ---------- */
