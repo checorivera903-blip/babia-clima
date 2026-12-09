@@ -1,15 +1,30 @@
 {
- "actualizado": "2026-12-09T17:16:36Z",
+ "actualizado": "2026-12-09T18:25:51Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
    "err": "la liga no regresó ubicación (puede que ya caducó)"
   },
-  "i07MbiHBwko1z_4D": {
-   "lat": 28.07,
-   "lon": -110.95,
+  "dlwCCd9_au16nKkw": {
+   "lat": 28.55,
+   "lon": -111.04,
    "vel": 0.0,
-   "gpsTime": "2026-12-09 11:16:20",
-   "stopTime": "2026-12-09 11:16:20"
+   "gpsTime": "2026-12-09 12:22:58",
+   "stopTime": "2026-12-09 12:22:58",
+   "unidad": "53012"
+  },
+  "0g_tWCSGKrwIWp-9": {
+   "err": "este tipo de GPS todavía no es compatible"
+  },
+  "u9ARtz78fBdyt55m": {
+   "err": "este tipo de GPS todavía no es compatible"
+  },
+  "qGML8ek3a5PfAIrE": {
+   "lat": 20.89,
+   "lon": -100.62,
+   "vel": 0.0,
+   "gpsTime": "2026-12-09 12:25:31",
+   "stopTime": "2026-12-09 12:25:31",
+   "unidad": "53005"
   }
  }
 }
