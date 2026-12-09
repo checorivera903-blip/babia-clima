@@ -1394,65 +1394,79 @@ function cargaRiesgo(c, rd){
   for (const x of rd){ const d = distKm(c.lat, c.lon, x.r.pts.map(p=>[p[0],p[1]])); if (d < bd){ bd = d; best = x; } }
   return best && bd < 30 ? {x:best, d:bd} : null;
 }
+const TRK = (cls = '') => `<svg class="trk ${cls}" viewBox="0 0 64 34" aria-hidden="true"><rect x="1" y="2" width="41" height="22" rx="3"/><path d="M44 8h11l8 9v7H44z"/><rect x="47" y="10" width="7" height="5" rx="1" class="win"/><circle cx="11" cy="28" r="4.5" class="wh"/><circle cx="31" cy="28" r="4.5" class="wh"/><circle cx="53" cy="28" r="4.5" class="wh"/></svg>`;
 function viewCargas(rd){
   const crudo = (CAR && CAR.cargas) || [], now = Date.now();
   const all = []; const porCam = {};
   crudo.forEach(c => { const k = c.cam || null;
-    if (k && porCam[k]) { const g = porCam[k]; g.pos.push(c.po); g.lv = Math.max(g.lv || 0, c.lv || 0); if (c.producto && !g.prods.includes(c.producto)) g.prods.push(c.producto); if (c.cliente && !g.clis.includes(c.cliente)) g.clis.push(c.cliente); return; }
-    const g = Object.assign({}, c, {pos: [c.po], prods: c.producto ? [c.producto] : [], clis: c.cliente ? [c.cliente] : []}); if (k) porCam[k] = g; all.push(g); });
-  all.forEach(g => { g.producto = g.prods.join(' + '); if (g.clis.length > 1) g.cliente = g.clis.join(' / '); });
+    if (k && porCam[k]) { const g = porCam[k]; g.pos.push(c.po); g.lv = Math.max(g.lv || 0, c.lv || 0); if (c.producto && !g.prods.includes(c.producto)) g.prods.push(c.producto); return; }
+    const g = Object.assign({}, c, {pos: [c.po], prods: c.producto ? [c.producto] : []}); if (k) porCam[k] = g; all.push(g); });
   const nombre = c => cliNom(c.cliente);
   const clientes = [...new Set(all.map(nombre))].sort((a, b) => (a === 'Sin cliente') - (b === 'Sin cliente') || a.localeCompare(b));
   const col = n => cliCol(n, clientes);
   if (carCli && !clientes.includes(carCli)) carCli = '';
-  const list = all.filter(c => !carCli || nombre(c) === carCli).sort((a, b) => (b.lv||0) - (a.lv||0));
-  const ok = list.filter(c => c.ok);
   const info = c => {
     const gt = parseLocal(c.gpsTime), st = parseLocal(c.stopTime);
-    const viejo = gt && now - gt > 2*3600e3;
-    const mov = c.vel > 3 ? `En movimiento · ${Math.round(c.vel)} km/h` : st ? `Parado desde ${hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : 'Parado';
-    const rk = cargaRiesgo(c, rd);
-    return {gt, viejo, mov, rk, lv: Math.max(c.lv || 0, rk ? rk.x.lv : 0)};
+    const viejo = !!(gt && now - gt > 2*3600e3);
+    const mov = !c.ok ? 'Sin ubicación' : c.vel > 3 ? `En movimiento · ${Math.round(c.vel)} km/h` : st ? `Parado desde ${hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : 'Parado';
+    const rk = c.ok ? cargaRiesgo(c, rd) : null;
+    let lv = Math.max(c.lv || 0, rk ? rk.x.lv : 0); if (viejo) lv = Math.max(lv, 1);
+    return {gt, viejo, mov, rk, lv, moving: c.ok && c.vel > 3};
   };
-  const usados = [];
-  const marks = [], tags = [];
-  ok.forEach(c => { const [x,y] = PJ(c.lat, c.lon), I = info(c), sc = I.viejo ? '#93aa9d' : LC[I.lv], n = nombre(c), cc = col(n);
-    const t1 = n + (cliLargo(n) ? ' · ' + cliLargo(n).split(' · ')[0] : ''), t2 = (c.pos.length > 1 ? 'PO ' + c.pos.join(' + ') : 'PO ' + (c.po || '¿?')), w = Math.max(t1.length * 18.5, t2.length * 17) + 40;
-    const lx = x + 36; let ly = y - 34;
-    const choca = yy => usados.some(u => lx < u.x + u.w && lx + w > u.x && yy < u.y + 76 && yy + 76 > u.y);
-    for (let k = 1; choca(ly) && k < 12; k++) ly = y - 34 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 78;
-    usados.push({x: lx, y: ly, w});
-    const guia = Math.abs(ly - (y - 34)) > 1 ? `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${(ly+34).toFixed(1)}" stroke="${cc}" stroke-width="3"/>` : '';
-    tags.push(`${guia}<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${w}" height="68" rx="12" fill="#0c1922" stroke="${cc}" stroke-width="4"/>
-      <rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="12" height="68" rx="6" fill="${cc}"/>
-      <text x="${(lx+24).toFixed(1)}" y="${(ly+29).toFixed(1)}" style="font:700 28px var(--disp,sans-serif);fill:${cc}">${esc(t1)}</text>
-      <text x="${(lx+24).toFixed(1)}" y="${(ly+58).toFixed(1)}" style="font:700 25px var(--disp,sans-serif);fill:#fff">${esc(t2)}</text>`);
-    marks.push(`${I.lv===2&&!I.viejo?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" class="pulse" fill="${LC[2]}"/>`:''}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="22" fill="#0c1922" stroke="${sc}" stroke-width="6"/><path d="M${(x-11).toFixed(1)} ${(y+5).toFixed(1)}h13v-11h4l5 6v5h-22z" fill="${sc}"/>`); });
-  const pins = tags.join('') + marks.join('');
-  const lines = rd.map(x => `<polyline class="rt-base" points="${x.r.pts.map(p=>PJ(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ')}" stroke="${LC[x.lv]}" style="opacity:.3"/>`).join('');
+  all.forEach(c => { c.I = info(c); });
+  const list = all.filter(c => !carCli || nombre(c) === carCli).sort((a, b) => b.I.lv - a.I.lv || nombre(a).localeCompare(nombre(b)));
+  const ok = list.filter(c => c.ok);
   const SEM = ['Bien', 'Vigilar', 'Atender'];
-  const card = c => {
-    const I = c.ok ? info(c) : {lv: c.lv || 1}, lv = c.ok && I.viejo ? Math.max(1, I.lv) : I.lv;
-    const n = nombre(c);
-    const cli = `<div class="cg-cli" style="--cc:${col(n)}"><i></i><b>${esc(n)}</b>${cliLargo(n) ? `<em>${esc(cliLargo(n))}</em>` : ''}<span class="cg-sem l${lv}">${SEM[lv]}</span></div>`;
-    const where = c.ok ? `<div class="cg-where"><b>${esc(c.lugar || (c.lat+', '+c.lon))}</b><span>${esc(I.mov)}</span></div>` : `<div class="cg-where none"><b>Sin ubicación</b></div>`;
-    const meta = [c.producto, c.truck ? 'Truck ' + c.truck : ''].filter(Boolean).join(' · ');
-    const fechas = [c.ship ? 'Salió ' + c.ship : '', c.wh ? 'Llega a bodega ' + c.wh : ''].filter(Boolean).join(' · ');
-    const gps = c.ok && I.gt ? `GPS ${ago(now - I.gt)}${I.viejo ? ' · <b class="old">sin reportar más de 2 h</b>' : ''}` : '';
-    const alerta = c.alerta ? `<div class="cg-al l${lv}">⚠ ${esc(c.alerta)}</div>` : '';
-    const tramo = c.ok && I.rk && I.rk.x.lv ? `<div class="cg-al l${I.rk.x.lv}">Carretera ${esc(I.rk.x.r.n)}: ${esc(I.rk.x.w.txt || (I.rk.x.inc[0] ? ICAT[I.rk.x.inc[0].cat] : ''))}</div>` : '';
-    return `<div class="cg l${lv}" style="--cc:${col(n)}">${cli}<div class="cg-po">${c.pos.length > 1 ? 'POs ' + c.pos.map(esc).join(' + ') : 'PO ' + esc(c.po || '¿?')}</div>${c.pos.length > 1 ? '<div class="cg-meta dim">Van juntas en el mismo camión</div>' : ''}${where}
-      ${meta ? `<div class="cg-meta">${esc(meta)}</div>` : ''}${fechas ? `<div class="cg-meta dim">${esc(fechas)}</div>` : ''}${gps ? `<div class="cg-meta dim">${gps}</div>` : ''}${alerta}${tramo}</div>`;
-  };
-  const peor = n => Math.max(0, ...all.filter(c => nombre(c) === n).map(c => c.lv || 0));
-  const chips = clientes.length > 1 ? `<div class="cchips"><button data-cli="" class="${carCli?'':'on'}">Todos <b>${all.length}</b></button>${clientes.map(n => `<button data-cli="${esc(n)}" style="--cc:${col(n)}" class="${carCli===n?'on':''}"><i></i>${esc(n)}${cliLargo(n) ? ' · ' + esc(cliLargo(n).split(' · ')[0]) : ''} <b>${all.filter(c=>nombre(c)===n).length}</b></button>`).join('')}</div>` : '';
-  const nAt = all.filter(c => c.lv === 2).length, nPO = all.reduce((a, c) => a + c.pos.length, 0), nVi = all.filter(c => c.lv === 1).length;
-  const resumen = all.length ? `<div class="cg-sum"><span><b>${all.length}</b> ${all.length === 1 ? 'camión' : 'camiones'}${nPO !== all.length ? ` · <b>${nPO}</b> PO` : ''}</span>${nAt ? `<span class="l2"><b>${nAt}</b> por atender</span>` : ''}${nVi ? `<span class="l1"><b>${nVi}</b> a vigilar</span>` : ''}${!nAt && !nVi ? '<span class="l0">todas bien</span>' : ''}</div>` : '';
-  const empty = `<div class="cc"><div class="ch"><b>No hay cargas con GPS</b></div><div class="cr">${CARGAS_URL ? 'Iván o Jorge pegan el PO y el link de GPS en la hoja «Babia · GPS de cargas». En unos 15 minutos aparece aquí.' : 'Falta conectar la hoja «Babia · GPS de cargas» con esta pantalla.'}</div></div>`;
-  return `<div class="mapw"><svg viewBox="0 0 ${GEO.W} ${GEO.H}" preserveAspectRatio="xMidYMid meet" aria-label="Cargas en camino">
-      <path d="${GEO.o}" class="lo"/><path d="${GEO.us}" class="lus"/><path d="${GEO.mx}" class="lmx"/>${lines}${pins}</svg></div>
-    <aside class="mside"><h3>Cargas en camino${carCli ? ' · ' + esc(carCli) : ''}</h3>${resumen}${chips}
-      <div class="cls">${list.length ? list.map(card).join('') : empty}</div>
+  // ---- mapa con camioncitos ----
+  const muchos = ok.length > 10, usados = [], tags = [], marks = [];
+  ok.slice().sort((a, b) => a.I.lv - b.I.lv).forEach(c => { const [x, y] = PJ(c.lat, c.lon), I = c.I, sc = I.viejo ? '#93aa9d' : LC[I.lv], n = nombre(c), cc = col(n);
+    const s = muchos ? .8 : 1.05, w0 = 64 * s, h0 = 34 * s;
+    marks.push(`<g transform="translate(${(x - w0/2).toFixed(1)} ${(y - h0/2).toFixed(1)}) scale(${s})" class="mtrk${I.moving ? ' mov' : ''}">${I.lv===2&&!I.viejo?`<circle cx="32" cy="17" r="30" class="pulse" fill="${LC[2]}"/>`:''}<rect x="-4" y="-4" width="72" height="42" rx="10" fill="#081418" stroke="${cc}" stroke-width="3"/><g fill="${sc}"><rect x="1" y="2" width="41" height="22" rx="3"/><path d="M44 8h11l8 9v7H44z"/></g><rect x="47" y="10" width="7" height="5" rx="1" fill="#081418"/><g fill="#081418" stroke="${sc}" stroke-width="2.5"><circle cx="11" cy="28" r="4.5"/><circle cx="31" cy="28" r="4.5"/><circle cx="53" cy="28" r="4.5"/></g></g>`);
+    if (muchos && I.lv === 0) return;
+    const t1 = n, t2 = c.pos.length > 1 ? c.pos.length + ' PO · ' + c.pos[0] : 'PO ' + (c.po || '¿?'), w = Math.max(t1.length * 19, t2.length * 16.5) + 36;
+    const lx = x + w0/2 + 12; let ly = y - 32;
+    const choca = yy => usados.some(u => lx < u.x + u.w && lx + w > u.x && yy < u.y + 70 && yy + 70 > u.y);
+    for (let k = 1; choca(ly) && k < 14; k++) ly = y - 32 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 72;
+    usados.push({x: lx, y: ly, w});
+    const guia = Math.abs(ly - (y - 32)) > 1 ? `<line x1="${(x + w0/2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${(ly+32).toFixed(1)}" stroke="${cc}" stroke-width="2.5"/>` : '';
+    tags.push(`${guia}<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${w.toFixed(0)}" height="64" rx="12" fill="#081418" stroke="${cc}" stroke-width="3"/>
+      <text x="${(lx+16).toFixed(1)}" y="${(ly+27).toFixed(1)}" style="font:800 27px var(--disp,sans-serif);fill:${cc}">${esc(t1)}</text>
+      <text x="${(lx+16).toFixed(1)}" y="${(ly+54).toFixed(1)}" style="font:700 23px var(--disp,sans-serif);fill:#fff">${esc(t2)}</text>`); });
+  const lines = rd.map(x => `<polyline class="rt-base" points="${x.r.pts.map(p=>PJ(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ')}" stroke="${LC[x.lv]}" style="opacity:.28"/>`).join('');
+  // ---- números arriba ----
+  const nT = all.length, nPO = all.reduce((a, c) => a + c.pos.length, 0);
+  const cuenta = lv => all.filter(c => c.I.lv === lv).length;
+  const kpi = `<div class="ck">
+    <div class="ck-t main">${TRK()}<div><b>${nT}</b><span>${nT === 1 ? 'camión en ruta' : 'camiones en ruta'}</span></div></div>
+    <div class="ck-t"><div><b>${nPO}</b><span>PO</span></div></div>
+    <div class="ck-t l2"><div><b>${cuenta(2)}</b><span>atender</span></div></div>
+    <div class="ck-t l1"><div><b>${cuenta(1)}</b><span>vigilar</span></div></div>
+    <div class="ck-t l0"><div><b>${cuenta(0)}</b><span>bien</span></div></div>
+    <div class="ck-cli">${clientes.map(n => { const g = all.filter(c => nombre(c) === n); const pe = Math.max(0, ...g.map(c => c.I.lv));
+      return `<button data-cli="${esc(n)}" class="${carCli===n?'on':''}" style="--cc:${col(n)}"><i></i><b>${esc(n)}</b><span>${g.length}</span>${pe ? `<em class="l${pe}"></em>` : ''}</button>`; }).join('')}${carCli ? '<button data-cli="" class="todos">Ver todos</button>' : ''}</div>
+  </div>`;
+  // ---- lista ----
+  const fila = c => { const I = c.I, n = nombre(c);
+    const pos = c.pos.length > 1 ? c.pos.map(esc).join(' + ') : esc(c.po || '¿?');
+    const lugar = c.ok ? esc(c.lugar || (c.lat + ', ' + c.lon)) : 'Sin ubicación';
+    const tramo = c.ok && I.rk && I.rk.x.lv ? 'Carretera ' + I.rk.x.r.n + ': ' + (I.rk.x.w.txt || (I.rk.x.inc[0] ? ICAT[I.rk.x.inc[0].cat] : '')) : '';
+    const al = [c.alerta, tramo].filter(Boolean).join(' · ');
+    const extra = [c.prods.join(' + '), c.truck ? 'Truck ' + c.truck : '', c.wh ? 'Llega a bodega ' + c.wh : ''].filter(Boolean).join(' · ');
+    return `<div class="cf l${I.lv}" style="--cc:${col(n)}">
+      <div class="cf-ico">${TRK(I.moving ? 'mov' : '')}</div>
+      <div class="cf-bd">
+        <div class="cf-h"><span class="cf-cli">${esc(n)}</span><b class="cf-po">${c.pos.length > 1 ? '<small>' + c.pos.length + ' PO</small>' : 'PO'} ${pos}</b><span class="cf-sem">${SEM[I.lv]}</span></div>
+        <div class="cf-w"><b>${lugar}</b><span>${esc(I.mov)}${I.gt ? ' · GPS ' + ago(now - I.gt) : ''}</span></div>
+        ${extra ? `<div class="cf-x">${esc(extra)}</div>` : ''}
+        ${al ? `<div class="cf-al">⚠ ${esc(al)}</div>` : ''}
+      </div></div>`; };
+  const urg = carCli ? [] : list.filter(c => c.I.lv === 2), resto = carCli ? list : list.filter(c => c.I.lv !== 2);
+  const grupos = (urg.length ? `<div class="cf-g urg" style="--cc:var(--hi)"><i></i>Atender ya<em>${urg.length} ${urg.length === 1 ? 'camión' : 'camiones'}</em></div>` + urg.map(fila).join('') : '') + (carCli || clientes.length < 2 ? resto.map(fila).join('')
+    : clientes.map(n => { const g = resto.filter(c => nombre(c) === n); return g.length ? `<div class="cf-g" style="--cc:${col(n)}"><i></i>${esc(n)}${cliLargo(n) ? ` <span>${esc(cliLargo(n))}</span>` : ''}<em>${g.length} ${g.length === 1 ? 'camión' : 'camiones'}</em></div>` + g.map(fila).join('') : ''; }).join(''));
+  const empty = `<div class="cf"><div class="cf-ico">${TRK()}</div><div class="cf-bd"><div class="cf-w"><b>No hay cargas con GPS</b><span>${CARGAS_URL ? 'Iván o Jorge pegan el PO y el link de GPS en la hoja «Babia · GPS de cargas». En unos 15 minutos aparece aquí.' : 'Falta conectar la hoja «Babia · GPS de cargas» con esta pantalla.'}</span></div></div></div>`;
+  return `${kpi}<div class="mapw"><svg viewBox="0 0 ${GEO.W} ${GEO.H}" preserveAspectRatio="xMidYMid meet" aria-label="Cargas en camino">
+      <path d="${GEO.o}" class="lo"/><path d="${GEO.us}" class="lus"/><path d="${GEO.mx}" class="lmx"/>${lines}${tags.join('')}${marks.join('')}</svg></div>
+    <aside class="mside cside"><div class="cls">${list.length ? grupos : empty}</div>
       <div class="rnote"><b>Bien</b> va normal · <b>Vigilar</b> parado mucho, GPS sin reportar, llegando a puente o mal clima · <b>Atender</b> parado más del doble, espera larga en puente o clima fuerte.${CAR && CAR.actualizado ? ' Revisado ' + ago(now - Date.parse(CAR.actualizado)) + '.' : ''}</div></aside>`;
 }
 function viewGuide(){
@@ -1939,6 +1953,60 @@ html.tv #v-cargas{grid-template-columns:minmax(0,1fr) 40rem}
  html.desk .tabs button.on{background:rgba(200,241,105,.14);color:var(--leaf)}
  html.desk .top{background:rgba(7,17,20,.96)}
 }
+
+/* ===== Cargas: tablero de flota ===== */
+#v-cargas{grid-template-columns:minmax(0,1fr) 46rem!important;grid-template-rows:auto minmax(0,1fr);gap:.8rem}
+html.desk #v-cargas{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto}
+#v-cargas .ck{grid-column:1/-1}
+.ck{display:flex;gap:.6rem;align-items:stretch;flex-wrap:wrap}
+.ck-t{display:flex;align-items:center;gap:.8rem;background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;padding:.55rem 1.1rem}
+.ck-t b{display:block;font-family:var(--disp);font-weight:800;font-size:2.5rem;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.ck-t span{display:block;font-size:1rem;color:var(--mut);margin-top:.1rem}
+.ck-t.main{background:linear-gradient(135deg,rgba(200,241,105,.16),rgba(200,241,105,.04));border-color:rgba(200,241,105,.35)}
+.ck-t.main .trk{width:4.2rem;height:2.25rem;color:var(--leaf)}
+.ck-t.l2 b{color:var(--hi)}.ck-t.l1 b{color:var(--mod)}.ck-t.l0 b{color:var(--ok)}
+.ck-t.l2{border-color:rgba(251,92,108,.35)}
+.ck-cli{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-left:auto;max-width:46rem;justify-content:flex-end}
+.ck-cli button{position:relative;font:inherit;display:flex;align-items:center;gap:.5rem;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:1rem;padding:.45rem .85rem;cursor:pointer}
+.ck-cli button i{width:.85rem;height:.85rem;border-radius:.25rem;background:var(--cc)}
+.ck-cli button b{font-family:var(--disp);font-weight:800;font-size:1.25rem;color:var(--cc)}
+.ck-cli button span{font-family:var(--disp);font-weight:700;font-size:1.25rem}
+.ck-cli button em{position:absolute;top:-.25rem;right:-.25rem;width:.75rem;height:.75rem;border-radius:50%;background:var(--mod);box-shadow:0 0 0 .2rem var(--bg)}.ck-cli button em.l2{background:var(--hi)}
+.ck-cli button.on{background:var(--ink);color:#071114}.ck-cli button.on span{color:#071114}
+.ck-cli button.todos{color:var(--mut)}
+.cside{padding:.8rem .8rem .7rem}
+.cside .cls{gap:.45rem}
+.cf-g{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:.55rem;padding:.55rem .6rem .45rem;background:#0b171b;font-family:var(--disp);font-weight:800;font-size:1.35rem;color:var(--cc);border-bottom:2px solid var(--cc)}
+.cf-g.urg{background:#1c0f12}.cf-g i{width:1rem;height:1rem;border-radius:.3rem;background:var(--cc)}
+.cf-g span{font-family:"Hanken Grotesk",sans-serif;font-weight:600;font-size:1rem;color:var(--txt)}
+.cf-g em{margin-left:auto;font-style:normal;font-size:1rem;color:var(--mut);font-family:"Hanken Grotesk",sans-serif;font-weight:600}
+.cf{flex:none;display:grid;grid-template-columns:4.6rem minmax(0,1fr);gap:.8rem;align-items:start;background:var(--panel2);border:1px solid var(--line);border-radius:1rem;padding:.7rem .9rem .7rem .7rem;position:relative}
+.cf::before{content:"";position:absolute;left:0;top:.7rem;bottom:.7rem;width:.3rem;border-radius:0 .3rem .3rem 0;background:var(--ok)}
+.cf.l1::before{background:var(--mod)}.cf.l2::before{background:var(--hi)}
+.cf.l2{background:linear-gradient(90deg,rgba(251,92,108,.17),rgba(251,92,108,.05));border-color:rgba(251,92,108,.3)}
+.cf-ico{display:grid;place-items:center;height:3.2rem;border-radius:.8rem;background:rgba(255,255,255,.04);color:var(--ok)}
+.cf.l1 .cf-ico{color:var(--mod)}.cf.l2 .cf-ico{color:var(--hi)}
+.cf-ico .trk{width:3.8rem;height:2rem}
+.trk{fill:currentColor}.trk .win{fill:#081418}.trk .wh{fill:#081418;stroke:currentColor;stroke-width:2.5}
+.trk.mov{animation:trkmov 1.1s ease-in-out infinite alternate}
+@keyframes trkmov{from{transform:translateX(-.12rem)}to{transform:translateX(.12rem)}}
+@media (prefers-reduced-motion:reduce){.trk.mov{animation:none}}
+.cf-h{display:flex;align-items:center;gap:.6rem;min-width:0}
+.cf-cli{flex:none;font-family:var(--disp);font-weight:800;font-size:1.05rem;color:#071114;background:var(--cc);border-radius:.45rem;padding:.05rem .5rem}
+.cf-po{font-family:var(--disp);font-weight:800;font-size:1.65rem;letter-spacing:-.01em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cf-po small{font-size:.95rem;color:var(--mut);font-weight:700;margin-right:.2rem}
+.cf-sem{margin-left:auto;flex:none;font-family:var(--disp);font-weight:800;font-size:1rem;border-radius:2rem;padding:.1rem .7rem;background:rgba(52,211,153,.16);color:#7ff0c3}
+.cf.l1 .cf-sem{background:var(--mod);color:#231700}.cf.l2 .cf-sem{background:var(--hi);color:#fff}
+.cf-w{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .7rem;margin-top:.1rem}
+.cf-w b{font-family:var(--disp);font-weight:700;font-size:1.3rem;color:var(--ink)}
+.cf-w span{font-size:1.02rem;color:var(--sky)}
+.cf-x{font-size:.95rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.1rem}
+.cf-al{margin-top:.3rem;font-size:1rem;font-weight:600;color:#ffd27a;line-height:1.25}
+.cf.l2 .cf-al{color:#ff9aa4}
+.mtrk.mov{animation:none}
+html.desk .ck-cli{margin-left:0;justify-content:flex-start;max-width:none}
+html.desk .ck-t b{font-size:30px}html.desk .ck-t{padding:8px 14px}
+html.desk .mapw{height:62vh}
 </style>
 </body>
 </html>
