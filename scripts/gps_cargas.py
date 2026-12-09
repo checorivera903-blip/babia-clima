@@ -145,7 +145,30 @@ def sensiwatch(serie):
             'temp': tf, 'alarmas': act, 'estadoViaje': estado, 'recorder': serie.upper()}
 
 
-def leer(link):
+def leer(texto):
+    """La celda puede traer una o varias fuentes separadas por «|», «+» o salto de línea,
+    p. ej. «liga del GPS | QG2CAMJ9S4»: ubicación y velocidad del GPS + temperatura del recorder."""
+    partes = [x.strip() for x in re.split(r'\s*(?:\||\n|\s\+\s)\s*', texto.strip()) if x.strip()]
+    if len(partes) == 1:
+        return leer1(partes[0])
+    res, errs = [], []
+    for x in partes:
+        try:
+            res.append(leer1(x))
+        except Exception as ex:
+            errs.append(str(ex))
+    if not res:
+        raise ValueError(' · '.join(errs)[:160])
+    gps = next((r for r in res if not r.get('recorder')), None)
+    rec = next((r for r in res if r.get('recorder')), None)
+    out = dict(gps or rec)
+    if gps and rec:
+        out.update({k: rec[k] for k in ('temp', 'alarmas', 'estadoViaje', 'recorder') if k in rec})
+        out['recorderTime'] = rec['gpsTime']
+    return out
+
+
+def leer1(link):
     m0 = SERIE.match(link.strip())
     if m0:
         return sensiwatch(m0.group(1).upper())
@@ -184,7 +207,7 @@ def main():
                     try: tracksolid(it['link'], m)
                     except Exception as ex: print('  ', ex)
             p = leer(it['link'].strip())
-            if not p.get('recorder') and not p['stopTime'] and p['vel'] < 3:  # desde cuándo está parado, si el GPS no lo dice
+            if (not p.get('recorder') or p.get('recorderTime')) and not p['stopTime'] and p['vel'] < 3:  # desde cuándo está parado, si el GPS no lo dice
                 a = antes.get(it['id']) or {}
                 p['stopTime'] = a.get('stopTime') if a.get('stopTime') and (a.get('vel') or 0) < 3 else p['gpsTime']
             pos[it['id']] = p

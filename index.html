@@ -1449,6 +1449,13 @@ function viewCargas(rd){
       return `<button data-cli="${esc(n)}" class="${carCli===n?'on':''}" style="--cc:${col(n)}"><i></i><b>${esc(n)}</b><span>${g.length}</span>${pe ? `<em class="l${pe}"></em>` : ''}</button>`; }).join('')}${carCli ? '<button data-cli="" class="todos">Ver todos</button>' : ''}</div>
   </div>`;
   // ---- lista ----
+  const metV = (c, I) => !c.ok ? `<span class="mt none">Sin ubicación</span>`
+    : I.pick ? `<span class="mt pk"><i>⏳</i>${esc(I.mov)}</span>`
+    : c.recorder ? `<span class="mt none">Recorder · sin velocidad</span>`
+    : c.vel > 3 ? `<span class="mt go"><b>${Math.round(c.vel)}</b> km/h</span>`
+    : `<span class="mt stop"><i>■</i>${esc(I.mov)}</span>`;
+  const metT = c => { if (c.temp == null) return ''; const t = +c.temp, k = t < 32 || t > 40 ? 'bad' : t > 37 ? 'warm' : 'cold';
+    return `<span class="mt tp ${k}"><i>❄</i><b>${t.toFixed(1).replace(/\.0$/, '')}</b> °F</span>`; };
   const fila = c => { const I = c.I, n = nombre(c);
     const pos = c.pos.length > 1 ? c.pos.map(esc).join(' + ') : esc(c.po || '¿?');
     const lugar = c.ok ? esc(c.lugar || (c.lat + ', ' + c.lon)) : 'Sin ubicación';
@@ -1459,7 +1466,8 @@ function viewCargas(rd){
       <div class="cf-ico">${TRK(I.moving ? 'mov' : '')}</div>
       <div class="cf-bd">
         <div class="cf-h"><span class="cf-cli">${esc(n)}</span><b class="cf-po">${c.pos.length > 1 ? '<small>' + c.pos.length + ' PO</small>' : 'PO'} ${pos}</b><span class="cf-sem">${I.pick && !I.lv ? 'En carga' : SEM[I.lv]}</span></div>
-        <div class="cf-w"><b>${lugar}</b><span>${esc(I.mov)}${I.gt ? ' · GPS ' + ago(now - I.gt) : ''}</span></div>
+        <div class="cf-w"><b>${lugar}</b><span class="cf-ago">${I.gt ? 'GPS ' + ago(now - I.gt) : ''}</span></div>
+        <div class="cf-m">${metV(c, I)}${metT(c)}</div>
         ${extra ? `<div class="cf-x">${esc(extra)}</div>` : ''}
         ${al ? `<div class="cf-al">⚠ ${esc(al)}</div>` : ''}
       </div></div>`; };
@@ -2004,6 +2012,16 @@ html.desk #v-cargas{grid-template-columns:minmax(0,1fr)!important;grid-template-
 .cf-w{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .7rem;margin-top:.1rem}
 .cf-w b{font-family:var(--disp);font-weight:700;font-size:1.3rem;color:var(--ink)}
 .cf-w span{font-size:1.02rem;color:var(--sky)}
+.cf-m{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.35rem}
+.mt{display:inline-flex;align-items:baseline;gap:.3rem;border-radius:.6rem;padding:.2rem .6rem;font-size:1rem;font-weight:600;background:rgba(255,255,255,.06);color:var(--txt)}
+.mt b{font-family:var(--disp);font-weight:800;font-size:1.45rem;line-height:1}.mt i{font-style:normal;font-size:.9rem}
+.mt.go{background:rgba(52,211,153,.14);color:#7ff0c3}.mt.go b{color:#b6f7dc}
+.mt.stop{background:rgba(255,255,255,.07);color:var(--txt)}.mt.stop i{color:var(--mut);font-size:.7rem}
+.mt.pk{background:rgba(143,227,255,.14);color:var(--frost)}
+.mt.none{color:var(--mut)}
+.mt.tp.cold{background:rgba(143,227,255,.14);color:var(--frost)}.mt.tp.cold b{color:#dff7ff}
+.mt.tp.warm{background:rgba(251,191,36,.16);color:#ffd27a}.mt.tp.bad{background:rgba(251,92,108,.2);color:#ffb0b8}
+.cf-ago{font-size:.95rem;color:var(--mut)}
 .cf-x{font-size:.95rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.1rem}
 .cf-al{margin-top:.3rem;font-size:1rem;font-weight:600;color:#ffd27a;line-height:1.25}
 .cf.l2 .cf-al{color:#ff9aa4}
