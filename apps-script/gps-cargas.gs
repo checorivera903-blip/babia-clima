@@ -153,6 +153,21 @@ function leerGPS_(link) {
   if (/tracksolid/i.test(link)) return tracksolid_(link);
   throw new Error('este tipo de GPS todavía no es compatible');
 }
+/* El robot de GitHub lee los GPS (Tracksolid amarra la sesión a la conexión y Google cambia de conexión
+   en cada consulta). Aquí solo se toma lo que el robot dejó, por PO. */
+const GPS_JSON = 'https://raw.githubusercontent.com/checorivera903-blip/babia-clima/main/data/gps.json';
+function posiciones_() {
+  try { return JSON.parse(UrlFetchApp.fetch(GPS_JSON + '?t=' + Date.now(), {muteHttpExceptions: true}).getContentText()) || {}; }
+  catch (e) { return {}; }
+}
+const llave_ = (po, link) => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(po) + '|' + String(link))).slice(0, 16);
+function token_() {
+  const p = PropertiesService.getScriptProperties();
+  let t = p.getProperty('token');
+  if (!t) { t = Utilities.getUuid().replace(/-/g, ''); p.setProperty('token', t); }
+  return t;
+}
+function verToken() { console.log('TOKEN para GitHub: ' + token_()); }
 
 /* Prueba rápida del primer link (ver en Registro de ejecución) */
 function probarGPS() {
@@ -226,7 +241,7 @@ function actualizar() {
     if (n < 1) { publicar_([]); return; }
     const data = sh.getRange(2, 1, n, HEAD.length).getValues();
     let prog = {}; try { prog = leerPrograma_(); } catch (e) { console.log('Programa: ' + e); }
-    const esperas = puentes_(), ahora = new Date(), nuevos = [], pub = [], mover = [];
+    const esperas = puentes_(), ahora = new Date(), nuevos = [], pub = [], mover = [], POS = posiciones_(), maxEdad = 40;
 
     data.forEach((r, i) => {
       const po = String(r[C['PO'] - 1]).trim(), link = String(r[C['Link GPS'] - 1]).trim();
@@ -243,7 +258,10 @@ function actualizar() {
       if (!link) { alerta.push('Falta pegar el link de GPS'); lv = 1; }
       else {
         try {
-          const g = leerGPS_(link);
+          const P = (POS.pos || {})[llave_(po, link)];
+          if (!P) throw new Error('esperando la primera lectura del robot (hasta 10 min)');
+          if (P.err) throw new Error(P.err);
+          const g = P;
           const lugar = lugar_(g.lat, g.lon), gt = parseT_(g.gpsTime), st = parseT_(g.stopTime);
           const sinGPS = gt ? (ahora - gt) / 60000 : 0, parado = g.vel < 3 && st ? (ahora - st) / 60000 : 0;
           r[C['Dónde va'] - 1] = lugar;
@@ -302,7 +320,14 @@ function enviar_(correos, nuevos) {
 function publicar_(pub) {
   PropertiesService.getScriptProperties().setProperty('cargas', JSON.stringify({actualizado: new Date().toISOString(), cargas: pub}));
 }
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.k && e.parameter.k === token_()) {
+    const sh = SpreadsheetApp.openById(GPS_SHEET_ID).getSheetByName('Cargas');
+    const n = sh.getLastRow() - 1;
+    const rows = n > 0 ? sh.getRange(2, 1, n, 3).getValues() : [];
+    const links = rows.filter(r => r[1] && r[2] !== true).map(r => ({id: llave_(String(r[0]).trim(), String(r[1]).trim()), link: String(r[1]).trim()}));
+    return ContentService.createTextOutput(JSON.stringify({links})).setMimeType(ContentService.MimeType.JSON);
+  }
   const s = PropertiesService.getScriptProperties().getProperty('cargas') || '{"cargas":[]}';
   return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
 }

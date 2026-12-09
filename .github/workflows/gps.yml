@@ -1,0 +1,26 @@
+name: GPS de cargas
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+  push:
+    paths: ['scripts/gps_cargas.py', '.github/workflows/gps.yml']
+permissions:
+  contents: write
+concurrency: gps
+jobs:
+  gps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/gps_cargas.py
+        env:
+          GPS_URL: ${{ secrets.GPS_URL }}
+      - name: Guardar
+        run: |
+          git config user.name "babia-bot"
+          git config user.email "babia-bot@users.noreply.github.com"
+          [ -f data/gps.json ] || exit 0
+          git add data/gps.json
+          git diff --cached --quiet || (git commit -m "GPS cargas" && git pull --rebase && git push)
