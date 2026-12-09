@@ -275,6 +275,10 @@ html.desk .rdg{overflow:visible}html.desk .rdl{overflow:visible}
 #v-cargas{grid-template-columns:minmax(0,1fr) 30rem;gap:.8rem}
 .cls{display:flex;flex-direction:column;gap:.5rem;min-height:0;overflow:auto}
 .cc{background:var(--panel2);border-radius:.8rem;padding:.6rem .8rem;border-left:.35rem solid var(--ok);display:flex;flex-direction:column;gap:.25rem}
+.cchips{display:flex;flex-wrap:wrap;gap:.35rem}.cchips button{font:inherit;font-size:.95rem;color:var(--txt);background:var(--panel2);border:1px solid transparent;border-radius:2rem;padding:.25rem .7rem;display:flex;align-items:center;gap:.35rem;cursor:pointer}
+.cchips button.on{border-color:var(--txt)}.cchips i{width:.55rem;height:.55rem;border-radius:50%;background:var(--ok)}.cchips .l1 i{background:var(--mod)}.cchips .l2 i{background:var(--hi)}.cchips b{color:var(--mut)}
+.cgh{font-weight:700;color:var(--mut);margin:.3rem 0 0}.ch .sem{font-size:.8rem;font-weight:700;padding:.05rem .5rem;border-radius:1rem;background:var(--ok);color:#0c1922}.ch .sem.l1{background:var(--mod)}.ch .sem.l2{background:var(--hi);color:#fff}
+.rnote .cnv{color:var(--mod)}.rnote .cna{color:var(--hi)}
 .cc.l1{border-left-color:var(--mod)}.cc.l2{border-left-color:var(--hi);background:#2a1411}
 .ch{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}.ch b{font-size:1.2rem}.ch span{color:var(--mut);font-size:.9rem;text-align:right}
 .cr{color:var(--mut);font-size:.95rem}.cl2{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}.cl2 b{font-size:1.05rem}.cl2 span{color:var(--sky);font-size:.95rem;white-space:nowrap}
@@ -672,7 +676,9 @@ let ROADW = LS.get('babia.roadw');          // clima por punto de carretera {ts,
 let INC = LS.get('babia.inc') || {};
 if (INC.__v !== 3){ INC = {__v:3}; LS.set('babia.inc', INC); }  // v2: solo incidentes sobre la carretera        // incidentes por grupo {g:{ts, list}}
 let TTU = LS.get('babia.ttu') || {m:'', n:0}; // consumo mensual TomTom
-let CAR = LS.get('babia.car');              // cargas con GPS (data/cargas.json)
+let CAR = LS.get('babia.car');              // cargas con GPS (hoja «Babia · GPS de cargas»)
+const CARGAS_URL = '';                       // liga /exec de la hoja (web app)
+let carCli = LS.get('babia.carcli') || '';  // filtro de cliente en Cargas
 let PRE = LS.get('babia.pre');              // precios USDA (data/precios.json)
 let BWT = LS.get('babia.bwt');              // {ts, ports:{id:{...}}}
 let lastErr = null, fails = 0, loading = false, syncTimer = null;
@@ -918,7 +924,8 @@ function incSchedule(){
   incT = setTimeout(incSchedule, 10*60000);
 }
 async function loadCargas(){
-  try { const r = await getJSON('data/cargas.json?t=' + Date.now(), {}, 15000); if (r.ok){ CAR = await r.json(); LS.set('babia.car', CAR); render(); } } catch(e){}
+  if (!CARGAS_URL) return;
+  try { const r = await getJSON(CARGAS_URL + '?t=' + Date.now(), {}, 20000); if (r.ok){ CAR = await r.json(); LS.set('babia.car', CAR); render(); } } catch(e){}
 }
 async function loadPrecios(){
   try { const r = await getJSON('data/precios.json?t=' + Date.now(), {}, 15000); if (r.ok){ PRE = await r.json(); LS.set('babia.pre', PRE); render(); } } catch(e){}
@@ -1372,33 +1379,48 @@ function cargaRiesgo(c, rd){
   return best && bd < 30 ? {x:best, d:bd} : null;
 }
 function viewCargas(rd){
-  const list = (CAR && CAR.cargas) || [];
-  const ok = list.filter(c => c.ok), now = Date.now();
+  const all = (CAR && CAR.cargas) || [], now = Date.now();
+  const nombre = c => c.cliente || 'Sin cliente';
+  const clientes = [...new Set(all.map(nombre))].sort((a, b) => (a === 'Sin cliente') - (b === 'Sin cliente') || a.localeCompare(b));
+  if (carCli && !clientes.includes(carCli)) carCli = '';
+  const list = all.filter(c => !carCli || nombre(c) === carCli).sort((a, b) => (b.lv||0) - (a.lv||0));
+  const ok = list.filter(c => c.ok);
   const info = c => {
     const gt = parseLocal(c.gpsTime), st = parseLocal(c.stopTime);
     const viejo = gt && now - gt > 2*3600e3;
     const mov = c.vel > 3 ? `En movimiento · ${Math.round(c.vel)} km/h` : st ? `Parado desde ${hhmm(st/1000, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : 'Parado';
     const rk = cargaRiesgo(c, rd);
-    return {gt, viejo, mov, rk, lv: rk ? rk.x.lv : 0};
+    return {gt, viejo, mov, rk, lv: Math.max(c.lv || 0, rk ? rk.x.lv : 0)};
   };
   const pins = ok.map(c => { const [x,y] = PJ(c.lat, c.lon), I = info(c), col = I.viejo ? '#93aa9d' : LC[I.lv];
-    return `<g>${I.lv===2&&!I.viejo?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" class="pulse" fill="${LC[2]}"/>`:''}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#0c1922" stroke="${col}" stroke-width="5"/><path d="M${(x-11).toFixed(1)} ${(y+5).toFixed(1)}h13v-11h4l5 6v5h-22z" fill="${col}"/><text x="${(x+28).toFixed(1)}" y="${(y+9).toFixed(1)}" class="cl" style="font-size:30px">${esc(c.po || c.unidad || 'Carga')}</text></g>`; }).join('');
+    return `<g>${I.lv===2&&!I.viejo?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" class="pulse" fill="${LC[2]}"/>`:''}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#0c1922" stroke="${col}" stroke-width="5"/><path d="M${(x-11).toFixed(1)} ${(y+5).toFixed(1)}h13v-11h4l5 6v5h-22z" fill="${col}"/><text x="${(x+28).toFixed(1)}" y="${(y+9).toFixed(1)}" class="cl" style="font-size:30px">${esc(c.po || 'Carga')}</text></g>`; }).join('');
   const lines = rd.map(x => `<polyline class="rt-base" points="${x.r.pts.map(p=>PJ(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ')}" stroke="${LC[x.lv]}" style="opacity:.35"/>`).join('');
+  const SEM = ['Bien', 'Vigilar', 'Atender'];
   const card = c => {
-    const head = `<div class="ch"><b>${esc(c.po ? 'PO ' + c.po : (c.unidad || 'Carga'))}</b><span>${esc([c.cliente, c.unidad && c.po ? c.unidad : ''].filter(Boolean).join(' · '))}</span></div>`;
-    const ruta = c.origen || c.destino ? `<div class="cr">${esc(c.origen||'¿?')} → ${esc(c.destino||'¿?')}</div>` : '';
-    if (!c.ok) return `<div class="cc l1">${head}${ruta}<div class="cw">⚠ ${esc(c.err||'Sin ubicación')}</div></div>`;
-    const I = info(c);
-    const riesgo = I.rk ? (I.rk.x.lv ? `<div class="cw l${I.rk.x.lv}">${esc(I.rk.x.r.n)}: ${esc(I.rk.x.w.txt || (I.rk.x.inc[0] ? ICAT[I.rk.x.inc[0].cat] : ''))}${I.rk.x.w.when ? ' · ' + esc(I.rk.x.w.when) : ''}</div>` : `<div class="cok">Tramo ${esc(I.rk.x.r.n)} sin riesgo</div>`) : '';
-    return `<div class="cc l${I.viejo?1:I.lv}">${head}${ruta}<div class="cl2"><b>${esc(c.lugar || (c.lat+', '+c.lon))}</b><span>${esc(I.mov)}</span></div>
-      <div class="ct2">${I.gt ? 'GPS ' + ago(now - I.gt) : ''}${I.viejo ? ' · <b class="old">el GPS no reporta hace más de 2 h</b>' : ''}</div>${riesgo}</div>`;
+    const I = c.ok ? info(c) : {lv: c.lv || 1};
+    const head = `<div class="ch"><b>PO ${esc(c.po || '¿?')}</b><span class="sem l${I.lv}">${SEM[I.lv]}</span></div>`;
+    const sub = [carCli || clientes.length > 1 ? '' : c.cliente, c.producto, c.truck ? 'Truck ' + c.truck : ''].filter(Boolean).join(' · ');
+    const fechas = [c.ship ? 'Ship ' + c.ship : '', c.wh ? 'Llega bodega ' + c.wh : ''].filter(Boolean).join(' · ');
+    const top = `${head}${sub ? `<div class="cr">${esc(sub)}</div>` : ''}${fechas ? `<div class="ct2">${esc(fechas)}</div>` : ''}`;
+    const alerta = c.alerta ? `<div class="cw l${I.lv}">⚠ ${esc(c.alerta)}</div>` : '';
+    if (!c.ok) return `<div class="cc l${I.lv}">${top}${alerta || '<div class="cw">Sin ubicación todavía</div>'}</div>`;
+    const tramo = I.rk && I.rk.x.lv ? `<div class="cw l${I.rk.x.lv}">Carretera ${esc(I.rk.x.r.n)}: ${esc(I.rk.x.w.txt || (I.rk.x.inc[0] ? ICAT[I.rk.x.inc[0].cat] : ''))}</div>` : '';
+    return `<div class="cc l${I.viejo?1:I.lv}">${top}<div class="cl2"><b>${esc(c.lugar || (c.lat+', '+c.lon))}</b><span>${esc(I.mov)}</span></div>
+      <div class="ct2">${I.gt ? 'GPS ' + ago(now - I.gt) : ''}${I.viejo ? ' · <b class="old">el GPS no reporta hace más de 2 h</b>' : ''}</div>${alerta}${tramo}</div>`;
   };
-  const empty = `<div class="cc"><div class="ch"><b>No hay cargas con GPS</b></div><div class="cr">Pega el PO y el link de GPS en la hoja «Babia · GPS de cargas». En unos 15 minutos aparece aquí.</div></div>`;
+  const peor = n => Math.max(0, ...all.filter(c => nombre(c) === n).map(c => c.lv || 0));
+  const chips = clientes.length > 1 ? `<div class="cchips"><button data-cli="" class="${carCli?'':'on'}">Todos <b>${all.length}</b></button>${clientes.map(n => `<button data-cli="${esc(n)}" class="l${peor(n)} ${carCli===n?'on':''}"><i></i>${esc(n)} <b>${all.filter(c=>nombre(c)===n).length}</b></button>`).join('')}</div>` : '';
+  const grupos = carCli || clientes.length < 2 ? list.map(card).join('')
+    : clientes.map(n => { const g = list.filter(c => nombre(c) === n); return `<div class="cgh">${esc(n)} · ${g.length}</div>` + g.map(card).join(''); }).join('');
+  const nAt = all.filter(c => c.lv === 2).length, nVi = all.filter(c => c.lv === 1).length;
+  const resumen = all.length ? `${all.length} en camino${nAt ? ` · <b class="cna">${nAt} por atender</b>` : ''}${nVi ? ` · <b class="cnv">${nVi} a vigilar</b>` : ''}` : '';
+  const empty = `<div class="cc"><div class="ch"><b>No hay cargas con GPS</b></div><div class="cr">${CARGAS_URL ? 'Iván o Jorge pegan el PO y el link de GPS en la hoja «Babia · GPS de cargas». En unos 15 minutos aparece aquí.' : 'Falta conectar la hoja «Babia · GPS de cargas» con esta pantalla.'}</div></div>`;
   return `<div class="mapw"><svg viewBox="0 0 ${GEO.W} ${GEO.H}" preserveAspectRatio="xMidYMid meet" aria-label="Cargas en camino">
       <path d="${GEO.o}" class="lo"/><path d="${GEO.us}" class="lus"/><path d="${GEO.mx}" class="lmx"/>${lines}${pins}</svg></div>
-    <aside class="mside"><h3>Cargas en camino · ${ok.length}</h3>
-      <div class="rnote">Ubicación aproximada (±1 km) · se actualiza sola cada 15 min${CAR && CAR.actualizado ? ' · última lectura ' + ago(now - Date.parse(CAR.actualizado)) : ''}</div>
-      <div class="cls">${list.length ? list.map(card).join('') : empty}</div></aside>`;
+    <aside class="mside"><h3>Cargas${carCli ? ' · ' + esc(carCli) : ''}</h3>
+      <div class="rnote">${resumen}${resumen ? ' · ' : ''}ubicación aproximada (±1 km), se actualiza sola${CAR && CAR.actualizado ? ' · revisado ' + ago(now - Date.parse(CAR.actualizado)) : ''}</div>
+      ${chips}<div class="cls">${list.length ? grupos : empty}</div>
+      <div class="rnote"><b>Bien</b>: va normal. <b>Vigilar</b>: parado mucho, GPS sin reportar, llegando a puente o mal clima. <b>Atender</b>: parado más del doble, espera larga en puente o clima fuerte. Cada aviso llega una vez por correo.</div></aside>`;
 }
 function viewGuide(){
   const T = S.th, u = '°';
@@ -1534,6 +1556,7 @@ function show(i){
   setHelp();
 }
 $('v-roads').addEventListener('click', async e => { const b = e.target.closest('[data-inc]'); if (!b) return; b.disabled = true; b.textContent = 'Consultando…'; const m = await syncIncidents(b.dataset.inc, true); if (m){ b.disabled = false; b.textContent = m; } });
+$('v-cargas').addEventListener('click', e => { const b = e.target.closest('[data-cli]'); if (!b) return; carCli = b.dataset.cli; LS.set('babia.carcli', carCli); render(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(+b.dataset.v); });
 
 /* ---------- Configuración ---------- */
