@@ -6,6 +6,7 @@ Guía para cualquier IA o persona que le dé mantenimiento. Escribir y explicar 
 - `index.html`: toda la pantalla (un solo archivo, HTML/CSS/JS). Se publica en GitHub Pages: https://checorivera903-blip.github.io/babia-clima/ (en la TV se abre con `?tv`).
 - La pestaña principal es **Cargas**: mapa con camioncitos, velocidad, temperatura y alertas por carga. Las demás: Mapa, Ahora, 7 días, Riesgo, Ruta, Carreteras, Puentes, Precios.
 - En la TV rota sola; Cargas dura 90 s (engrane → «Segundos · cargas»).
+- Cada pantalla puede rotar solo por ciertas pestañas: `?tv&solo=cargas,emx,eus,ent` (ids: cargas, emx, eus, ent, map, now, week, risk, route, roads, bridge, precios).
 
 ## Cómo se alimentan las Cargas
 1. **Hoja de Google «Babia · GPS de cargas»** (pestaña `Cargas`). El equipo solo llena:

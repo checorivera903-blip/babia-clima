@@ -1746,6 +1746,8 @@ const VIEWS = [
   {id:'bridge', n:'Puentes', s:'Puentes', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17h20M4 17V9M20 17V9M2 9c4 0 6-3 10-3s6 3 10 3M8 17v-5M12 17v-6M16 17v-5"/></svg>'},
   {id:'precios', n:'Precios', s:'Precios', i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>'},
   {id:'guide', n:'Guía', s:'Guía', tab:false, i:''}];
+// ?solo=cargas,emx,eus,ent → esa pantalla solo rota por esas pestañas (cada TV puede tener las suyas)
+{ const solo = new URLSearchParams(location.search).get('solo'); if (solo){ const keep = solo.split(',').map(x => x.trim()).filter(Boolean); const f = VIEWS.filter(v => keep.includes(v.id)); if (f.length){ VIEWS.splice(0, VIEWS.length, ...f); } } }
 let cur = 0, rotT = null;
 const HELP = {
   now:'Cada tarjeta es un campo. El color es el peor riesgo para el cultivo en los próximos 3 días; abajo dice cuál es y cuándo empieza.',
