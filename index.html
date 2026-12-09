@@ -1543,8 +1543,10 @@ function viewEmb(){
   const card = (x, extra, st) => { const n = cliNom(x.cu);
     return `<div class="ec ${st && st[0] === 'ok' ? 'ok' : ''}" style="--cc:${col(n)}"><div class="ec-h"><span class="cf-cli">${esc(n)}</span><b>PO ${esc(x.po)}</b>${st ? `<span class="ec-st ${st[0]}">${st[1]}</span>` : ''}</div>
       ${x.it && x.it.length ? `<div class="ec-it">${its(x)}</div>` : ''}${extra ? `<div class="ec-x">${extra}</div>` : ''}</div>`; };
+  const BODEGA = {'INCO': 'Pharr, TX', 'FRESH HOUSE': 'Pharr, TX', 'LIBRADO PIÑA': 'Laredo, TX', 'LIBRADO PINA': 'Laredo, TX'};
+  const conCiudad = k => { const c = BODEGA[k.toUpperCase()]; return c ? `${k} <span style="font-family:'Hanken Grotesk',sans-serif;font-weight:600;font-size:.95rem;color:var(--mut)">· ${c}</span>` : esc(k); };
   const grupos = (arr, gk, fn) => { const g = {}; arr.forEach(x => { const k = (x[gk] || 'Sin dato').trim(); (g[k] = g[k] || []).push(x); });
-    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eg">${esc(k)}<em>${g[k].length} PO</em></div>` + g[k].map(fn).join('')).join(''); };
+    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eg">${gk === 'pw' ? conCiudad(k) : esc(k)}<em>${g[k].length} PO</em></div>` + g[k].map(fn).join('')).join(''); };
   const vacio = t => `<div class="eempty">${t}</div>`;
   const mx = D ? D.mx : [], dl = D ? D.dl : [];
   // USA = la recoge un carrier americano en bodega (INCO, Fresh House, Librado Piña…); se quitan las directas del grower
@@ -1560,11 +1562,11 @@ function viewEmb(){
       entregada(x) ? ['ok', '✓ Entregada'] : embDia < 0 ? ['late', 'No entregada'] : ['pe', 'Pendiente'])).join('') : vacio(D ? 'No hay entregas programadas para este día.' : 'Esperando datos del PROGRAMA…');
   return `<div class="eh"><h2>Embarques · <span>${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</span></h2>
       ${isTV() ? '' : `<div class="edays">${[-1, 0, 1].map(k => `<button data-dia="${k}" class="${k === embDia ? 'on' : ''}">${['Ayer', 'Hoy', 'Mañana'][k + 1]}</button>`).join('')}</div>`}
-      <div class="ek"><div><b>${mx.length}</b><span>salen de México</span></div><div><b>${us.length}</b><span>salen de USA</span></div><div class="ok"><b>${nOk}</b><span>entregadas</span></div><div class="pe"><b>${nPe}</b><span>${embDia < 0 ? 'sin entregar' : 'por entregar'}</span></div></div></div>
+      <div class="ek"><div><b>${mx.length}</b><span>embarques MX</span></div><div><b>${us.length}</b><span>embarques USA</span></div><div class="ok"><b>${nOk}</b><span>entregadas</span></div><div class="pe"><b>${nPe}</b><span>${embDia < 0 ? 'sin entregar' : 'por entregar'}</span></div></div></div>
     <div class="ecols">
-      <section class="ecol"><h3><i>🌱</i>Salen de México<em>${nomDia} · por grower</em></h3>${colMx}</section>
-      <section class="ecol"><h3><i>🇺🇸</i>Salen de USA<em>${nomDia} · carriers americanos</em></h3>${colUs}</section>
-      <section class="ecol"><h3><i>📦</i>Entregas<em>${nomDia}</em></h3>${colDl}</section>
+      <section class="ecol"><h3><i>🌱</i>Embarques MX<em>${nomDia} · salen de los growers</em></h3>${colMx}</section>
+      <section class="ecol"><h3><i>🇺🇸</i>Embarques USA<em>${nomDia} · salen de bodega</em></h3>${colUs}</section>
+      <section class="ecol"><h3><i>📦</i>Entregas ${['de ayer', 'hoy', 'de mañana'][embDia + 1]}<em>todas las del día</em></h3>${colDl}</section>
     </div>`;
 }
 function viewGuide(){
@@ -1678,7 +1680,7 @@ const HELP = {
   roads:'Cada renglón es un tramo de carretera. Primero el clima que viene en ese tramo; luego los incidentes (choques, cierres, obras) que están pasando ahora.',
   bridge:() => 'Minutos que espera un camión en la fila antes de la revisión de aduana de EUA. Verde: menos de '+S.th.bwtM+' min · amarillo: '+S.th.bwtM+' a '+S.th.bwtH+' · rojo: más de '+S.th.bwtH+'.',
   map:'Mapa de la operación: campos (círculos), rutas (líneas), puentes (cuadros). El color de cada uno es su riesgo; lo rojo parpadea.',
-  emb:'Del PROGRAMA: lo que sale hoy de los growers en México, lo que recogen los carriers americanos en las bodegas de USA (cargas partidas incluidas) y lo que se tiene que entregar hoy, con su estatus. Se actualiza cada 10 minutos.',
+  emb:'Del PROGRAMA. Embarques MX: lo que sale hoy de los growers del Bajío. Embarques USA: lo que sale hoy de las bodegas (INCO y Fresh House en Pharr, Librado Piña en Laredo…), con su carrier americano y las cargas partidas. Entregas: todo lo que se entrega hoy, con su estatus. Se actualiza cada 10 minutos.',
   cargas:'Dónde va cada carga según su GPS. El color dice si el tramo donde va tiene riesgo; gris = el GPS no reporta hace más de 2 horas.',
   precios:'Precio por caja en EUA según USDA (en dólares, en el punto de embarque, sin flete). Flecha verde = subió, roja = bajó contra el reporte anterior.',
   guide:'Esta página explica qué significa cada color, cada riesgo y qué hacer. Se repite en la rotación.'
