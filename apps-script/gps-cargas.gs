@@ -374,7 +374,8 @@ function fechaCorta_(t) {
   return d;
 }
 function embarquesDia_() {
-  const vals = SpreadsheetApp.openById(PROGRAMA_ID).getSheetByName(PROGRAMA_TAB).getDataRange().getDisplayValues();
+  const rng = SpreadsheetApp.openById(PROGRAMA_ID).getSheetByName(PROGRAMA_TAB).getDataRange();
+  const vals = rng.getDisplayValues(), bgs = rng.getBackgrounds();
   const h = vals[0].map(x => String(x).trim().toUpperCase().replace(/\s+/g, ' '));
   const col = (...names) => { for (const n of names) { const i = h.findIndex(x => x.startsWith(n)); if (i >= 0) return i; } return -1; };
   const c = {sh: col('SHIP DATE'), po: col('PO#', 'PO'), cu: col('CUSTOMER'), wh: col('WH ARRIVAL'), q: col('QTY'), de: col('PRODUCT DESCRIPTION'),
@@ -384,28 +385,47 @@ function embarquesDia_() {
   const key = d => d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '';
   const hoy = new Date(), dias = [-1, 0, 1].map(k => key(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + k)));
   const out = {}; dias.forEach(d => out[d] = {mx: {}, us: {}, dl: {}});
-  const add = (bucket, r, extra) => {
+  // Semáforo de la fila según el color con que la pintan en el PROGRAMA (v verde, a amarillo, n naranja, r rojo) o si dice cancelado
+  const semFila = i => {
+    const r = vals[i]; if (/CANCEL/i.test(r.join(' '))) return 'r';
+    const cnt = {}; bgs[i].slice(0, Math.min(bgs[i].length, 26)).forEach(c => { const k = colorSem_(c); if (k) cnt[k] = (cnt[k] || 0) + 1; });
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    return top || '';
+  };
+  const rank = {'': 0, v: 1, a: 2, n: 3, r: 4};
+  const add = (bucket, r, extra, i) => {
     const po = g(r, 'po'); if (!po) return;
-    const it = bucket[po] || (bucket[po] = Object.assign({po, cu: g(r, 'cu'), ve: g(r, 've'), tm: g(r, 'tm'), tu: g(r, 'tu'), wh: g(r, 'wh'), ds: g(r, 'ds'), pw: g(r, 'pw'), cpo: g(r, 'cpo'), it: []}, extra));
+    const it = bucket[po] || (bucket[po] = Object.assign({po, cu: g(r, 'cu'), ve: g(r, 've'), tm: g(r, 'tm'), tu: g(r, 'tu'), wh: g(r, 'wh'), ds: g(r, 'ds'), pw: g(r, 'pw'), cpo: g(r, 'cpo'), vs: g(r, 'vs'), cm: g(r, 'cm').slice(0, 60), it: []}, extra));
+    const sm = semFila(i); if (rank[sm] > rank[it.sem || '']) it.sem = sm;
     const q = g(r, 'q'), d = g(r, 'de'); if (d) it.it.push((q ? q + ' · ' : '') + d.slice(0, 40));
     ['tm', 'tu', 've', 'pw', 'ds', 'wh'].forEach(k => { if (!it[k] && g(r, k)) it[k] = g(r, k); });
   };
   for (let i = 1; i < vals.length; i++) {
     const r = vals[i]; if (!g(r, 'po')) continue;
     const ks = key(fechaPrograma_(g(r, 'sh'))), kp = key(fechaCorta_(g(r, 'pu'))), kd = key(fechaCorta_(g(r, 'dv')));
-    if (out[ks]) add(out[ks].mx, r, {vs: g(r, 'vs')});
-    if (out[kp]) add(out[kp].us, r, {pr: g(r, 'pur'), whs: g(r, 'whs') || g(r, 'whr')});
-    if (out[kd]) add(out[kd].dl, r, {st: g(r, 'dl')});
+    if (out[ks]) add(out[ks].mx, r, {whs: g(r, 'whs') || g(r, 'whr'), pr: g(r, 'pur')}, i);
+    if (out[kd]) add(out[kd].dl, r, {st: g(r, 'dl')}, i);
   }
   const lista = o => Object.values(o).map(x => { const y = {}; Object.keys(x).forEach(k => { if (x[k] !== '' && !(Array.isArray(x[k]) && !x[k].length)) y[k] = x[k]; }); return y; });
-  const res = {hoy: dias[1]}; dias.forEach(d => res[d] = {mx: lista(out[d].mx), us: lista(out[d].us), dl: lista(out[d].dl)});
+  const res = {hoy: dias[1]}; dias.forEach(d => res[d] = {mx: lista(out[d].mx), dl: lista(out[d].dl)});
   return res;
+}
+function colorSem_(hex) {
+  const m = String(hex || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (!m) return '';
+  const [r, g, b] = [m[1], m[2], m[3]].map(x => parseInt(x, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d < 0.12 || mx < 0.25) return '';            // blanco, gris o negro: sin color
+  let hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue = (hue * 60 + 360) % 360;
+  if (hue < 18 || hue >= 330) return 'r';
+  if (hue < 42) return 'n';
+  if (hue < 70) return 'a';
+  if (hue < 170) return 'v';
+  return '';
 }
 function embarquesZip_() {
   const blob = Utilities.gzip(Utilities.newBlob(JSON.stringify(embarquesDia_()), 'application/json'));
   return Utilities.base64Encode(blob.getBytes());
 }
-function probarEmbarques() { const e = embarquesDia_(); console.log(JSON.stringify(e[e.hoy]).slice(0, 4000)); console.log('zip ' + embarquesZip_().length + ' bytes'); }
+function probarEmbarques() { const e = embarquesDia_(); const H = e[e.hoy]; const c = {}; H.mx.concat(H.dl).forEach(x => c[x.sem || '-'] = (c[x.sem || '-'] || 0) + 1); console.log('SEM ' + JSON.stringify(c) + ' ' + H.mx.map(x => x.po + ':' + (x.sem || '-') + ':' + (x.ve || '') + ':' + (x.cm || '')).join(' | ')); console.log(JSON.stringify(H).slice(0, 3000)); console.log('zip ' + embarquesZip_().length + ' bytes'); }
 function doGet(e) {
   if (e && e.parameter && e.parameter.k && e.parameter.k === token_()) {
     const sh = SpreadsheetApp.openById(GPS_SHEET_ID).getSheetByName('Cargas');
