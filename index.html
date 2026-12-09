@@ -1585,7 +1585,7 @@ function viewEmb(modo){
   if (isTV()) embDia = 0;
   const key = dk(embDia), D = EMB && EMB[key];
   const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + embDia).toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
-  const todos = D ? [...D.mx, ...D.us, ...D.dl].map(x => cliNom(x.cu)) : [];
+  const todos = D ? [...(D.mx || []), ...(D.dl || [])].map(x => cliNom(x.cu)) : [];
   const clientes = [...new Set(todos)].sort();
   const col = n => cliCol(n, clientes);
   const entregada = x => /^(y|yes|si|sí|ok|x|✓|✔|dlvd|deliv|entreg|done|listo)/i.test(String(x.st || '').trim()) || /\d{1,2}\/\d{1,2}/.test(String(x.st || ''));
@@ -1715,7 +1715,7 @@ function render(){
   banner(xs, rt, bs, rd);
   $('v-map').innerHTML = viewMap(xs, rd, bs);
   $('v-cargas').innerHTML = viewCargas(rd);
-  $('v-emx').innerHTML = viewEmb('mx'); $('v-eus').innerHTML = viewEmb('us'); $('v-ent').innerHTML = viewEmb('dl');
+  ['mx', 'us', 'dl'].forEach((m, i) => { const id = ['v-emx', 'v-eus', 'v-ent'][i]; try { $(id).innerHTML = viewEmb(m); } catch(e){ $(id).innerHTML = '<div class="eempty">No se pudo mostrar esta sección: ' + esc(e.message) + '</div>'; } });
   const cnt=[0,0,0]; xs.forEach(x=>{ if(x.d) cnt[x.rk.max]++; });
   $('sum').innerHTML = [2,1,0].map(l=>`<div class="s${l}"><b>${cnt[l]}</b><span>región${cnt[l]===1?'':'es'} en ${['Normal','Moderado','Alto'][l]}</span></div>`).join('');
   const hr = new Date().getHours();
