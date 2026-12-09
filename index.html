@@ -1362,8 +1362,8 @@ const DESTINOS = [  // nombre, lat, lon, lado de la etiqueta (r/l/u/d)
   ['McAllen / Pharr', 26.20, -98.23, 'r'], ['Laredo', 27.51, -99.51, 'l'], ['Elkton, MD', 39.61, -75.83, 'r'], ['Rocky Hill, CT', 41.66, -72.66, 'r'],
   ['Toronto', 43.65, -79.38, 'l'], ['Montreal', 45.50, -73.57, 'r']
 ];
-function destinosSVG(pj){
-  return DESTINOS.map(([n, la, lo, lado]) => { const [x, y] = pj(la, lo), L = lado === 'l';
+function destinosSVG(pj, quitar = []){
+  return DESTINOS.filter(d => !quitar.includes(d[0])).map(([n, la, lo, lado]) => { const [x, y] = pj(la, lo), L = lado === 'l';
     return `<g class="dst"><rect x="${(x - 8).toFixed(1)}" y="${(y - 8).toFixed(1)}" width="16" height="16" rx="3" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/><text x="${(L ? x - 16 : x + 16).toFixed(1)}" y="${(y + 10).toFixed(1)}" text-anchor="${L ? 'end' : 'start'}">${esc(n)}</text></g>`; }).join('');
 }
 const PJ2 = (la, lo) => [((lo-GEO2.LON0)*Math.PI/180*GEO2.k), ((merc(GEO2.LAT1)-merc(la))*GEO2.k)];
@@ -1396,7 +1396,7 @@ function viewMap(xs, rd, bs){
       <defs><radialGradient id="sea" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#0c1d22"/><stop offset="1" stop-color="#060d0b"/></radialGradient></defs>
       <path d="${GEO2.o}" class="lo"/><path d="${GEO2.us}" class="lus"/><path d="${GEO2.mx}" class="lmx"/>
       <text x="${PJ2(23.6,-103.2)[0]}" y="${PJ2(23.6,-103.2)[1]}" class="cn">MÉXICO</text><text x="${PJ2(39.5,-100.5)[0]}" y="${PJ2(39.5,-100.5)[1]}" class="cn">ESTADOS UNIDOS</text><path d="${GEO2.st}" class="lst"/>
-      ${routes}${destinosSVG(PJ2)}${tl}${bridges}${campos}
+      ${routes}${destinosSVG(PJ2, ['Laredo', 'McAllen / Pharr'])}${tl}${bridges}${campos}
     </svg></div>
     <aside class="mside"><h3>Estado de la operación</h3>
       <div class="mhd"><span></span><em class="l2">Alto</em><em class="l1">Moderado</em><em class="l0">Normal</em></div>
