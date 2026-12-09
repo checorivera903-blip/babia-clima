@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-09T17:16:20Z",
+ "actualizado": "2026-12-09T17:16:36Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
    "err": "la liga no regresó ubicación (puede que ya caducó)"
@@ -8,8 +8,8 @@
    "lat": 28.07,
    "lon": -110.95,
    "vel": 0.0,
-   "gpsTime": "2026-12-09 11:15:50",
-   "stopTime": "2026-12-09 11:15:50"
+   "gpsTime": "2026-12-09 11:16:20",
+   "stopTime": "2026-12-09 11:16:20"
   }
  }
 }
