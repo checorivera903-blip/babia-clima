@@ -339,6 +339,27 @@ html.desk #v-cargas{grid-template-columns:minmax(0,1fr)}
 html.desk .ecols{grid-template-columns:minmax(0,1fr)}
 html.desk .ecol{max-height:none;overflow:visible}
 @media (min-width:900px){html.desk .ecols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Embarques en tabla (una fila por PO, como el PROGRAMA) */
+.ecol.tabw{padding:0;display:block;overflow:auto}
+.etab{width:100%;border-collapse:separate;border-spacing:0;font-size:1.05rem}
+.etab thead th{position:sticky;top:0;z-index:2;background:#0d1a1e;text-align:left;font-family:var(--disp);font-weight:800;font-size:1rem;color:var(--mut);padding:.6rem .7rem;border-bottom:2px solid var(--line);white-space:nowrap}
+.etab td{padding:.5rem .7rem;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top;color:var(--txt)}
+.etab tbody tr:not(.t-sep):nth-child(even) td{background:rgba(255,255,255,.025)}
+.etab tbody tr:not(.t-sep):hover td{background:rgba(200,241,105,.06)}
+.etab .t-sep td{background:rgba(143,227,255,.07);padding:.45rem .7rem;border-bottom:1px solid rgba(143,227,255,.18);font-family:var(--disp);font-size:1.2rem;color:var(--sky)}
+.etab .t-sep em{float:right;font-style:normal;font-family:"Hanken Grotesk",sans-serif;font-weight:600;font-size:.95rem;color:var(--mut)}
+.etab .t-city{font-family:"Hanken Grotesk",sans-serif;font-weight:600;font-size:.95rem;color:var(--mut);margin-left:.4rem}
+.etab .t-po{font-family:var(--disp);font-weight:800;font-size:1.2rem;color:#fff;white-space:nowrap}
+.etab .t-cli{white-space:nowrap}.etab .t-cli .cf-cli{font-size:.95rem}
+.etab .t-prod div{line-height:1.3}.etab .t-prod b{font-family:var(--disp);font-weight:800;color:var(--leaf);margin-right:.15rem}
+.etab .t-num{text-align:right;font-family:var(--disp);font-weight:800;font-size:1.15rem;white-space:nowrap}
+.etab th.t-num{text-align:right}
+.etab .t-truck{font-weight:700;color:var(--frost);white-space:nowrap}
+.etab .t-dest{font-weight:700;color:var(--ink)}
+.etab .t-dim{color:var(--dim)}
+.etab tr.t-ok td{opacity:.6}
+html.desk .etab{font-size:14px}html.desk .ecol.tabw{max-height:none;overflow-x:auto}
 </style>
   <div id="v-emx" class="view vemb"></div>
   <div id="v-eus" class="view vemb"></div>
@@ -1548,45 +1569,67 @@ function viewCargas(rd){
     <aside class="mside cside"><div class="cls">${list.length ? grupos : empty}</div>
       <div class="rnote"><b>Bien</b> va normal · <b>Vigilar</b> parado mucho, GPS sin reportar, llegando a puente o mal clima · <b>Atender</b> parado más del doble, espera larga en puente o clima fuerte.${CAR && CAR.actualizado ? ' Revisado ' + ago(now - Date.parse(CAR.actualizado)) + '.' : ''}</div></aside>`;
 }
+// Growers / vendors que cargan en EUA (se van a «Embarques USA» aunque traigan ship date)
+const VEND_USA = {ANAVALE: 'INCO', TEXAS: 'INCO'};
+const esVendUSA = x => Object.keys(VEND_USA).some(k => String(x.ve || '').trim().toUpperCase().startsWith(k));
 function viewEmb(modo){
   const hoy = new Date(), dk = k => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + k); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
   if (isTV()) embDia = 0;
   const key = dk(embDia), D = EMB && EMB[key];
   const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + embDia).toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
-  const nomDia = ['Ayer', 'Hoy', 'Mañana'][embDia + 1];
   const todos = D ? [...D.mx, ...D.us, ...D.dl].map(x => cliNom(x.cu)) : [];
   const clientes = [...new Set(todos)].sort();
   const col = n => cliCol(n, clientes);
   const entregada = x => /^(y|yes|si|sí|ok|x|✓|✔|dlvd|deliv|entreg|done|listo)/i.test(String(x.st || '').trim()) || /\d{1,2}\/\d{1,2}/.test(String(x.st || ''));
-  const its = x => { const a = x.it || []; return a.slice(0, 2).map(esc).join('<br>') + (a.length > 2 ? `<br><span class="ec-x">+${a.length - 2} productos más</span>` : ''); };
-  const card = (x, extra, st) => { const n = cliNom(x.cu);
-    return `<div class="ec ${st && st[0] === 'ok' ? 'ok' : ''}" style="--cc:${col(n)}"><div class="ec-h"><span class="cf-cli">${esc(n)}</span><b>PO ${esc(x.po)}</b>${st ? `<span class="ec-st ${st[0]}">${st[1]}</span>` : ''}</div>
-      ${x.it && x.it.length ? `<div class="ec-it">${its(x)}</div>` : ''}${extra ? `<div class="ec-x">${extra}</div>` : ''}</div>`; };
   const BODEGA = {'INCO': 'Pharr, TX', 'FRESH HOUSE': 'Pharr, TX', 'LIBRADO PIÑA': 'Laredo, TX', 'LIBRADO PINA': 'Laredo, TX'};
-  const conCiudad = k => { const c = BODEGA[k.toUpperCase()]; return c ? `${k} <span style="font-family:'Hanken Grotesk',sans-serif;font-weight:600;font-size:.95rem;color:var(--mut)">· ${c}</span>` : esc(k); };
-  const grupos = (arr, gk, fn) => { const g = {}; arr.forEach(x => { const k = (x[gk] || 'Sin dato').trim(); (g[k] = g[k] || []).push(x); });
-    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eblk${g[k].length >= 3 ? ' big' : ''}"><div class="eg">${gk === 'pw' ? conCiudad(k) : esc(k)}<em>${g[k].length} PO</em></div><div class="egrid">` + g[k].map(fn).join('') + '</div></div>').join(''); };
-  const vacio = t => `<div class="eempty">${t}</div>`;
-  const mx = D ? D.mx : [], dl = D ? D.dl : [];
-  // USA = la recoge un carrier americano en bodega (INCO, Fresh House, Librado Piña…); se quitan las directas del grower
-  const us = D ? D.us.filter(x => x.pw && !/^(direct|directo)/i.test(x.pw) && x.pw.trim().toUpperCase() !== String(x.ve || '').trim().toUpperCase()) : [];
-  const nOk = dl.filter(entregada).length, nPe = dl.length - nOk;
-  const colMx = mx.length ? grupos(mx, 've', x => card(x, [x.tm ? 'Truck ' + esc(x.tm) : '', x.wh ? 'Llega a bodega ' + esc(x.wh) : '', x.ds ? '→ ' + esc(x.ds) : ''].filter(Boolean).join(' · '))) : vacio(D ? 'No hay salidas de México registradas para este día en el PROGRAMA.' : 'Esperando datos del PROGRAMA…');
-  // cargas partidas: un carrier americano que recoge varias PO el mismo día
+  const cajas = x => (x.it || []).reduce((s, t) => s + (parseInt(t) || 0), 0);
+  // --- clasificar ---
+  const mx = D ? D.mx.filter(x => !esVendUSA(x)) : [], dl = D ? D.dl : [];
+  const usBod = D ? D.us.filter(x => x.pw && !/^(direct|directo)/i.test(x.pw) && x.pw.trim().toUpperCase() !== String(x.ve || '').trim().toUpperCase() && !mx.some(m => m.po === x.po)) : [];
+  const usVend = D ? D.mx.filter(esVendUSA).map(x => Object.assign({}, x, {pw: x.pw || VEND_USA[Object.keys(VEND_USA).find(k => String(x.ve).trim().toUpperCase().startsWith(k))]})) : [];
+  const us = [...usBod, ...usVend.filter(v => !usBod.some(u => u.po === v.po))];
   const porCarrier = {}; us.forEach(x => { const k = String(x.tu || '').trim().toUpperCase(); if (k) porCarrier[k] = (porCarrier[k] || 0) + 1; });
-  const colUs = us.length ? grupos(us, 'pw', x => { const k = String(x.tu || '').trim().toUpperCase(), n = porCarrier[k] || 0;
-      return card(x, [x.tu ? `<b class="ec-car">🚚 ${esc(x.tu)}</b>${n > 1 ? ` <span class="ec-part">carga partida · ${n} PO</span>` : ''}` : '<b class="ec-car none">Sin carrier asignado</b>', x.ds ? '→ ' + esc(x.ds) : '', x.whs ? esc(x.whs) : ''].filter(Boolean).join(' · '), x.pr ? ['ok', 'Recogida'] : null); })
-    : vacio(D ? 'No hay recolecciones en bodegas de USA para este día.' : 'Esperando datos del PROGRAMA…');
-  const colDl = dl.length ? '<div class="egrid">' + dl.slice().sort((a, b) => entregada(a) - entregada(b)).map(x => card(x, [x.ds ? '→ ' + esc(x.ds) : '', x.tu ? 'Truck ' + esc(x.tu) : '', x.pw ? 'Sale de ' + esc(x.pw) : ''].filter(Boolean).join(' · '),
-      entregada(x) ? ['ok', '✓ Entregada'] : embDia < 0 ? ['late', 'No entregada'] : ['pe', 'Pendiente'])).join('') + '</div>' : vacio(D ? 'No hay entregas programadas para este día.' : 'Esperando datos del PROGRAMA…');
-  const T = {mx: ['🌱', 'Embarques MX', 'Salen de los growers del Bajío'], us: ['🇺🇸', 'Embarques USA', 'Salen de bodega con carrier americano'], dl: ['📦', 'Entregas ' + ['de ayer', 'de hoy', 'de mañana'][embDia + 1], 'Todas las entregas del día']}[modo];
-  const kpi = modo === 'mx' ? `<div><b>${mx.length}</b><span>PO</span></div><div><b>${new Set(mx.map(x => x.ve)).size}</b><span>growers</span></div><div><b>${mx.reduce((a, x) => a + (x.it || []).reduce((s, t) => s + (parseInt(t) || 0), 0), 0).toLocaleString('es-MX')}</b><span>cajas</span></div>`
-    : modo === 'us' ? `<div><b>${us.length}</b><span>PO</span></div><div><b>${new Set(us.map(x => x.pw)).size}</b><span>bodegas</span></div><div><b>${Object.keys(porCarrier).length}</b><span>carriers</span></div><div class="pe"><b>${us.filter(x => !x.tu).length}</b><span>sin carrier</span></div>`
+  const nOk = dl.filter(entregada).length, nPe = dl.length - nOk;
+  // --- celdas ---
+  const cCli = x => { const n = cliNom(x.cu); return `<td class="t-cli"><span class="cf-cli" style="--cc:${col(n)}">${esc(n)}</span></td>`; };
+  const cPO = x => `<td class="t-po">${esc(x.po)}</td>`;
+  const cProd = x => `<td class="t-prod">${(x.it || []).map(t => { const m = String(t).match(/^(\d[\d,]*)\s*·\s*(.*)$/); return m ? `<div><b>${m[1]}</b> ${esc(m[2])}</div>` : `<div>${esc(t)}</div>`; }).join('') || '—'}</td>`;
+  const cTot = x => `<td class="t-num">${cajas(x) ? cajas(x).toLocaleString('es-MX') : '—'}</td>`;
+  const cTx = (t, cls = '') => `<td class="${cls}">${t ? esc(t) : '<span class="t-dim">—</span>'}</td>`;
+  const sep = (txt, n, extra = '') => `<tr class="t-sep"><td colspan="20"><b>${esc(txt)}</b>${extra}<em>${n} PO · ${'{cj}'}</em></td></tr>`;
+  const agrupar = (arr, fk) => { const g = {}; arr.forEach(x => { const k = (fk(x) || 'Sin dato').trim(); (g[k] = g[k] || []).push(x); });
+    return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => [k, g[k]]); };
+  const tabla = (head, filas) => `<table class="etab"><thead><tr>${head.map(h => `<th${h[1] ? ` class="${h[1]}"` : ''}>${h[0]}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table>`;
+  const vacio = t => `<div class="eempty">${t}</div>`;
+  let cuerpo;
+  if (modo === 'mx') {
+    cuerpo = mx.length ? tabla([['Cliente'], ['PO'], ['Producto'], ['Cajas', 't-num'], ['Truck MX'], ['Llega a bodega'], ['Destino']],
+      agrupar(mx, x => x.ve).map(([g, xs]) => sep('🌱 ' + g, xs.length).replace('{cj}', xs.reduce((a, x) => a + cajas(x), 0).toLocaleString('es-MX') + ' cajas') +
+        xs.map(x => `<tr>${cCli(x)}${cPO(x)}${cProd(x)}${cTot(x)}${cTx(x.tm, 't-truck')}${cTx(x.wh)}${cTx(x.ds)}</tr>`).join('')).join(''))
+      : vacio(D ? 'No hay embarques de México registrados para este día en el PROGRAMA.' : 'Esperando datos del PROGRAMA…');
+  } else if (modo === 'us') {
+    cuerpo = us.length ? tabla([['Cliente'], ['PO'], ['Carrier'], ['Producto'], ['Cajas', 't-num'], ['Destino'], ['Viene de'], ['Estatus']],
+      agrupar(us, x => x.pw).map(([g, xs]) => sep('🏬 ' + g, xs.length, BODEGA[g.toUpperCase()] ? ` <span class="t-city">${BODEGA[g.toUpperCase()]}</span>` : '').replace('{cj}', xs.reduce((a, x) => a + cajas(x), 0).toLocaleString('es-MX') + ' cajas') +
+        xs.map(x => { const k = String(x.tu || '').trim().toUpperCase(), n = porCarrier[k] || 0;
+          const car = x.tu ? `<b class="ec-car">🚚 ${esc(x.tu)}</b>${n > 1 ? `<div><span class="ec-part">carga partida · ${n} PO</span></div>` : ''}` : '<b class="ec-car none">Sin carrier</b>';
+          const st = x.pr ? '<span class="ec-st ok">Recogida</span>' : x.whs ? `<span class="ec-st">${esc(x.whs)}</span>` : '<span class="t-dim">—</span>';
+          return `<tr>${cCli(x)}${cPO(x)}<td>${car}</td>${cProd(x)}${cTot(x)}${cTx(x.ds)}${cTx(x.ve)}<td>${st}</td></tr>`; }).join('')).join(''))
+      : vacio(D ? 'No hay embarques de USA para este día.' : 'Esperando datos del PROGRAMA…');
+  } else {
+    const ord = dl.slice().sort((a, b) => entregada(a) - entregada(b) || String(a.ds).localeCompare(String(b.ds)));
+    cuerpo = dl.length ? tabla([['Estatus'], ['Cliente'], ['PO'], ['Destino'], ['Producto'], ['Cajas', 't-num'], ['Carrier'], ['Sale de']],
+      ord.map(x => { const ok = entregada(x); return `<tr class="${ok ? 't-ok' : ''}"><td>${ok ? '<span class="ec-st ok">✓ Entregada</span>' : embDia < 0 ? '<span class="ec-st late">No entregada</span>' : '<span class="ec-st pe">Pendiente</span>'}</td>${cCli(x)}${cPO(x)}${cTx(x.ds, 't-dest')}${cProd(x)}${cTot(x)}${cTx(x.tu, 't-truck')}${cTx(x.pw || x.ve)}</tr>`; }).join(''))
+      : vacio(D ? 'No hay entregas programadas para este día.' : 'Esperando datos del PROGRAMA…');
+  }
+  const T = {mx: ['🌱', 'Embarques MX'], us: ['🇺🇸', 'Embarques USA'], dl: ['📦', 'Entregas ' + ['de ayer', 'de hoy', 'de mañana'][embDia + 1]]}[modo];
+  const totC = arr => arr.reduce((a, x) => a + cajas(x), 0).toLocaleString('es-MX');
+  const kpi = modo === 'mx' ? `<div><b>${mx.length}</b><span>PO</span></div><div><b>${new Set(mx.map(x => x.ve)).size}</b><span>growers</span></div><div><b>${totC(mx)}</b><span>cajas</span></div>`
+    : modo === 'us' ? `<div><b>${us.length}</b><span>PO</span></div><div><b>${new Set(us.map(x => x.pw)).size}</b><span>bodegas</span></div><div><b>${totC(us)}</b><span>cajas</span></div><div class="pe"><b>${us.filter(x => !x.tu).length}</b><span>sin carrier</span></div>`
     : `<div><b>${dl.length}</b><span>entregas</span></div><div class="ok"><b>${nOk}</b><span>entregadas</span></div><div class="pe"><b>${nPe}</b><span>${embDia < 0 ? 'sin entregar' : 'pendientes'}</span></div>`;
   return `<div class="eh"><h2>${T[0]} ${T[1]} · <span>${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</span></h2>
       ${isTV() ? '' : `<div class="edays">${[-1, 0, 1].map(k => `<button data-dia="${k}" class="${k === embDia ? 'on' : ''}">${['Ayer', 'Hoy', 'Mañana'][k + 1]}</button>`).join('')}</div>`}
       <div class="ek">${kpi}</div></div>
-    <section class="ecol wide">${{mx: colMx, us: colUs, dl: colDl}[modo]}</section>`;
+    <section class="ecol tabw">${cuerpo}</section>`;
 }
 function viewGuide(){
   const T = S.th, u = '°';
