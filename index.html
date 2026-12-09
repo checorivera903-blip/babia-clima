@@ -1541,7 +1541,9 @@ function viewEmb(){
   const grupos = (arr, gk, fn) => { const g = {}; arr.forEach(x => { const k = (x[gk] || 'Sin dato').trim(); (g[k] = g[k] || []).push(x); });
     return Object.keys(g).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b)).map(k => `<div class="eg">${esc(k)}<em>${g[k].length} PO</em></div>` + g[k].map(fn).join('')).join(''); };
   const vacio = t => `<div class="eempty">${t}</div>`;
-  const mx = D ? D.mx : [], us = D ? D.us : [], dl = D ? D.dl : [];
+  const mx = D ? D.mx : [], dl = D ? D.dl : [];
+  // Laredo = sale de una bodega (INCO, Fresh House, Librado Piña…); se quitan las directas del grower
+  const us = D ? D.us.filter(x => x.pw && !/^(direct|directo)/i.test(x.pw) && x.pw.trim().toUpperCase() !== String(x.ve || '').trim().toUpperCase()) : [];
   const nOk = dl.filter(entregada).length, nPe = dl.length - nOk;
   const colMx = mx.length ? grupos(mx, 've', x => card(x, [x.tm ? 'Truck ' + esc(x.tm) : '', x.wh ? 'Llega a bodega ' + esc(x.wh) : '', x.ds ? '→ ' + esc(x.ds) : ''].filter(Boolean).join(' · '))) : vacio(D ? 'No hay salidas de México registradas para este día en el PROGRAMA.' : 'Esperando datos del PROGRAMA…');
   const colUs = us.length ? grupos(us, 'pw', x => card(x, [x.tu ? 'Truck ' + esc(x.tu) : '', x.ds ? '→ ' + esc(x.ds) : '', x.whs ? esc(x.whs) : ''].filter(Boolean).join(' · '), x.pr ? ['ok', 'Recogida'] : null)) : vacio(D ? 'No hay salidas de bodega en Laredo para este día.' : 'Esperando datos del PROGRAMA…');
