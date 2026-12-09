@@ -30,6 +30,7 @@ Guía para cualquier IA o persona que le dé mantenimiento. Escribir y explicar 
 - GPS sin reportar más de N min → Vigilar.
 - A menos de N km de Pharr / WTB / Colombia / Otay → aviso con la espera de CBP.
 - Clima pesado en las próximas 6 h donde va el camión.
+- Temperatura de la caja fuera del rango de Config (32–38 °F de inicio) → Vigilar; 3 °F o más fuera → Atender.
 - Recorder con alarmas de temperatura activas → Vigilar.
 - La pantalla además sube el semáforo si el tramo de carretera donde va está en riesgo.
 

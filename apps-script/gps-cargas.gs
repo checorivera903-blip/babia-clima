@@ -73,13 +73,15 @@ function instalar() {
   let cf = ss.getSheetByName('Config');
   if (!cf) {
     cf = ss.insertSheet('Config');
-    cf.getRange(1, 1, 6, 2).setValues([
+    cf.getRange(1, 1, 8, 2).setValues([
       ['Ajuste', 'Valor'],
       ['Correos para avisos (separados por coma)', 'shipping@babia.com.mx, jorge.regalado@babia.com.mx'],
       ['Avisar si está parado más de (minutos)', 120],
       ['Avisar si el GPS no reporta en (minutos)', 120],
       ['Avisar cuando esté a menos de (km) de un puente', 25],
-      ['Avisos activos (SI / NO)', 'SI']
+      ['Avisos activos (SI / NO)', 'SI'],
+      ['Temperatura mínima de la caja (°F)', 32],
+      ['Temperatura máxima de la caja (°F)', 38]
     ]);
     cf.getRange('A1:B1').setFontWeight('bold').setBackground('#1f4e5f').setFontColor('#fff');
     cf.setColumnWidth(1, 330); cf.setColumnWidth(2, 360);
@@ -249,9 +251,13 @@ function actualizar() {
   if (!lock.tryLock(5000)) return;
   try {
     const ss = SpreadsheetApp.openById(GPS_SHEET_ID), sh = ss.getSheetByName('Cargas');
-    const cf = ss.getSheetByName('Config').getRange('B2:B6').getValues().map(r => r[0]);
+    const cfs = ss.getSheetByName('Config');
+    // filas nuevas de Config (se agregan solas si faltan)
+    if (!String(cfs.getRange('A7').getValue())) cfs.getRange('A7:B8').setValues([['Temperatura mínima de la caja (°F)', 32], ['Temperatura máxima de la caja (°F)', 38]]);
+    const cf = cfs.getRange('B2:B8').getValues().map(r => r[0]);
     const correos = String(cf[0] || '').split(/[,;\s]+/).filter(x => /@/.test(x));
     const minParado = +cf[1] || 120, minSinGPS = +cf[2] || 120, kmPuente = +cf[3] || 25, avisosOn = String(cf[4]).toUpperCase() !== 'NO';
+    const tMin = cf[5] === '' || cf[5] == null ? 32 : +cf[5], tMax = cf[6] === '' || cf[6] == null ? 38 : +cf[6];
     const n = sh.getLastRow() - 1;
     if (n < 1) { publicar_([]); return; }
     const data = sh.getRange(2, 1, n, HEAD.length).getValues();
@@ -285,6 +291,8 @@ function actualizar() {
           if (!soloRec && g.temp != null) r[C['Estado'] - 1] += ' · ' + g.temp + ' °F';
           r[C['Último GPS'] - 1] = gt ? fmt_(gt) : '';
           r[C['_lat'] - 1] = g.lat; r[C['_lon'] - 1] = g.lon;
+          if (g.temp != null && (g.temp < tMin || g.temp > tMax)) { const dif = g.temp > tMax ? g.temp - tMax : tMin - g.temp;
+            alerta.push('Temperatura fuera de rango: ' + g.temp + ' °F (' + (g.temp > tMax ? 'arriba de ' + tMax : 'abajo de ' + tMin) + ' °F)'); lv = Math.max(lv, dif >= 3 ? 2 : 1); }
           if (g.recorder && g.alarmas) { alerta.push('Recorder con ' + g.alarmas + (g.alarmas === 1 ? ' alarma' : ' alarmas') + ' de temperatura activa' + (g.alarmas === 1 ? '' : 's') + (g.temp != null ? ' · ahora ' + g.temp + ' °F' : '')); lv = Math.max(lv, 1); }
           if (sinGPS > minSinGPS) { alerta.push('GPS sin reportar desde ' + fmt_(gt, 'HH:mm')); lv = Math.max(lv, 1); }
           // ¿está en recolección? parado en un empaque conocido, o parado y su fecha de salida es hoy o después
