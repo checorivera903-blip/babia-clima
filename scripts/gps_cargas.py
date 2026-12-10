@@ -2,7 +2,7 @@
 Pide a la hoja «Babia · GPS de cargas» (Apps Script, con clave) las ligas activas, lee cada GPS
 y guarda data/gps.json SIN ligas ni PO: solo un id corto, la posición aproximada y la hora.
 La hoja toma esos datos cada 10 min para llenar «Dónde va», el semáforo y los avisos."""
-import json, os, re, time, datetime, urllib.request, urllib.parse, http.cookiejar
+import json, math, os, re, time, datetime, urllib.request, urllib.parse, http.cookiejar
 from zoneinfo import ZoneInfo
 MTY = ZoneInfo('America/Monterrey')
 
@@ -22,6 +22,19 @@ NAV = {'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/av
        'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Site': 'none', 'Sec-Fetch-User': '?1'}
 XHR = {'Accept': 'application/json, text/javascript, */*; q=0.01', 'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
        'X-Requested-With': 'XMLHttpRequest', 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Site': 'same-origin'}
+
+
+def _km(a_lat, a_lon, b_lat, b_lon):
+    """Distancia en km entre dos lecturas (haversine). Sirve para saber si de verdad se movió."""
+    try:
+        r = 6371.0
+        p1, p2 = math.radians(float(a_lat)), math.radians(float(b_lat))
+        dp = p2 - p1
+        dl = math.radians(float(b_lon) - float(a_lon))
+        h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 2 * r * math.asin(min(1.0, math.sqrt(h)))
+    except Exception:
+        return None
 
 
 def tracksolid(link, modo=None):
@@ -99,8 +112,15 @@ def navixy(link, unidad=''):
     if loc.get('lat') is None:
         raise ValueError('la liga no regresó ubicación')
     local = lambda t: datetime.datetime.strptime(t, '%Y-%m-%d %H:%M:%S').replace(tzinfo=tz).astimezone(MTY).strftime('%Y-%m-%d %H:%M:%S') if t else ''
+    # Navixy trae movement_status, pero en las ligas de compartir viene nulo; si viene, manda.
+    mv = st.get('movement_status')
+    if isinstance(mv, dict):
+        mv = mv.get('value') or mv.get('status') or ''
+    mv = str(mv or '').strip().lower()
+    mov = 'moving' if mv in ('moving', 'movement') else ('parked' if mv in ('parked', 'stopped') else '')
     return {'lat': round(float(loc['lat']), DEC), 'lon': round(float(loc['lng']), DEC), 'vel': float(g.get('speed') or 0),
-            'gpsTime': local(g.get('updated') or st.get('last_update')), 'stopTime': '', 'unidad': str(trk[0].get('label', ''))}
+            'gpsTime': local(g.get('updated') or st.get('last_update')), 'stopTime': '', 'mov': mov,
+            'unidad': str(trk[0].get('label', ''))}
 
 
 SERIE = re.compile(r'^(?:sensiwatch\s*[:#]?\s*)?([A-Z0-9]{8,12})$', re.I)
@@ -223,9 +243,22 @@ def main():
     for it in links:
         try:
             p = leer(it['link'].strip())
-            if (not p.get('recorder') or p.get('recorderTime')) and not p['stopTime'] and p['vel'] < 3:  # desde cuándo está parado, si el GPS no lo dice
+            if not p.get('recorder') or p.get('recorderTime'):  # desde cuándo está parado
                 a = antes.get(it['id']) or {}
-                p['stopTime'] = a.get('stopTime') if a.get('stopTime') and (a.get('vel') or 0) < 3 else p['gpsTime']
+                mov = p.pop('mov', '') or ''
+                movido = False
+                if None not in (a.get('lat'), a.get('lon'), p.get('lat'), p.get('lon')):
+                    d = _km(a['lat'], a['lon'], p['lat'], p['lon'])
+                    movido = d is not None and d > 0.5
+                if mov == 'moving':      # 1) lo que diga la plataforma, si lo dice
+                    parado = False
+                elif mov == 'parked':
+                    parado = True
+                else:                    # 2) respaldo: la posición, no la velocidad (Navstar la manda en 0)
+                    parado = (not movido) and (p.get('vel') or 0) < 3
+                p['stopTime'] = (a.get('stopTime') or p['gpsTime']) if parado else ''
+            else:
+                p.pop('mov', None)
             pos[it['id']] = p
         except Exception as ex:
             pos[it['id']] = {'err': str(ex)[:120]}
