@@ -1694,8 +1694,107 @@ const TM_EDO = [
   ['Minnesota', 46.73, -94.686],
 ];
 
+/* Destinos de entrega que sabemos ubicar: [nombre, lat, lon] */
+const TM_DST = [
+  ['Colton, CA', 34.0739, -117.3137],
+  ['Fontana, CA', 34.0922, -117.435],
+  ['Ontario, CA', 34.0646, -117.6483],
+  ['Rialto, CA', 34.1064, -117.3703],
+  ['Perris, CA', 33.7866, -117.2261],
+  ['Moreno Valley, CA', 33.9355, -117.2263],
+  ['Chino, CA', 34.0137, -117.6906],
+  ['Sacramento, CA', 38.5781, -121.4944],
+  ['Stockton, CA', 37.9575, -121.2925],
+  ['Phoenix, AZ', 33.4483, -112.0725],
+  ['Las Vegas, NV', 36.1716, -115.1391],
+  ['Reno, NV', 39.5299, -119.8143],
+  ['Denver, CO', 39.7392, -104.9903],
+  ['El Paso, TX', 31.7619, -106.485],
+  ['Dallas, TX', 32.7767, -96.797],
+  ['Fort Worth, TX', 32.7555, -97.3308],
+  ['Houston, TX', 29.7601, -95.3701],
+  ['San Antonio, TX', 29.4252, -98.4946],
+  ['Laredo, TX', 27.5036, -99.5076],
+  ['Temple, TX', 31.0976, -97.3408],
+  ['Lubbock, TX', 33.5845, -101.8552],
+  ['Kansas City, MO', 39.0997, -94.5786],
+  ['Memphis, TN', 35.1486, -90.0519],
+  ['Nashville, TN', 36.1627, -86.7816],
+  ['Atlanta, GA', 33.7501, -84.3885],
+  ['Charlotte, NC', 35.2271, -80.8409],
+  ['Savannah, GA', 32.0809, -81.0912],
+  ['Jacksonville, FL', 30.3298, -81.6592],
+  ['Miami, FL', 25.7617, -80.1918],
+  ['Baltimore, MD', 39.2905, -76.6104],
+  ['Elkton, MD', 39.6068, -75.8333],
+  ['Rocky Hill, CT', 41.6573, -72.6656],
+  ['Newark, NJ', 40.7315, -74.1745],
+  ['New York, NY', 40.7128, -74.006],
+  ['Philadelphia, PA', 39.9526, -75.1652],
+  ['Harrisburg, PA', 40.2732, -76.8867],
+  ['Allentown, PA', 40.6023, -75.4714],
+  ['Boston, MA', 42.3555, -71.0565],
+  ['Cleveland, OH', 41.4993, -81.6944],
+  ['Columbus, OH', 39.962, -83.0024],
+  ['Indianapolis, IN', 39.7691, -86.158],
+  ['Chicago, IL', 41.8833, -87.6324],
+  ['Milwaukee, WI', 43.041, -87.9097],
+  ['Minneapolis, MN', 44.9778, -93.265],
+  ['Detroit, MI', 42.3297, -83.0425],
+  ['Pittsburgh, PA', 40.4387, -79.9972],
+  ['Richmond, VA', 37.5407, -77.436],
+  ['Wilmington, DE', 39.7447, -75.5484],
+  ['Cd. Hidalgo, Mich.', 19.6915, -100.5465],
+  ['Cd. Hidalgo', 19.6915, -100.5465],
+  ['Ramos Arizpe, Coah.', 25.5288, -100.9519],
+  ['Querétaro, Qro.', 20.5888, -100.3899],
+  ['San Luis Potosí, SLP', 22.1521, -100.9733],
+  ['Silao, Gto.', 20.9521, -101.4282],
+  ['León, Gto.', 21.125, -101.686],
+  ['Aguascalientes, Ags.', 21.8853, -102.2916],
+  ['Hermosillo, Son.', 29.073, -110.9559],
+  ['Culiacán, Sin.', 24.8091, -107.394],
+  ['Manzanillo, Col.', 19.0536, -104.3171],
+  ['Altamira, Tamps.', 22.4077, -97.9212],
+  ['Lázaro Cárdenas, Mich.', 17.9568, -102.1943],
+  ['Cuautitlán Izcalli, Edo. Méx.', 19.6528, -99.2231],
+  ['Tepotzotlán, Edo. Méx.', 19.7185, -99.2065],
+  ['Mérida, Yuc.', 20.9674, -89.5926],
+  ['Costa Rica', 9.75, -84.09],
+  ['Guatemala', 15.5, -90.25],
+  ['Honduras', 14.8, -86.24],
+  ['El Salvador', 13.69, -89.22],
+  ['Nicaragua', 12.87, -85.21],
+  ['Panamá', 8.98, -79.52],
+  ['Belice', 17.19, -88.5],
+];
+const tmNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const TM_DSTMAP = (() => {
+  const m = new Map();
+  const add = (k, v) => { if (k && !m.has(k)) m.set(k, v); };
+  TM_DST.forEach(([n, la, lo]) => { const k = tmNorm(n); add(k, [la, lo]); add(k.replace(/\s+[a-z]{2}$/, ''), [la, lo]); });
+  TM_CIU.forEach(([n, la, lo]) => add(tmNorm(n), [la, lo]));
+  return m;
+})();
+/* Ubica un destino escrito como venga: "Elkton MD", "Colton, CA", "Rocky Hill, CT" */
+function tmDestino(n){
+  const k = tmNorm(n); if (!k) return null;
+  return TM_DSTMAP.get(k) || TM_DSTMAP.get(k.replace(/\s+[a-z]{2}$/, '')) || null;
+}
+/* Camioncito (caja seca/reefer) dibujado apuntando al este; se rota con --rt */
+const TRUCK = () => '<svg viewBox="-15 -11 30 22" aria-hidden="true"><g class="tkb">'
+  + '<circle cx="0" cy="0" r="10.4" fill="rgba(4,11,13,.62)"/>'
+  + '<circle class="tkh" cx="0" cy="0" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/>'
+  + '<rect x="-12" y="-6.2" width="15" height="10.8" rx="1.9" fill="#16303a" stroke="currentColor" stroke-width="2"/>'
+  + '<rect x="-9.8" y="-4" width="10.6" height="3.1" rx="1.1" fill="currentColor" opacity=".62"/>'
+  + '<path d="M3.6 -5.4 h5.6 l2.9 3.5 v6.5 h-8.5 z" fill="#16303a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+  + '<path d="M4.9 -3.7 h3.2 l1.8 2.2 h-5 z" fill="currentColor" opacity=".9"/>'
+  + '<circle cx="-7.6" cy="5.6" r="2.1" fill="#04100f" stroke="currentColor" stroke-width="1.5"/>'
+  + '<circle cx="6" cy="5.6" r="2.1" fill="#04100f" stroke="currentColor" stroke-width="1.5"/>'
+  + '</g></svg>';
+
 /* Zoom (fraccional) más cercano en el que caben todos los puntos */
-function tmFit(pts, W, H, pad, minDeg){
+function tmFit(pts, W, H, pad, minDeg, caja){
   let a0 = 90, a1 = -90, o0 = 180, o1 = -180, hay = false;
   (pts || []).forEach(p => { const la = +p[0], lo = +p[1];
     if (!isFinite(la) || !isFinite(lo)) return;
@@ -1704,13 +1803,14 @@ function tmFit(pts, W, H, pad, minDeg){
   const ca = (a0 + a1)/2, co = (o0 + o1)/2, m = minDeg || 1.2;
   if (a1 - a0 < m){ a0 = ca - m/2; a1 = ca + m/2; }               // una sola unidad: no se acerca a nivel calle
   if (o1 - o0 < m){ o0 = co - m/2; o1 = co + m/2; }
+  if (caja){ a0 = Math.min(a0, caja[0]); a1 = Math.max(a1, caja[1]); o0 = Math.min(o0, caja[2]); o1 = Math.max(o1, caja[3]); }
   const w = Math.max(80, W - 2*pad), h = Math.max(60, H - 2*pad);
   let lo = 2.2, hi = 13;
   for (let i = 0; i < 30; i++){
     const z = (lo + hi)/2, p0 = tmWorld(a1, o0, z), p1 = tmWorld(a0, o1, z);
     if (p1[0] - p0[0] <= w && p1[1] - p0[1] <= h) lo = z; else hi = z;
   }
-  return {z: lo, la: ca, lo: co};
+  return {z: lo, la: (a0 + a1)/2, lo: (o0 + o1)/2};
 }
 
 /* Aviso si las teselas no cargan */
@@ -1724,7 +1824,7 @@ function tmAviso(el){
 }
 
 /* Pinta el mapa dentro de `el` y devuelve la geometría para dibujar encima */
-function tmDraw(el, pts, pad, minDeg){
+function tmDraw(el, pts, pad, minDeg, caja){
   if (!el._tm){
     el.classList.add('tmap');
     el.innerHTML = '<div class="tly"></div><div class="tov"></div><div class="tpin"></div><div class="tchip"></div><div class="tattr"></div>';
@@ -1739,7 +1839,7 @@ function tmDraw(el, pts, pad, minDeg){
     }
   }
   const t = el._tm, W = el.clientWidth || 900, H = el.clientHeight || 520;
-  const fit = tmFit(pts, W, H, pad || 52, minDeg);
+  const fit = tmFit(pts, W, H, pad || 52, minDeg, caja);
   const zi = Math.max(3, Math.min(12, Math.ceil(fit.z))), sc = Math.pow(2, fit.z - zi);
   const c = tmWorld(fit.la, fit.lo, zi), T = 256, n = Math.pow(2, zi), usadas = new Set();
   t.falla = 0; t.bien = 0;
@@ -1802,23 +1902,76 @@ function paintCargasMap(){
   const el = cargasEl;
   if (!el || !el.clientWidth || !el.clientHeight) return;   // pestaña oculta: se pinta al mostrarse
   const D = window.CARMAP || {un: [], rd: []};
-  const g = tmDraw(el, D.un.map(u => [u.la, u.lo]), 62, 1.15);
-  const {W, H, px} = g, S = Math.max(.86, Math.min(1.3, W/1150));
+  // se encuadra en las unidades y en sus destinos
+  const pts = D.un.map(u => [u.la, u.lo]).concat(D.un.filter(u => u.dLa != null && u.dLo != null).map(u => [u.dLa, u.dLo]));
+  // si la flota está repartida, el encuadre abre al territorio completo (EUA + México) para no cortar el país
+  let caja = null;
+  if (pts.length > 1){
+    const las = pts.map(p => p[0]), los = pts.map(p => p[1]);
+    if (Math.max.apply(null, las) - Math.min.apply(null, las) > 4.5 || Math.max.apply(null, los) - Math.min.apply(null, los) > 7)
+      caja = [14.4, 50.4, -126.4, -66.2];
+  }
+  const g = tmDraw(el, pts, 44, 1.15, caja);
+  const {W, H, px} = g, S = Math.max(.92, Math.min(1.45, W/1150)) * (g.zi <= 5 ? 1.1 : 1);
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const conTarjeta = W >= 700, cw = Math.min(20*rem, Math.max(9*rem, W*.66)), ch = 4.1*rem, rects = [], svg = [], pins = [];
+  const conTarjeta = W >= 700, cw = Math.min(20*rem, Math.max(9*rem, W*.66)), ch = 4.1*rem, rects = [], svg = [], pins = [], dsts = [];
+  const libre = (x, y, w, h) => x >= 6 && y >= 6 && x + w <= W - 6 && y + h <= H - 6 &&
+    !rects.some(r => x < r.x + r.w + 12 && x + w + 12 > r.x && y < r.y + r.h + 8 && y + h + 8 > r.y);
   rects.push({x: 0, y: 0, w: 23*rem, h: 2.7*rem});
-  rects.push({x: 0, y: H - 2.5*rem, w: 27*rem, h: 2.5*rem});
+  rects.push({x: 0, y: H - 2.5*rem, w: 34*rem, h: 2.5*rem});
   rects.push({x: W - 15*rem, y: H - 2.6*rem, w: 15*rem, h: 2.6*rem});
-  const libre = (x, y) => x >= 6 && y >= 6 && x + cw <= W - 6 && y + ch <= H - 6 &&
-    !rects.some(r => x < r.x + r.w + 12 && x + cw + 12 > r.x && y < r.y + r.h + 8 && y + ch + 8 > r.y);
+
+  // ---- destinos de entrega: mandan en el espacio, se rotulan primero ----
+  const vistos = new Set();
+  D.un.forEach(u => {
+    if (u.dLa == null || u.dLo == null) return;
+    const k = u.dLa.toFixed(2) + ',' + u.dLo.toFixed(2);
+    if (vistos.has(k)) return; vistos.add(k);
+    const [bx, by] = px(u.dLa, u.dLo);
+    if (bx < -50 || by < -40 || bx > W + 50 || by > H + 40) return;
+    const fs = 18 * S, txt = String(u.dst || '').toUpperCase();
+    if (!txt) return;
+    const w = txt.length * fs * .56 + 16, h = fs * 1.5;
+    const cand = [[bx - w/2, by - h - 16], [bx - w/2, by + 16], [bx + 18, by - h/2], [bx - w - 18, by - h/2],
+                  [bx - w/2, by - h - 34], [bx - w/2, by + 34]];
+    let pos = cand.find(([x, y]) => libre(x, y, w, h));
+    if (!pos){
+      let best = cand[0], bs = -1;
+      cand.forEach(([x, y]) => {
+        const ov = rects.reduce((s, r) => s + Math.max(0, Math.min(x + w, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)), 0);
+        const fuera = (x < 4 || y < 4 || x + w > W - 4 || y + h > H - 4) ? 1e7 : 0;
+        if (bs < 0 || ov + fuera < bs){ bs = ov + fuera; best = [x, y]; }
+      });
+      pos = best;
+    }
+    rects.push({x: pos[0], y: pos[1], w, h});
+    dsts.push('<span class="mu-ds" style="left:' + bx.toFixed(1) + 'px;top:' + by.toFixed(1) + 'px"></span>');
+    dsts.push('<b class="mu-dl" style="left:' + pos[0].toFixed(1) + 'px;top:' + pos[1].toFixed(1) + 'px;font-size:' + fs.toFixed(1) + 'px">' + esc(txt) + '</b>');
+    const nx = Math.max(pos[0], Math.min(bx, pos[0] + w)), ny = Math.max(pos[1], Math.min(by, pos[1] + h));
+    if (Math.hypot(nx - bx, ny - by) > 22)
+      svg.push('<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#ffb43a" stroke-width="' + (1.7*S).toFixed(1) + '" opacity=".55"/>');
+  });
+
+  // ---- unidades: camioncito apuntando a su destino y ruta animada ----
   D.un.forEach(u => {
     const [ax, ay] = px(u.la, u.lo);
     if (ax < -100 || ay < -70 || ax > W + 100 || ay > H + 70) return;
-    const punto = '<span class="mu-d' + (u.lv === 2 ? ' hi' : '') + (u.mov ? ' go' : '') + '" style="left:' + ax.toFixed(1) + 'px;top:' + ay.toFixed(1) + 'px;--sc:' + u.sc + '"></span>';
-    if (!conTarjeta){ pins.push(punto); return; }
-    const cand = [[ax + 24, ay - ch/2], [ax - 24 - cw, ay - ch/2], [ax - cw/2, ay + 24], [ax - cw/2, ay - 24 - ch],
-                  [ax + 24, ay + 24], [ax - 24 - cw, ay + 24], [ax + 24, ay - 24 - ch], [ax - 24 - cw, ay - 24 - ch]];
-    let pos = cand.find(([x, y]) => libre(x, y));
+    let rt = 0;
+    if (u.dLa != null && u.dLo != null){
+      const [bx, by] = px(u.dLa, u.dLo);
+      rt = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+      const dist = Math.hypot(bx - ax, by - ay);
+      if (dist > 46){
+        const mx = (ax + bx)/2, my = (ay + by)/2, dx = bx - ax, dy = by - ay, nn = Math.hypot(dx, dy) || 1;
+        const cx = mx - dy/nn * dist * .13, cy = my + dx/nn * dist * .13;
+        svg.push('<path class="tk-rt' + (u.mov ? '' : ' q') + '" d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1) + '" fill="none" stroke="' + u.sc + '" stroke-width="' + (2.9*S).toFixed(1) + '" stroke-linecap="round" opacity="' + (u.mov ? '.8' : '.34') + '"/>');
+      }
+    }
+    const cam = '<span class="mu-t' + (u.mov ? ' go' : ' par') + '" style="left:' + ax.toFixed(1) + 'px;top:' + ay.toFixed(1) + 'px;--rt:' + rt.toFixed(0) + 'deg;--sc:' + u.sc + ';--tw:' + (3.3*Math.max(1, S*.94)).toFixed(2) + 'rem">' + TRUCK() + '</span>';
+    if (!conTarjeta){ pins.push(cam); return; }
+    const cand = [[ax + 30, ay - ch/2], [ax - 30 - cw, ay - ch/2], [ax - cw/2, ay + 30], [ax - cw/2, ay - 30 - ch],
+                  [ax + 30, ay + 26], [ax - 30 - cw, ay + 26], [ax + 30, ay - 26 - ch], [ax - 30 - cw, ay - 26 - ch]];
+    let pos = cand.find(([x, y]) => libre(x, y, cw, ch));
     if (!pos){
       let best = cand[0], bs = -1;
       cand.forEach(([x, y]) => {
@@ -1832,7 +1985,7 @@ function paintCargasMap(){
     const nx = Math.max(pos[0], Math.min(ax, pos[0] + cw)), ny = Math.max(pos[1], Math.min(ay, pos[1] + ch));
     if (Math.hypot(nx - ax, ny - ay) > 34)
       svg.push('<line x1="' + ax.toFixed(1) + '" y1="' + ay.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="' + u.sc + '" stroke-width="' + (2.4*S).toFixed(1) + '" opacity=".6"/>');
-    pins.push(punto
+    pins.push(cam
       + '<div class="mu-c" style="left:' + pos[0].toFixed(1) + 'px;top:' + pos[1].toFixed(1) + 'px;width:' + cw.toFixed(0) + 'px;--cc:' + u.cc + ';--sc:' + u.sc + '">'
       + '<div class="mu-1"><b>' + esc(u.cli) + '</b><em>' + esc(u.po) + '</em></div>'
       + '<div class="mu-2"><span class="mu-l">' + esc(u.lugar) + '</span>' + (u.dst ? '<span class="mu-x">→ ' + esc(u.dst) + '</span>' : '') + '</div>'
@@ -1843,14 +1996,15 @@ function paintCargasMap(){
   g.t.attr.insertAdjacentHTML('afterbegin', '<span class="tsc"><i style="width:' + (km/kmx).toFixed(0) + 'px"></i>' + km + ' km</span>');
   g.t.ov.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">'
     + (D.rd || []).map(x => { const d = x.p.map(p => px(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join(' ');
-        return '<polyline points="' + d + '" fill="none" stroke="' + (LC[x.lv] || LC[0]) + '" stroke-width="' + (5*S).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>'; }).join('')
+        return '<polyline points="' + d + '" fill="none" stroke="' + (LC[x.lv] || LC[0]) + '" stroke-width="' + (4*S).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" opacity=".38"/>'; }).join('')
     + svg.join('') + '</svg>';
-  g.t.pin.innerHTML = pins.join('') + tmRotulos(g, rects, S);
-  const np = D.un.filter(u => !u.mov).length;
+  g.t.pin.innerHTML = dsts.join('') + pins.join('') + tmRotulos(g, rects, S);
+  const np = D.un.filter(u => !u.mov).length, nd = new Set(D.un.filter(u => u.dst).map(u => u.dst)).size;
   g.t.chip.innerHTML = '<div class="tinf"><b>' + D.un.length + '</b> ' + (D.un.length === 1 ? 'unidad' : 'unidades')
     + (D.un.length ? (np ? ' · ' + np + ' ' + (np === 1 ? 'parada' : 'paradas') : ' · todas en ruta') : ' con GPS')
+    + (nd ? ' · ' + nd + ' ' + (nd === 1 ? 'destino' : 'destinos') : '')
     + (D.hora ? ' · GPS ' + esc(D.hora) : '') + '</div>'
-    + '<div class="tleg"><span><i style="background:' + LC[0] + '"></i>Bien</span><span><i style="background:' + LC[1] + '"></i>Vigilar</span><span><i style="background:' + LC[2] + '"></i>Atender</span><span class="tsep"></span><span>▶ en ruta</span><span>■ parada</span></div>';
+    + '<div class="tleg"><span><i style="background:' + LC[0] + '"></i>Bien</span><span><i style="background:' + LC[1] + '"></i>Vigilar</span><span><i style="background:' + LC[2] + '"></i>Atender</span><span class="tsep"></span><span><i class="leg-dst"></i>Destino</span><span class="tsep"></span><span>▮ camión</span></div>';
   tmRotulos.last = rects;
 }
 
@@ -1890,9 +2044,11 @@ function viewCargas(rd){
   window.CARMAP = {
     hora: gt ? hhmm(gt/1000, Intl.DateTimeFormat().resolvedOptions().timeZone) : '',
     un: ok.map(c => { const I = c.I;
+      const dnom = (d => mismoLugar(d, c.lugar) ? '' : d)(c.pos.map(dest).filter(Boolean)[0] || '');
+      const dco = dnom ? tmDestino(dnom) : null;
       return {la: +c.lat, lo: +c.lon, cli: nombre(c), cc: col(nombre(c)), lv: I.lv, sc: LC[I.lv],
         po: (c.pos.length > 1 ? c.pos.length + ' PO · ' : 'PO ') + c.pos.join(' + '),
-        lugar: c.lugar || '', dst: (d => mismoLugar(d, c.lugar) ? '' : d)(c.pos.map(dest).filter(Boolean)[0] || ''),
+        lugar: c.lugar || '', dst: dnom, dLa: dco ? dco[0] : null, dLo: dco ? dco[1] : null,
         mov: !!I.moving, pick: !!I.pick, viejo: !!I.viejo}; }),
     rd: (rd || []).map(x => ({lv: x.lv, p: x.r.pts.map(p => [p[0], p[1]])}))
   };
@@ -2568,7 +2724,8 @@ html.desk .mapw{height:62vh}
 .tmap .tly{position:absolute;inset:0;overflow:hidden;z-index:0}
 .tmap .tkp{position:absolute;overflow:hidden}
 .tmap .tkp img{position:absolute;inset:0;width:100%;height:100%;display:block;border:0}
-.tmap .tkp img:first-child{filter:brightness(1.24) contrast(1.06)}
+.tmap .tkp img:first-child{filter:brightness(.9) contrast(1.14) saturate(.8)}
+.tmap .tkp img:last-child{opacity:.5}
 .tmap .tov{position:absolute;inset:0;z-index:1;pointer-events:none}
 .tmap .tov svg{display:block;width:100%;height:100%}
 .tmap::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(115% 85% at 50% 45%,transparent 52%,rgba(3,9,11,.5) 100%)}
@@ -2587,6 +2744,26 @@ html.desk .mapw{height:62vh}
 .tmap .mu-2{display:flex;align-items:baseline;gap:.5rem;margin-top:.18rem;line-height:1.1}
 .tmap .mu-l{font-size:1rem;font-weight:700;color:#dcefe7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tmap .mu-x{font-size:.92rem;font-weight:600;color:#8fd3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+/* ---- camioncitos en el mapa ---- */
+.tmap .mu-t{position:absolute;z-index:2;color:var(--sc);transform:translate(-50%,-50%) rotate(var(--rt,0deg));filter:drop-shadow(0 0 .55rem rgba(0,0,0,.9)) drop-shadow(0 .14rem .4rem rgba(0,0,0,.95))}
+.tmap .mu-t svg{display:block;width:var(--tw,3.4rem);height:var(--tw,3.4rem);overflow:visible}
+.tmap .mu-t .tkb{animation:tkbob 3.4s ease-in-out infinite}
+.tmap .mu-t.par{opacity:.92}
+.tmap .mu-t.par .tkb{animation:none}
+@keyframes tkbob{0%,100%{transform:translate(-.1rem,0)}50%{transform:translate(.22rem,0)}}
+.tmap .mu-t .tkh{opacity:0;animation:tkh 2.8s ease-out infinite}
+.tmap .mu-t.par .tkh{animation:none}
+@keyframes tkh{0%{opacity:.45;transform:scale(.8)}70%{opacity:0;transform:scale(1.45)}100%{opacity:0;transform:scale(1.45)}}
+.tmap .tov .tk-rt{stroke-dasharray:10 12;animation:tkflow 1.7s linear infinite}
+.tmap .tov .tk-rt.q{animation:none;stroke-dasharray:5 14}
+@keyframes tkflow{to{stroke-dashoffset:-22}}
+/* ---- destinos de entrega ---- */
+.tmap .mu-ds{position:absolute;z-index:1;transform:translate(-50%,-50%)}
+.tmap .mu-ds i{position:absolute;left:0;top:0;width:1.05rem;height:1.05rem;margin:-.525rem 0 0 -.525rem;border-radius:50%;border:.15rem solid #ffb43a;background:rgba(255,180,58,.2);box-shadow:0 0 .8rem rgba(255,180,58,.6),0 0 0 .12rem rgba(0,0,0,.55)}
+.tmap .mu-ds i::after{content:"";position:absolute;inset:.26rem;border-radius:50%;background:#ffb43a}
+.tmap .mu-ds::before{content:"";position:absolute;left:0;top:0;width:1.05rem;height:1.05rem;margin:-.525rem 0 0 -.525rem;border-radius:50%;border:.1rem solid #ffb43a;animation:tmping 2.6s ease-out infinite}
+.tmap .mu-dl{position:absolute;z-index:1;font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#231705;background:linear-gradient(180deg,#ffcd6b,#ffa32a);padding:.1em .4em .14em;border-radius:.34rem;line-height:1.05;white-space:nowrap;box-shadow:0 .22rem .6rem rgba(0,0,0,.6),0 0 0 .09rem rgba(0,0,0,.5)}
+.tmap .tleg .leg-dst{width:.62rem;height:.62rem;border-radius:50%;background:rgba(255,180,58,.25);border:.12rem solid #ffb43a}
 .tmap .tinf{position:absolute;left:.65rem;top:.6rem;background:rgba(5,14,17,.85);border:1px solid rgba(255,255,255,.12);border-radius:.6rem;padding:.28rem .65rem;font-size:.95rem;color:#d9ece4}
 .tmap .tinf b{font-family:var(--disp);font-weight:800;font-size:1.25rem;color:#fff}
 .tmap .tleg{position:absolute;left:.65rem;bottom:.55rem;display:flex;align-items:center;gap:.6rem;background:rgba(5,14,17,.85);border:1px solid rgba(255,255,255,.12);border-radius:.6rem;padding:.24rem .6rem;font-size:.86rem;color:#c8dbd4}
