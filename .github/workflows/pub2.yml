@@ -1,0 +1,19 @@
+name: publicar tablero v2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar tablero y limpiar temporales
+        run: |
+          cp 1-index.html index.html
+          git rm -q 1-index.html .github/workflows/pub2.yml
+          git config user.name "babia-bot"
+          git config user.email "babia-bot@users.noreply.github.com"
+          git add index.html
+          git commit -m "Tablero: camioncitos, destinos resaltados y encuadre completo"
+          git push
