@@ -1745,7 +1745,10 @@ const TM_DST = [
   ['Richmond, VA', 37.5407, -77.436],
   ['Wilmington, DE', 39.7447, -75.5484],
   ['Cd. Hidalgo, Mich.', 19.6915, -100.5465],
-  ['Cd. Hidalgo', 19.6915, -100.5465],
+  ['Cd. Hidalgo, Chis.', 14.6796, -92.1526],
+  ['Cd. Hidalgo, Chiapas', 14.6796, -92.1526],
+  ['Ciudad Hidalgo, Chis.', 14.6796, -92.1526],
+  ['Cd. Hidalgo', 14.6796, -92.1526],
   ['Ramos Arizpe, Coah.', 25.5288, -100.9519],
   ['Querétaro, Qro.', 20.5888, -100.3899],
   ['San Luis Potosí, SLP', 22.1521, -100.9733],
@@ -1922,6 +1925,8 @@ function paintCargasMap(){
   rects.push({x: W - 15*rem, y: H - 2.6*rem, w: 15*rem, h: 2.6*rem});
 
   // ---- destinos de entrega: mandan en el espacio, se rotulan primero ----
+  const cams = D.un.map(u => px(u.la, u.lo));
+  const lejos = (x, y, w, h) => !cams.some(([cx, cy]) => cx > x - 28 && cx < x + w + 28 && cy > y - 28 && cy < y + h + 28);
   const vistos = new Set();
   D.un.forEach(u => {
     if (u.dLa == null || u.dLo == null) return;
@@ -1934,7 +1939,7 @@ function paintCargasMap(){
     const w = txt.length * fs * .56 + 16, h = fs * 1.5;
     const cand = [[bx - w/2, by - h - 16], [bx - w/2, by + 16], [bx + 18, by - h/2], [bx - w - 18, by - h/2],
                   [bx - w/2, by - h - 34], [bx - w/2, by + 34]];
-    let pos = cand.find(([x, y]) => libre(x, y, w, h));
+    let pos = cand.find(([x, y]) => libre(x, y, w, h) && lejos(x, y, w, h));
     if (!pos){
       let best = cand[0], bs = -1;
       cand.forEach(([x, y]) => {
@@ -2044,7 +2049,9 @@ function viewCargas(rd){
   window.CARMAP = {
     hora: gt ? hhmm(gt/1000, Intl.DateTimeFormat().resolvedOptions().timeZone) : '',
     un: ok.map(c => { const I = c.I;
-      const dnom = (d => mismoLugar(d, c.lugar) ? '' : d)(c.pos.map(dest).filter(Boolean)[0] || '');
+      // regla del negocio: todas las cargas de WMCAM (Walmart Centroamerica) van a Cd. Hidalgo, Chis.
+      const wmcam = /^WMCAM/i.test(nombre(c));
+      const dnom = wmcam ? 'Cd. Hidalgo, Chis.' : (d => mismoLugar(d, c.lugar) ? '' : d)(c.pos.map(dest).filter(Boolean)[0] || '');
       const dco = dnom ? tmDestino(dnom) : null;
       return {la: +c.lat, lo: +c.lon, cli: nombre(c), cc: col(nombre(c)), lv: I.lv, sc: LC[I.lv],
         po: (c.pos.length > 1 ? c.pos.length + ' PO · ' : 'PO ') + c.pos.join(' + '),
@@ -2069,7 +2076,7 @@ function viewCargas(rd){
   const fila = c => { const I = c.I, n = nombre(c);
     const po = c.pos.length > 1 ? '<small>' + c.pos.length + ' PO</small> ' + c.pos.map(esc).join(' + ') : 'PO ' + esc(c.po || '¿?');
     const lug = c.ok ? (c.lugar || 'Sin ubicación') : 'Sin GPS';
-    const ds0 = c.pos.map(dest).filter(Boolean)[0] || '', ds = mismoLugar(ds0, lug) ? '' : ds0;
+    const ds0 = c.pos.map(dest).filter(Boolean)[0] || '', ds = /^WMCAM/i.test(n) ? 'Cd. Hidalgo, Chis.' : (mismoLugar(ds0, lug) ? '' : ds0);
     const ico = !c.ok ? '⚠' : I.pick ? '⏳' : I.moving ? '▶' : '■';
     return `<div class="cf2 l${I.lv}" style="--cc:${col(n)};--st:${LC[I.lv]}">
       <div class="cf2-a"><b class="cf2-cli">${esc(n)}</b><span class="cf2-po">${po}</span><i class="cf2-ico">${ico}</i></div>
