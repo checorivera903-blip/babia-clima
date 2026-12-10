@@ -209,6 +209,54 @@ def leer(texto):
     return out
 
 
+SAMSARA = re.compile(r'cloud\.samsara\.com/o/(\d+)/fleet/viewer/([A-Za-z0-9_-]+)', re.I)
+SAMSARA_Q = ('query FleetViewer($token: string!, $duration: int64!) { fleetViewerToken(token: $token) { '
+             'description devices(feature: "fleetTrackable") { name id '
+             'location: fleetViewerLocation(duration: $duration) { time latitude longitude speed formatted } '
+             'engineState: objectStat(statTypeEnum: osDEngineState, duration: $duration) { time: changedAtMs value: intValue } } '
+             'destinationName } }')
+
+
+def samsara(link):
+    """Liga de compartir de Samsara: https://cloud.samsara.com/o/<org>/fleet/viewer/<token>
+    El visor no pide cuenta: abre una sesión anónima con cookie, pide el token csrf y consulta su GraphQL.
+    Verificado 2026-12-10 con la liga de Transportes Arlequin (unidad TAR 247)."""
+    m = SAMSARA.search(link)
+    if not m:
+        raise ValueError('la liga de Samsara no trae organización y token')
+    org, token = m.group(1), m.group(2)
+    jar = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    get(link, op, headers=NAV)  # abre la sesión de compartir (cookie samsara-session)
+    ws = 'https://us8-ws.cloud.samsara.com'
+    csrf = (json.loads(get(ws + '/r/auth/csrf', op, headers=XHR)) or {}).get('csrf_token')
+    if not csrf:
+        raise ValueError('Samsara no dio token csrf')
+    cuerpo = json.dumps({'query': SAMSARA_Q, 'variables': {'token': token, 'duration': 0},
+                         'extensions': {'route': '/o/:org_id/fleet/viewer/:token', 'orgId': org}}).encode()
+    req = urllib.request.Request(ws + '/r/graphql?q=FleetViewer', data=cuerpo,
+                                 headers={**UA, **XHR, 'Content-Type': 'application/json', 'x-csrf-token': csrf})
+    r = json.loads(op.open(req, timeout=40).read())
+    if r.get('error'):
+        raise ValueError('Samsara: ' + str(r['error'])[:60])
+    v = (r.get('output') or {}).get('fleetViewerToken') or {}
+    devs = v.get('devices') or []
+    if not devs:
+        raise ValueError('la liga de Samsara ya no comparte ninguna unidad')
+    d = devs[0]
+    loc = d.get('location') or []
+    if isinstance(loc, dict):
+        loc = [loc]
+    loc = loc[0] if loc else {}
+    if loc.get('latitude') is None:
+        raise ValueError('Samsara no regresó ubicación de ' + str(d.get('name')))
+    t = loc.get('time')
+    gt = datetime.datetime.fromtimestamp(t / 1000, datetime.timezone.utc).astimezone(MTY).strftime('%Y-%m-%d %H:%M:%S') if t else ''
+    return {'lat': round(float(loc['latitude']), DEC), 'lon': round(float(loc['longitude']), DEC),
+            'vel': float(loc.get('speed') or 0), 'gpsTime': gt, 'stopTime': '',
+            'unidad': str(d.get('name') or '')}
+
+
 def leer1(link):
     m0 = SERIE.match(link.strip())
     if m0:
@@ -224,6 +272,8 @@ def leer1(link):
         return tracksolid(link)
     if re.search(r'/ls/[0-9a-f]{16,}', link):
         return navixy(link, unidad)
+    if 'cloud.samsara.com' in link:
+        return samsara(link)
     raise ValueError('este tipo de GPS todavía no es compatible')
 
 
