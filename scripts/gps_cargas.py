@@ -306,7 +306,19 @@ def main():
                     parado = True
                 else:                    # 2) respaldo: la posición, no la velocidad (Navstar la manda en 0)
                     parado = (not movido) and (p.get('vel') or 0) < 3
-                p['stopTime'] = (a.get('stopTime') or p['gpsTime']) if parado else ''
+                if parado:
+                    # La hora de parada vale solo si la unidad sigue donde se marcó. Si se movió lejos,
+                    # o si viene de antes de que guardáramos ese punto, la parada empieza ahora.
+                    sl, so = a.get('stopLat'), a.get('stopLon')
+                    lejos = None not in (sl, so, p.get('lat'), p.get('lon')) and (_km(sl, so, p['lat'], p['lon']) or 0) > 0.5
+                    if a.get('stopTime') and sl is not None and so is not None and not lejos:
+                        p['stopTime'] = a['stopTime']
+                        p['stopLat'], p['stopLon'] = sl, so
+                    else:
+                        p['stopTime'] = p['gpsTime']
+                        p['stopLat'], p['stopLon'] = p.get('lat'), p.get('lon')
+                else:
+                    p['stopTime'] = ''
             else:
                 p.pop('mov', None)
             pos[it['id']] = p
