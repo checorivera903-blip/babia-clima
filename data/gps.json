@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-10T22:50:30Z",
+ "actualizado": "2026-12-10T22:53:09Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
    "lat": 18.53,
@@ -11,24 +11,34 @@
    "estado": "sin señal"
   },
   "dlwCCd9_au16nKkw": {
-   "lat": 32.55,
-   "lon": -116.04,
+   "lat": 32.53,
+   "lon": -116.05,
    "vel": 0.0,
-   "gpsTime": "2026-12-10 16:50:22",
+   "gpsTime": "2026-12-10 16:53:05",
    "stopTime": "",
    "unidad": "53012"
   },
   "0g_tWCSGKrwIWp-9": {
-   "err": "este tipo de GPS todavía no es compatible"
+   "lat": 27.57,
+   "lon": -99.6,
+   "vel": 5.81488855086296,
+   "gpsTime": "2026-12-10 16:53:00",
+   "stopTime": "",
+   "unidad": "TAR 247"
   },
   "u9ARtz78fBdyt55m": {
-   "err": "este tipo de GPS todavía no es compatible"
+   "lat": 27.57,
+   "lon": -99.6,
+   "vel": 5.81488855086296,
+   "gpsTime": "2026-12-10 16:53:00",
+   "stopTime": "",
+   "unidad": "TAR 247"
   },
   "qGML8ek3a5PfAIrE": {
    "lat": 23.2,
    "lon": -106.19,
    "vel": 0.0,
-   "gpsTime": "2026-12-10 16:49:37",
+   "gpsTime": "2026-12-10 16:52:37",
    "stopTime": "2026-12-09 12:25:31",
    "unidad": "53005"
   }
