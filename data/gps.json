@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-10T23:03:27Z",
+ "actualizado": "2026-12-10T23:05:29Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
    "lat": 18.53,
@@ -14,7 +14,7 @@
    "lat": 32.52,
    "lon": -116.06,
    "vel": 0.0,
-   "gpsTime": "2026-12-10 17:03:02",
+   "gpsTime": "2026-12-10 17:05:02",
    "stopTime": "2026-12-10 17:03:02",
    "unidad": "53012",
    "stopLat": 32.52,
@@ -23,24 +23,28 @@
   "0g_tWCSGKrwIWp-9": {
    "lat": 27.57,
    "lon": -99.6,
-   "vel": 3.735430088284419,
-   "gpsTime": "2026-12-10 17:03:21",
-   "stopTime": "",
-   "unidad": "TAR 247"
+   "vel": 0.0,
+   "gpsTime": "2026-12-10 17:05:12",
+   "stopTime": "2026-12-10 17:05:12",
+   "unidad": "TAR 247",
+   "stopLat": 27.57,
+   "stopLon": -99.6
   },
   "u9ARtz78fBdyt55m": {
    "lat": 27.57,
    "lon": -99.6,
-   "vel": 3.735430088284419,
-   "gpsTime": "2026-12-10 17:03:21",
-   "stopTime": "",
-   "unidad": "TAR 247"
+   "vel": 0.0,
+   "gpsTime": "2026-12-10 17:05:12",
+   "stopTime": "2026-12-10 17:05:12",
+   "unidad": "TAR 247",
+   "stopLat": 27.57,
+   "stopLon": -99.6
   },
   "qGML8ek3a5PfAIrE": {
    "lat": 23.2,
    "lon": -106.19,
    "vel": 0.0,
-   "gpsTime": "2026-12-10 17:02:39",
+   "gpsTime": "2026-12-10 17:04:39",
    "stopTime": "2026-12-10 17:02:39",
    "unidad": "53005",
    "stopLat": 23.2,
