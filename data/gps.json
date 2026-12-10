@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-10T21:10:35Z",
+ "actualizado": "2026-12-10T21:15:27Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
    "lat": 18.53,
@@ -11,10 +11,10 @@
    "estado": "sin señal"
   },
   "dlwCCd9_au16nKkw": {
-   "lat": 32.54,
-   "lon": -115.36,
+   "lat": 32.53,
+   "lon": -115.43,
    "vel": 0.0,
-   "gpsTime": "2026-12-10 15:10:30",
+   "gpsTime": "2026-12-10 15:15:22",
    "stopTime": "2026-12-09 12:22:58",
    "unidad": "53012"
   },
@@ -25,10 +25,10 @@
    "err": "este tipo de GPS todavía no es compatible"
   },
   "qGML8ek3a5PfAIrE": {
-   "lat": 23.44,
-   "lon": -105.84,
+   "lat": 23.42,
+   "lon": -105.88,
    "vel": 0.0,
-   "gpsTime": "2026-12-10 15:10:30",
+   "gpsTime": "2026-12-10 15:15:19",
    "stopTime": "2026-12-09 12:25:31",
    "unidad": "53005"
   }
