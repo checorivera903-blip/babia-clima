@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babia · Operación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --fondo:#e9efed; --hoja:#ffffff; --tinta:#0f1f1a; --tenue:#5a6a65; --linea:#d5dedb;
+  --campo:#1d6b46; --campo-s:#e3f1e9;
+  --rojo:#c3362b; --rojo-s:#fbe9e7; --ambar:#b97800; --ambar-s:#fdf3dc; --gris:#8d9a96; --gris-s:#eef2f1;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.45 'Schibsted Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--campo);outline-offset:2px}
+a{color:inherit}
+
+/* Barra */
+.barra{position:sticky;top:0;z-index:50;background:var(--tinta);color:#fff;display:flex;align-items:center;gap:18px;padding:0 22px;height:56px}
+.marca{font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.marca i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#8fe3c0,#1d6b46);display:inline-block}
+.marca span{font-weight:500;opacity:.7}
+.tabs{display:flex;gap:4px;margin-left:12px}
+.tabs button{background:none;border:0;color:#c9d6d1;padding:8px 14px;border-radius:8px;font-weight:600}
+.tabs button[aria-current="page"]{background:#fff;color:var(--tinta)}
+.corte{margin-left:auto;font-size:13px;color:#b7c6c0;display:flex;align-items:center;gap:10px}
+.corte button{background:#24362f;border:0;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+.solo{background:#3a4a2a;color:#e6f5c8;font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px}
+
+main{max-width:1280px;margin:0 auto;padding:26px 22px 80px}
+
+/* Encabezado del día */
+.dia{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 40px;margin-bottom:22px}
+.dia h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:800}
+.dia h1 small{display:block;font-size:15px;font-weight:500;color:var(--tenue);letter-spacing:0;margin-top:6px}
+.cifras{display:flex;gap:8px;flex-wrap:wrap}
+.cifra{background:var(--hoja);border:1px solid var(--linea);border-radius:var(--r);padding:8px 14px;min-width:112px;text-align:left}
+.cifra b{display:block;font-size:26px;line-height:1.1;font-weight:800}
+.cifra span{font-size:13px;color:var(--tenue)}
+.cifra.rojo b{color:var(--rojo)} .cifra.ambar b{color:var(--ambar)}
+.cifra[aria-pressed="true"]{border-color:var(--tinta);box-shadow:inset 0 0 0 1px var(--tinta)}
+
+/* Filtros */
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 22px}
+.buscar{flex:1 1 260px;max-width:380px;position:relative}
+.buscar input{width:100%;border:1px solid var(--linea);background:var(--hoja);border-radius:var(--r);padding:10px 12px 10px 36px;font:inherit}
+.buscar svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.5}
+.chip{border:1px solid var(--linea);background:var(--hoja);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+
+/* Atención */
+.atencion h2,.grupo h2{font-size:15px;font-weight:700;margin:0 0 10px;display:flex;gap:8px;align-items:baseline}
+.grupo h2 em{font-style:normal;color:var(--tenue);font-weight:500}
+.atencion{margin-bottom:30px}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.alerta{background:var(--hoja);border:1px solid #efc9c4;border-left:6px solid var(--rojo);border-radius:var(--r);padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.alerta:hover{box-shadow:0 2px 0 #efc9c4}
+.alerta .que{font-size:17px;font-weight:700;line-height:1.25}
+.alerta .po{font-size:13px;color:var(--tenue)}
+.alerta .po b{color:var(--tinta)}
+.alerta .ruta{font-size:13px;color:var(--tenue)}
+
+/* Lista */
+.grupo{margin-bottom:28px}
+.lista{background:var(--hoja);border:1px solid var(--linea);border-radius:var(--r);overflow:hidden}
+.fila{display:grid;grid-template-columns:14px minmax(150px,1.2fr) minmax(170px,1.4fr) 150px 150px 120px 20px;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--linea);padding:12px 16px}
+.fila:first-child{border-top:0}
+.fila:hover{background:#f5f8f7}
+.pt{width:12px;height:12px;border-radius:50%;background:var(--gris)}
+.pt.rojo{background:var(--rojo)} .pt.ambar{background:var(--ambar)} .pt.verde{background:var(--campo)} .pt.gris{background:#c3ccc9}
+.f-po b{font-size:16px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-po span{font-size:13px;color:var(--tenue);display:block}
+.f-c div,.f-f div{display:flex;gap:8px;align-items:baseline;line-height:1.5}
+.f-c span,.f-f span{font-size:12.5px;color:var(--tenue);width:52px;flex:none}
+.f-ruta b{font-weight:600}
+.motivo{font-size:13.5px;margin-top:2px;color:var(--tinta)}
+.motivo.rojo{color:var(--rojo);font-weight:600} .motivo.ambar{color:#8a5a00;font-weight:600}
+.f-c b,.f-f b{font-weight:600;font-size:14px}
+.falta{color:var(--rojo);font-weight:600}
+.estado{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--gris-s);color:var(--tenue);white-space:nowrap}
+.estado.e2,.estado.e3,.estado.e4{background:#e3eefb;color:#1f4f8a}
+.estado.e5{background:var(--campo-s);color:var(--campo)}
+.flecha{opacity:.35}
+.vacio{padding:18px;color:var(--tenue)}
+details.entregadas summary{cursor:pointer;font-weight:700;font-size:15px;margin-bottom:10px}
+
+/* Detalle */
+.velo{position:fixed;inset:0;background:rgba(15,31,26,.35);z-index:80;display:none}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(980px,100%);background:var(--fondo);z-index:90;overflow:auto;transform:translateX(100%);transition:transform .22s ease}
+.abierto .velo{display:block} .abierto .panel{transform:none}
+@media (prefers-reduced-motion:reduce){.panel{transition:none}}
+.p-cab{background:var(--hoja);border-bottom:1px solid var(--linea);padding:20px 26px;position:sticky;top:0;z-index:2}
+.p-cab .cerrar{float:right;border:1px solid var(--linea);background:var(--hoja);border-radius:8px;padding:6px 12px;font-weight:600}
+.p-cab h2{font-size:30px;margin:0;letter-spacing:-.02em;font-weight:800}
+.p-cab .sub{color:var(--tenue);margin-top:2px}
+.p-cab .razon{margin-top:12px;padding:10px 14px;border-radius:8px;font-weight:600;background:var(--campo-s);color:var(--campo)}
+.p-cab .razon.rojo{background:var(--rojo-s);color:var(--rojo)} .p-cab .razon.ambar{background:var(--ambar-s);color:#7a5000} .p-cab .razon.gris{background:var(--gris-s);color:var(--tenue)}
+.p-cab .razon ul{margin:6px 0 0;padding-left:18px;font-weight:500}
+.p-cuerpo{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:20px 26px 60px}
+.caja{background:var(--hoja);border:1px solid var(--linea);border-radius:var(--r);padding:16px 18px;margin-bottom:18px}
+.caja h3{margin:0 0 12px;font-size:15px}
+.tiempo{list-style:none;margin:0;padding:0}
+.tiempo li{position:relative;padding:0 0 14px 28px;color:var(--tenue)}
+.tiempo li:before{content:"";position:absolute;left:5px;top:5px;width:10px;height:10px;border-radius:50%;background:#c3ccc9}
+.tiempo li:after{content:"";position:absolute;left:9px;top:17px;bottom:0;width:2px;background:#d5dedb}
+.tiempo li:last-child:after{display:none}
+.tiempo li.hecho{color:var(--tinta)} .tiempo li.hecho:before{background:var(--campo)} .tiempo li.hecho:after{background:var(--campo)}
+.tiempo li.ahora{color:var(--tinta);font-weight:700} .tiempo li.ahora:before{background:#fff;border:3px solid var(--campo);width:14px;height:14px;left:3px;top:3px}
+.tiempo small{display:block;font-weight:400;color:var(--tenue)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.dl dt{color:var(--tenue);font-size:13.5px} .dl dd{margin:0;font-weight:600}
+.lineas{width:100%;border-collapse:collapse;font-size:14px}
+.lineas td{padding:6px 0;border-top:1px solid var(--linea);vertical-align:top}
+.lineas td:first-child{width:62px;font-weight:700}
+.nota{font-size:13.5px;color:var(--tenue)}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.doc{border:1px dashed var(--linea);border-radius:8px;padding:10px;font-size:13.5px}
+.doc b{display:block}
+.comentario{border-left:3px solid var(--linea);padding:2px 0 2px 10px;margin:0 0 8px;font-size:14px}
+#mini{height:220px;border-radius:8px;margin-top:10px}
+
+/* Unidades */
+.u-grid{display:grid;grid-template-columns:1fr 380px;gap:16px;height:calc(100vh - 150px);min-height:520px}
+#mapa{border-radius:var(--r);border:1px solid var(--linea);height:100%}
+.u-lista{background:var(--hoja);border:1px solid var(--linea);border-radius:var(--r);overflow:auto}
+.u-item{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--linea);padding:12px 14px}
+.u-item:first-child{border-top:0}
+.u-item b{font-size:15px}
+.u-item span{display:block;font-size:13px;color:var(--tenue)}
+.marca-u{display:flex;align-items:center;gap:6px;white-space:nowrap;font:700 12px 'Schibsted Grotesk',sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.marca-u i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:inline-block;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.leyenda{font-size:12.5px;color:var(--tenue);margin-top:8px}
+
+.cargando{padding:80px 0;text-align:center;color:var(--tenue)}
+.error{background:var(--rojo-s);color:var(--rojo);padding:14px 16px;border-radius:var(--r);font-weight:600}
+
+/* Celular: una tarjeta por carga */
+@media (max-width:860px){
+  .barra{padding:0 14px;gap:10px} .marca span,.corte .txt{display:none} .tabs{margin-left:0}
+  main{padding:18px 14px 60px}
+  .dia h1{font-size:27px}
+  .cifra{min-width:0;flex:1 1 40%}
+  .fila{grid-template-columns:12px 1fr auto;grid-template-areas:"pt po es" ". ruta ruta" ". c c" ". f f";gap:4px 10px}
+  .fila .pt{grid-area:pt;align-self:start;margin-top:5px} .f-po{grid-area:po} .f-ruta{grid-area:ruta} .f-c{grid-area:c} .f-f{grid-area:f} .f-e{grid-area:es} .flecha{display:none}
+  .f-c,.f-f{display:flex;gap:16px} .f-c span,.f-f span{width:auto}
+  .solo{display:none}
+  .filtros{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-right:-14px} .buscar{flex:0 0 240px} .chip{flex:none}
+  .p-cuerpo{grid-template-columns:1fr;padding:14px}
+  .p-cab{padding:16px} .p-cab h2{font-size:24px}
+  .u-grid{grid-template-columns:1fr;height:auto} #mapa{height:60vh}
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><i aria-hidden="true"></i>Babia <span>· Operación</span></div>
+  <nav class="tabs" aria-label="Secciones">
+    <button data-vista="cargas" aria-current="page">Cargas</button>
+    <button data-vista="unidades">Unidades</button>
+  </nav>
+  <div class="corte"><span class="solo" title="Esta versión solo lee el PROGRAMA y la hoja de GPS">Solo lectura</span><span class="txt" id="corte">Cargando…</span><button id="recargar" title="Volver a leer el PROGRAMA">Actualizar</button></div>
+</header>
+
+<main id="app"><div class="cargando">Leyendo el PROGRAMA…</div></main>
+
+<div class="velo" id="velo"></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Detalle de la carga"></aside>
+
+<script>
+const S = {datos: null, vista: 'cargas', filtro: '', cliente: '', soloSem: '', abierta: null};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DIA = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const fecha = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return d + ' ' + MES[m-1]; };
+const relativo = iso => {
+  if (!iso || !S.datos) return '';
+  const a = new Date(iso + 'T12:00'), h = new Date(S.datos.hoy + 'T12:00'), d = Math.round((a - h) / 864e5);
+  return d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : fecha(iso);
+};
+const ESTADO = ['Programada','Carrier asignado','Salió del empaque','En bodega','Salió de bodega','Entregada'];
+
+/* ---------- Datos ---------- */
+function cargar(forzar) {
+  $('#corte').textContent = 'Leyendo…';
+  if (window.google && google.script) {
+    google.script.run.withSuccessHandler(t => recibir(JSON.parse(t))).withFailureHandler(e => fallo(e)).datos(!!forzar);
+  } else if (window.DEMO) { recibir(window.DEMO); }
+}
+function recibir(d) { S.datos = d; pintar(); if (S.abierta) abrir(S.abierta, true); }
+function fallo(e) { $('#app').innerHTML = '<div class="error">No pude leer el PROGRAMA: ' + esc(e && e.message || e) + '. Vuelve a intentar con «Actualizar».</div>'; $('#corte').textContent = 'Sin datos'; }
+
+/* ---------- Vistas ---------- */
+function pintar() {
+  const d = S.datos; if (!d) return;
+  const t = new Date(d.corte);
+  $('#corte').textContent = 'Corte ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.vista === S.vista ? 'page' : 'false'));
+  if (S.vista === 'unidades') return vistaUnidades();
+  vistaCargas();
+}
+
+function filtrar(c) {
+  const q = S.filtro.trim().toLowerCase();
+  if (q && ![c.po, c.cliente, c.clienteNombre, c.productor, c.destino, c.carrierMX, c.carrierUS, c.poCliente].join(' ').toLowerCase().includes(q)) return false;
+  if (S.cliente && c.cliente !== S.cliente) return false;
+  if (S.soloSem === 'rojo' && c.sem !== 'rojo') return false;
+  if (S.soloSem === 'ambar' && c.sem !== 'ambar') return false;
+  if (S.soloSem === 'carrier' && !c.faltaCarrier) return false;
+  if (S.soloSem === 'semana' && c.grupo !== 'semana') return false;
+  return true;
+}
+
+function vistaCargas() {
+  const d = S.datos, todas = d.cargas, vis = todas.filter(filtrar), r = d.resumen;
+  const h = new Date(d.hoy + 'T12:00');
+  const clientes = [...new Set(todas.filter(c => c.grupo !== 'entregada').map(c => c.cliente).filter(Boolean))].sort();
+  const urg = vis.filter(c => c.sem === 'rojo' && c.grupo !== 'entregada').slice(0, 4);
+  const grupos = [['transito','En tránsito ahora'],['hoy','Se mueve hoy'],['semana','Esta semana']];
+  let html = `
+  <section class="dia">
+    <h1>Qué está pasando hoy<small>${DIA[h.getDay()]} ${h.getDate()} de ${MES[h.getMonth()]} · ${todas.filter(c=>c.grupo!=='entregada').length} cargas abiertas</small></h1>
+    <div class="cifras" role="group" aria-label="Filtrar por">
+      ${cifra('rojo','rojo', r.riesgo, 'en riesgo')}
+      ${cifra('ambar','ambar', r.vigilar, 'por vigilar')}
+      ${cifra('carrier','', r.sinCarrier, 'sin carrier')}
+      ${cifra('semana','', r.sinArrancar, 'sin arrancar')}
+    </div>
+  </section>
+  <div class="filtros">
+    <label class="buscar"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4"/></svg>
+      <input id="q" type="search" placeholder="Buscar PO, cliente, carrier, destino" value="${esc(S.filtro)}" aria-label="Buscar carga"></label>
+    <button class="chip" data-cli="" aria-pressed="${!S.cliente}">Todos</button>
+    ${clientes.map(c => `<button class="chip" data-cli="${esc(c)}" aria-pressed="${S.cliente===c}">${esc(c)}</button>`).join('')}
+  </div>`;
+  if (urg.length) html += `<section class="atencion"><h2>Necesita tu atención</h2><div class="tarjetas">${urg.map(tarjeta).join('')}</div></section>`;
+  let alguna = false;
+  grupos.forEach(([g, t]) => {
+    const L = vis.filter(c => c.grupo === g); if (!L.length) return; alguna = true;
+    html += `<section class="grupo"><h2>${t} <em>${L.length}</em></h2><div class="lista">${L.map(fila).join('')}</div></section>`;
+  });
+  const E = vis.filter(c => c.grupo === 'entregada');
+  if (E.length) { alguna = true; html += `<details class="grupo entregadas"><summary>Entregadas en los últimos días · ${E.length}</summary><div class="lista">${E.slice().sort((a,b)=>(b.entrega||'').localeCompare(a.entrega||'')).map(fila).join('')}</div></details>`; }
+  if (!alguna) html += `<div class="lista"><div class="vacio">Ninguna carga coincide con el filtro. Borra la búsqueda o elige «Todos».</div></div>`;
+  html += `<p class="nota">Se leen las salidas de los últimos 10 días y los próximos 10. ${r.canceladas} PO canceladas no se muestran.</p>`;
+  $('#app').innerHTML = html;
+  const q = $('#q'); q.addEventListener('input', e => { S.filtro = e.target.value; const p = q.selectionStart; vistaCargas(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); });
+  document.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => { S.cliente = b.dataset.cli; vistaCargas(); });
+  document.querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { S.soloSem = S.soloSem === b.dataset.sem ? '' : b.dataset.sem; vistaCargas(); });
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrir(b.dataset.id));
+}
+const cifra = (k, cls, n, t) => `<button class="cifra ${cls}" data-sem="${k}" aria-pressed="${S.soloSem===k}"><b>${n}</b><span>${t}</span></button>`;
+
+function ruta(c) {
+  const o = c.productor || 'Productor sin dato', de = c.destino || c.clienteNombre;
+  return `${esc(o)} → ${esc(de)}`;
+}
+function tarjeta(c) {
+  return `<button class="alerta" data-id="${esc(c.id)}">
+    <span class="que">${esc(c.motivo)}</span>
+    <span class="po"><b>${esc(c.po)}</b> · ${esc(c.clienteNombre)}</span>
+    <span class="ruta">${ruta(c)}${c.entrega ? ' · entrega ' + relativo(c.entrega) : ''}</span>
+  </button>`;
+}
+function carrierTxt(v, pide) { return v ? esc(v) : (pide ? '<span class="falta">falta</span>' : '—'); }
+function fila(c) {
+  const sal = c.ship ? relativo(c.ship) : '';
+  return `<button class="fila" data-id="${esc(c.id)}" aria-label="Abrir ${esc(c.po)}">
+    <i class="pt ${c.sem}" aria-hidden="true"></i>
+    <div class="f-po"><b>${esc(c.po)}</b><span>${esc(c.cliente)} · ${esc(c.productor || 'sin productor')}</span></div>
+    <div class="f-ruta"><b>${ruta(c)}</b><div class="motivo ${c.sem}">${esc(c.motivo)}</div></div>
+    <div class="f-c"><div><span>MX</span><b>${carrierTxt(c.carrierMX, c.pideMX)}</b></div><div><span>USA</span><b>${carrierTxt(c.carrierUS, c.pideUS)}</b></div></div>
+    <div class="f-f"><div><span>Sale</span><b>${sal || '—'}</b></div><div><span>Entrega</span><b>${c.entrega ? relativo(c.entrega) : '—'}</b></div></div>
+    <div class="f-e"><span class="estado e${c.paso}">${ESTADO[c.paso]}</span></div>
+    <svg class="flecha" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+  </button>`;
+}
+
+/* ---------- Detalle ---------- */
+function abrir(id, refresco) {
+  const c = S.datos.cargas.find(x => x.id === id); if (!c) return cerrar();
+  S.abierta = id;
+  const fechas = [['Sale del empaque', c.ship], ['Recolección en bodega', c.pu], ['Recolección real', c.puReal], ['Entrega', c.entrega]];
+  const g = c.gps;
+  $('#panel').innerHTML = `
+  <div class="p-cab">
+    <button class="cerrar" id="cerrar">Cerrar</button>
+    <h2>${esc(c.po)}</h2>
+    <div class="sub">${esc(c.clienteNombre)} · ${esc(c.productor || 'productor sin dato')} · ${ruta(c)}</div>
+    <div class="razon ${c.sem}">${esc(c.motivo)}${c.motivos.length > 1 ? '<ul>' + c.motivos.slice(1).map(m => '<li>' + esc(m) + '</li>').join('') + '</ul>' : ''}</div>
+  </div>
+  <div class="p-cuerpo">
+    <div>
+      <section class="caja"><h3>Qué ha pasado</h3><ol class="tiempo">
+        ${c.pasos.map((p, i) => `<li class="${i < c.paso ? 'hecho' : i === c.paso ? 'ahora' : ''}">${p}${pasoDato(c, i)}</li>`).join('')}
+      </ol></section>
+      <section class="caja"><h3>Qué lleva · ${c.cajas ? c.cajas.toLocaleString('es-MX') + ' cajas' : ''}</h3>
+        <table class="lineas">${c.lineas.map(l => `<tr><td>${esc(l.q)}</td><td>${esc(l.de || 'Ítem ' + l.item)}${l.ve ? '<div class="nota">' + esc(l.ve) + '</div>' : ''}</td></tr>`).join('')}</table>
+        ${c.lineasCanceladas ? `<p class="nota">${c.lineasCanceladas} línea(s) cancelada(s) no se cuentan.</p>` : ''}
+      </section>
+      <section class="caja"><h3>Comentarios del PROGRAMA</h3>
+        ${c.comentarios.length ? c.comentarios.map(t => `<p class="comentario">${esc(t)}</p>`).join('') : '<p class="nota">Sin comentarios en la columna COMMENTS.</p>'}
+      </section>
+      <section class="caja"><h3>Documentos</h3>
+        <div class="docs">${['POD (comprobante de entrega)','Factura','CI (carta de instrucciones)','BOL (carta de porte)'].map(t => `<div class="doc"><b>${t}</b>Sin registro · se suben en la fase 2</div>`).join('')}</div>
+      </section>
+    </div>
+    <div>
+      <section class="caja"><h3>La unidad</h3>
+        <dl class="dl">
+          <dt>Carrier MX</dt><dd>${carrierTxt(c.carrierMX, c.pideMX)}</dd>
+          <dt>Carrier USA</dt><dd>${carrierTxt(c.carrierUS, c.pideUS)}</dd>
+          <dt>Bodega</dt><dd>${esc(c.bodega || '—')}</dd>
+          <dt>Destino</dt><dd>${esc(c.destino || '—')}</dd>
+          <dt>GPS</dt><dd>${g ? (g.donde ? esc(g.donde) : 'Registrado, sin posición todavía') : '<span class="nota">No está en la hoja de GPS. Para rastrearla, pega el PO y la liga en «Babia · GPS de cargas».</span>'}</dd>
+          ${g ? `<dt>Estado</dt><dd>${esc(g.estado || '—')}</dd><dt>Último dato</dt><dd>${esc(g.ultimo || '—')}</dd>${g.alerta ? `<dt>Alerta</dt><dd>${esc(g.alerta)}</dd>` : ''}` : ''}
+        </dl>
+        ${g && g.lat ? '<div id="mini"></div>' : ''}
+      </section>
+      <section class="caja"><h3>Fechas</h3>
+        <dl class="dl">${fechas.map(([t, v]) => `<dt>${t}</dt><dd>${v ? fecha(v) + (relativo(v) !== fecha(v) ? ' · ' + relativo(v) : '') : '<span class="nota">sin dato</span>'}</dd>`).join('')}</dl>
+      </section>
+      <section class="caja"><h3>La cita</h3><p class="nota">Sin registro. La cita (fecha, hora y folio) se captura aquí en la fase 2; el PROGRAMA no la tiene.</p></section>
+      <section class="caja"><h3>Estatus en el PROGRAMA</h3>
+        <dl class="dl">
+          <dt>VENDOR STATUS</dt><dd>${esc(c.estatus.vendor || '—')}</dd>
+          <dt>WH RECEIVED?</dt><dd>${esc(c.estatus.bodegaRecibio || '—')}</dd>
+          <dt>WH STATUS</dt><dd>${esc(c.estatus.bodega || '—')}</dd>
+          <dt>DLVD</dt><dd>${esc(c.estatus.entrega || '—')}</dd>
+        </dl>
+      </section>
+      <section class="caja"><h3>Referencias</h3>
+        <dl class="dl">
+          ${ref('PO del cliente', c.poCliente)}${ref('OC #', c.oc)}${ref('PU #', c.puNum)}${ref('Factura proveedor', c.factura)}${ref('Programó', c.owner)}
+          <dt>Filas</dt><dd>${c.filas.join(', ')}</dd>
+        </dl>
+      </section>
+    </div>
+  </div>`;
+  document.body.classList.add('abierto');
+  $('#cerrar').onclick = cerrar;
+  if (!refresco) $('#cerrar').focus();
+  if (g && g.lat && window.L) {
+    const m = L.map('mini', {zoomControl: false, attributionControl: false}).setView([g.lat, g.lon], 7);
+    capas(m);
+    L.marker([g.lat, g.lon], {icon: icono(c)}).addTo(m);
+  }
+}
+const ref = (t, v) => v ? `<dt>${t}</dt><dd>${esc(v)}</dd>` : '';
+function pasoDato(c, i) {
+  const s = [];
+  if (i === 1 && (c.carrierMX || c.carrierUS)) s.push([c.carrierMX, c.carrierUS].filter(Boolean).join(' / '));
+  if (i === 2 && c.ship) s.push('salida ' + fecha(c.ship));
+  if (i === 3 && c.bodega) s.push(c.bodega);
+  if (i === 4 && (c.puReal || c.pu)) s.push('recolección ' + fecha(c.puReal || c.pu));
+  if (i === 5 && c.entrega) s.push(fecha(c.entrega));
+  return s.length ? '<small>' + esc(s.join(' · ')) + '</small>' : '';
+}
+function cerrar() { S.abierta = null; document.body.classList.remove('abierto'); }
+
+/* ---------- Unidades ---------- */
+let mapa = null;
+function capas(m) {
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16}).addTo(m);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16}).addTo(m);
+  L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16, opacity: .35}).addTo(m);
+}
+function colorU(c) { const s = (c.gps && c.gps.sem || '').toLowerCase(); return /atender/.test(s) ? '#e0483c' : /vigilar|carga/.test(s) ? '#f2a516' : '#3ccf7e'; }
+function icono(c) { return L.divIcon({className: '', html: `<div class="marca-u"><i style="background:${colorU(c)}"></i>${esc(c.po)}</div>`, iconSize: [140, 18], iconAnchor: [9, 9]}); }
+const DESTINOS = [['COLTON',34.07,-117.31],['ROCKY HILL',41.66,-72.66],['ELKTON',39.61,-75.83],['TEMPLE',31.1,-97.34],['SAN ANTONIO',29.42,-98.49],['MONTERREY',25.67,-100.31,1],['PHARR',26.19,-98.18],['LAREDO',27.53,-99.48,1],['DANVILLE',40.12,-87.63],['CD. HIDALGO',14.68,-92.15]];
+function vistaUnidades() {
+  const U = S.datos.cargas.filter(c => c.gps && c.grupo !== 'entregada');
+  $('#app').innerHTML = `
+  <section class="dia"><h1>Unidades en ruta<small>${U.filter(c=>c.gps.lat).length} con posición · ${U.length} registradas en la hoja de GPS</small></h1></section>
+  <div class="u-grid"><div id="mapa"></div><div class="u-lista">
+    ${U.length ? U.map(c => `<button class="u-item" data-u="${esc(c.id)}"><b><i class="pt ${c.sem}" style="display:inline-block;margin-right:6px"></i>${esc(c.po)}</b>
+      <span>${esc(c.gps.donde || 'sin posición')} · ${esc(c.gps.estado || '')}</span>
+      <span>${esc(c.carrierMX || c.carrierUS || 'carrier sin dato')} · último dato ${esc(c.gps.ultimo || '—')}</span></button>`).join('')
+      : '<div class="vacio">Ninguna carga abierta tiene GPS. Pega el PO y la liga en la hoja «Babia · GPS de cargas».</div>'}
+  </div></div>
+  <p class="leyenda">Verde: en movimiento · ámbar: parada, cargando o sin reportar · rojo: atender. Teselas: Esri, HERE, Garmin, © OpenStreetMap.</p>`;
+  if (!window.L) return;
+  mapa = L.map('mapa', {attributionControl: false}).setView([28, -100], 4);
+  capas(mapa);
+  DESTINOS.forEach(([n, a, o, izq]) => L.marker([a, o], {interactive: false, icon: L.divIcon({className: '', html: `<div style="color:#f2a516;font:700 11px Schibsted Grotesk,sans-serif;white-space:nowrap;${izq ? 'text-align:right' : ''}">${izq ? n + ' ◆' : '◆ ' + n}</div>`, iconSize: [120, 14], iconAnchor: [izq ? 114 : 5, 7]})}).addTo(mapa));
+  const pts = [];
+  U.filter(c => c.gps.lat).forEach(c => { pts.push([c.gps.lat, c.gps.lon]); L.marker([c.gps.lat, c.gps.lon], {icon: icono(c), zIndexOffset: 1000}).addTo(mapa).on('click', () => abrir(c.id)); });
+  if (pts.length) mapa.fitBounds(pts, {padding: [60, 60], maxZoom: 7});
+  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => abrir(b.dataset.u));
+}
+
+/* ---------- Eventos ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.vista = b.dataset.vista; cerrar(); pintar(); });
+$('#recargar').onclick = () => cargar(true);
+$('#velo').onclick = cerrar;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+setInterval(() => { if (!document.hidden) cargar(false); }, 5 * 60 * 1000);
+cargar(false);
+</script>
+</body>
+</html>
