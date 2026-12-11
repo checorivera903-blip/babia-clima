@@ -173,6 +173,9 @@ details.entregadas summary{cursor:pointer;font-weight:700;font-size:15px;margin-
 <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Detalle de la carga"></aside>
 
 <script>
+window.onerror = (m, u, l, c) => { const a = document.getElementById('app'); if (a) a.insertAdjacentHTML('afterbegin', '<div class="error">Error en la pantalla: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ')</div>'); };
+</script>
+<script>
 const S = {datos: null, vista: 'cargas', filtro: '', cliente: '', soloSem: '', abierta: null};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
