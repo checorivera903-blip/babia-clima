@@ -1,58 +1,54 @@
 {
- "actualizado": "2026-12-11T09:50:49Z",
+ "actualizado": "2026-12-11T09:55:32Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
-   "lat": 15.45,
-   "lon": -92.87,
-   "vel": 26.0,
-   "gpsTime": "2026-12-11 03:49:42",
+   "lat": 15.44,
+   "lon": -92.86,
+   "vel": 19.0,
+   "gpsTime": "2026-12-11 03:52:42",
    "stopTime": "",
-   "latido": "2026-12-11 03:48:53",
+   "latido": "2026-12-11 03:52:11",
    "estado": "en movimiento"
   },
   "dlwCCd9_au16nKkw": {
    "lat": 34.04,
    "lon": -117.37,
    "vel": 0.0,
-   "gpsTime": "2026-12-11 03:50:23",
+   "gpsTime": "2026-12-11 03:55:15",
    "stopTime": "2026-12-10 22:50:50",
    "unidad": "53012",
    "stopLat": 34.04,
    "stopLon": -117.37
   },
   "0g_tWCSGKrwIWp-9": {
-   "lat": 27.57,
+   "lat": 27.58,
    "lon": -99.6,
-   "vel": 0.0,
-   "gpsTime": "2026-12-11 03:47:15",
-   "stopTime": "2026-12-10 17:05:12",
-   "unidad": "TAR 247",
-   "stopLat": 27.57,
-   "stopLon": -99.6
+   "vel": 4.361454108009226,
+   "gpsTime": "2026-12-11 03:55:16",
+   "stopTime": "",
+   "unidad": "TAR 247"
   },
   "u9ARtz78fBdyt55m": {
-   "lat": 27.57,
+   "lat": 27.58,
    "lon": -99.6,
-   "vel": 0.0,
-   "gpsTime": "2026-12-11 03:47:15",
-   "stopTime": "2026-12-10 17:05:12",
-   "unidad": "TAR 247",
-   "stopLat": 27.57,
-   "stopLon": -99.6
+   "vel": 4.361454108009226,
+   "gpsTime": "2026-12-11 03:55:16",
+   "stopTime": "",
+   "unidad": "TAR 247"
   },
   "qGML8ek3a5PfAIrE": {
-   "lat": 27.58,
-   "lon": -109.93,
+   "lat": 27.62,
+   "lon": -109.95,
    "vel": 0.0,
-   "gpsTime": "2026-12-11 03:50:46",
+   "gpsTime": "2026-12-11 03:55:27",
    "stopTime": "",
    "unidad": "53005"
   },
   "J_ywhjfU9E0JRLiL": {
    "lat": 39.64,
    "lon": -75.81,
-   "vel": 0.0,
-   "gpsTime": "2026-12-11 03:50:42",
+   "vel": 0.4246376163206871,
+   "gpsTime": "2026-12-11 03:55:27",
    "stopTime": "2026-12-11 03:50:42",
    "unidad": "56",
    "stopLat": 39.64,
@@ -61,8 +57,8 @@
   "VTOR7t2mLav5K6KE": {
    "lat": 39.64,
    "lon": -75.81,
-   "vel": 0.0,
-   "gpsTime": "2026-12-11 03:50:42",
+   "vel": 0.4246376163206871,
+   "gpsTime": "2026-12-11 03:55:27",
    "stopTime": "2026-12-11 03:50:42",
    "unidad": "56",
    "stopLat": 39.64,
