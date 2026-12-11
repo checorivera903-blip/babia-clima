@@ -25,7 +25,7 @@ const VEND_USA = ['ANAVALE', 'TEXAS', 'PARKER', 'LOOMIS', 'TX'];
 
 /* ---------------- Web ---------------- */
 function doGet() {
-  return HtmlService.createTemplateFromFile('Index').evaluate()
+  return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Babia · Operación')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
