@@ -38,6 +38,7 @@ function datos(forzar) {
     const z = cache.get('tms1');
     if (z) return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z), 'application/x-gzip')).getDataAsString();
   }
+  try { sincronizar_(!!forzar); } catch (e) { console.warn('sync: ' + e); }
   const out = JSON.stringify(armar_());
   try {
     const z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(out)).getBytes());
@@ -96,7 +97,8 @@ function leerPrograma_() {
   const C = {sh: col('SHIP DATE'), po: col('PO#', 'PO'), cu: col('CUSTOMER'), wh: col('WH ARRIVAL'), it: col('ITEM'), q: col('QTY'),
     de: col('PRODUCT DESCRIPTION'), tm: col('TRUCK MX'), oc: col('OC'), pu: col('PU#'), cm: col('COMMENTS'), ve: col('VENDOR'), vs: col('VENDOR STATUS'),
     inv: col('VENDOR INV'), whr: col('WH RECEIVED'), whs: col('WH STATUS'), dl: col('DLVD'), pw: col('PICK UP WH'), ow: col('OWNER'),
-    tu: col('TRUCK US'), ds: col('DESTINATION'), pud: col('PU DATE'), pur: col('PU REAL'), dv: col('DLV DATE'), cpo: col('CUSTOMER PO')};
+    tu: col('TRUCK US'), ds: col('DESTINATION'), pud: col('PU DATE'), pur: col('PU REAL'), dv: col('DLV DATE'), cpo: col('CUSTOMER PO'),
+    compra: col('COMPRA'), venta: col('PRECIO DE VENTA'), boxbag: col('BOX'), iochb: col('I&O'), rm: col('RM'), mxf: col('MX FREIGHT'), usf: col('US FREIGHT')};
   const filas = [];
   for (let i = 1; i < vals.length; i++) {
     const r = vals[i], g = k => C[k] >= 0 ? limpio_(r[C[k]]) : '';
@@ -107,6 +109,7 @@ function leerPrograma_() {
       cm: g('cm'), ve: g('ve'), vs: g('vs').toUpperCase(), inv: g('inv'), whr: g('whr').toUpperCase(), whs: g('whs').toUpperCase(),
       dl: g('dl').toUpperCase(), pw: g('pw'), ow: g('ow'), tu: g('tu'), ds: g('ds'),
       pud: fechaCorta_(g('pud'), ship), pur: fechaCorta_(g('pur'), ship), dv: fechaCorta_(g('dv'), ship), cpo: g('cpo'),
+      compra: g('compra'), venta: g('venta'), boxbag: g('boxbag'), iochb: g('iochb'), rm: g('rm'), mxf: g('mxf'), usf: g('usf'),
       color: Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '', cancel: /CANCEL/i.test(r.join(' '))});
   }
   return filas;
@@ -138,7 +141,9 @@ function gpsDe_(gps, po) {
 
 /* ---------------- Armado de cargas ---------------- */
 function armar_() {
-  const hoy = hoy0_(), filas = leerPrograma_(), gps = leerGPS_();
+  const hoy = hoy0_(), gps = leerGPS_();
+  let filas, ex = {}, fuente = 'base';
+  try { filas = lineasBase_(); ex = extras_(); } catch (e) { filas = leerPrograma_(); fuente = 'programa'; }
   const desde = new Date(hoy.getTime() - VENTANA_ATRAS * 864e5), hasta = new Date(hoy.getTime() + VENTANA_ADELANTE * 864e5);
   const porPO = {};
   filas.forEach(f => {
@@ -151,13 +156,18 @@ function armar_() {
   Object.keys(porPO).forEach(k => {
     const L = porPO[k], vivas = L.filter(f => !f.cancel);
     if (!vivas.length) { canceladas++; return; }
-    cargas.push(carga_(k, vivas, L.length - vivas.length, gps, hoy));
+    const c = carga_(k, vivas, L.length - vivas.length, gps, hoy);
+    const x = ex[k] || {};
+    c.cita = {fecha: x.citaFecha || '', hora: x.citaHora || '', folio: x.folio || ''};
+    c.rate = {mx: x.rateMx || '', us: x.rateUs || '', moneda: x.moneda || 'USD'};
+    c.recorder = x.recorder || '';
+    cargas.push(c);
   });
   const peso = {rojo: 0, ambar: 1, verde: 2, gris: 3};
   cargas.sort((a, b) => (peso[a.sem] - peso[b.sem]) || ((a.proxima || '9') < (b.proxima || '9') ? -1 : 1));
   const cuenta = s => cargas.filter(c => c.grupo !== 'entregada' && c.sem === s).length;
   return {
-    corte: Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"),
+    corte: Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"), fuente,
     hoy: iso_(hoy),
     resumen: {riesgo: cuenta('rojo'), vigilar: cuenta('ambar'),
       sinCarrier: cargas.filter(c => c.grupo !== 'entregada' && c.faltaCarrier).length,
@@ -247,13 +257,26 @@ function carga_(k, L, nCancel, gpsMap, hoy) {
     faltaCarrier: grupo !== 'entregada' && ((pideMX && !tm) || (pideUS && !tu)),
     estatus: {vendor: vs, bodegaRecibio: whr, bodega: whs, entrega: dl},
     pasos, paso, grupo, sem, motivo, motivos: rojo.concat(ambar),
-    cajas, lineas: L.map(f => ({item: f.item, q: f.q, de: f.de, ve: f.ve, cancel: false, fila: f.fila})), lineasCanceladas: nCancel,
+    cajas, lineas: L.map(f => ({item: f.item, q: f.q, de: f.de, ve: f.ve, compra: f.compra, venta: f.venta, margen: margen_(f), fila: f.fila})), lineasCanceladas: nCancel,
+    dinero: dinero_(L),
     oc: todos_(L, 'oc').join(', '), puNum: todos_(L, 'pun').join(', '), factura: todos_(L, 'inv').join(', '),
     poCliente: todos_(L, 'cpo').join(', '), owner: todos_(L, 'ow').join(', '),
     comentarios: todos_(L, 'cm'),
     gps: g ? {donde: g.donde, estado: g.estado, ultimo: g.ultimo, sem: g.sem, alerta: g.alerta, lat: g.lat, lon: g.lon, liga: g.tieneLiga} : null,
     filas: L.map(f => f.fila)
   };
+}
+
+/* Margen por caja = venta − compra − caja/bolsa − I&O/CHB − RM − flete MX − flete USA */
+const numP_ = s => { const n = parseFloat(String(s || '').replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(n) ? null : n; };
+function margen_(f) {
+  const v = numP_(f.venta), c = numP_(f.compra); if (v === null || c === null) return null;
+  return v - c - ['boxbag', 'iochb', 'rm', 'mxf', 'usf'].reduce((s, k) => s + (numP_(f[k]) || 0), 0);
+}
+function dinero_(L) {
+  let venta = 0, margen = 0, completo = true;
+  L.forEach(f => { const q = numP_(f.q) || 0, v = numP_(f.venta), m = margen_(f); if (v === null || m === null) completo = false; venta += (v || 0) * q; margen += (m || 0) * q; });
+  return {venta: Math.round(venta), margen: Math.round(margen), completo};
 }
 
 /* Para probar desde el editor: Ejecutar → probar */
