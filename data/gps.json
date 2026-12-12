@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-12T11:35:27Z",
+ "actualizado": "2026-12-12T11:40:35Z",
  "pos": {
   "WxYa2-6VsH20Y8q_": {
    "lat": 14.72,
@@ -7,7 +7,7 @@
    "vel": 0.0,
    "gpsTime": "2026-12-12 03:51:54",
    "stopTime": "2026-12-11 20:56:58",
-   "latido": "2026-12-12 05:31:56",
+   "latido": "2026-12-12 05:36:56",
    "estado": "quieto",
    "stopLat": 14.72,
    "stopLon": -92.16
@@ -19,34 +19,38 @@
    "lat": 21.02,
    "lon": -101.49,
    "vel": 0.0,
-   "gpsTime": "2026-12-12 05:35:04",
-   "stopTime": "",
-   "unidad": "TAR 247"
+   "gpsTime": "2026-12-12 05:40:04",
+   "stopTime": "2026-12-12 05:40:04",
+   "unidad": "TAR 247",
+   "stopLat": 21.02,
+   "stopLon": -101.49
   },
   "u9ARtz78fBdyt55m": {
    "lat": 21.02,
    "lon": -101.49,
    "vel": 0.0,
-   "gpsTime": "2026-12-12 05:35:04",
-   "stopTime": "",
-   "unidad": "TAR 247"
+   "gpsTime": "2026-12-12 05:40:04",
+   "stopTime": "2026-12-12 05:40:04",
+   "unidad": "TAR 247",
+   "stopLat": 21.02,
+   "stopLon": -101.49
   },
   "qGML8ek3a5PfAIrE": {
    "err": "HTTP Error 400: Bad Request"
   },
   "J_ywhjfU9E0JRLiL": {
-   "lat": 40.87,
-   "lon": -74.0,
-   "vel": 56.414660880458136,
-   "gpsTime": "2026-12-12 05:35:23",
+   "lat": 40.89,
+   "lon": -74.07,
+   "vel": 53.1487488069673,
+   "gpsTime": "2026-12-12 05:40:31",
    "stopTime": "",
    "unidad": "56"
   },
   "VTOR7t2mLav5K6KE": {
-   "lat": 40.87,
-   "lon": -74.0,
-   "vel": 56.414660880458136,
-   "gpsTime": "2026-12-12 05:35:23",
+   "lat": 40.89,
+   "lon": -74.07,
+   "vel": 53.1487488069673,
+   "gpsTime": "2026-12-12 05:40:31",
    "stopTime": "",
    "unidad": "56"
   }
