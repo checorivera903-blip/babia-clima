@@ -1,50 +1,102 @@
 /* =====================================================================
-   TMS Babia · Operación — FASE 1 (SOLO LECTURA)
-   Lee el PROGRAMA BABIA 26-27 y la hoja «Babia · GPS de cargas».
-   NO ESCRIBE en ningún archivo. Ni una celda.
-   Guía completa: tms/LEEME.md
+   TMS Babia · Operación — v2
+   Code.gs: acceso y permisos, lectura del PROGRAMA y del GPS, armado de cargas,
+   etapas, excepciones y margen. Base.gs: base propia, sincronización y escrituras.
+   El PROGRAMA y la hoja de GPS solo se LEEN. Guía: tms/LEEME.md
    ===================================================================== */
 
 const PROGRAMA_ID  = '1Dv_w_2cUlPrnj71_X1R7fFhmx2BK8niuwFhtoviiI5E';
 const PROGRAMA_TAB = 'Enter Data Here';
 const GPS_ID       = '13YZniWud2oRH2Xu7Z9RXQBRL6aLnZGGocV1xQ3hHVDs';
 const TZ           = 'America/Monterrey';
-const VENTANA_ATRAS = 10;   // días hacia atrás que se revisan (por SHIP DATE)
-const VENTANA_ADELANTE = 10;
+const DIAS_VIEJA   = 10;   // abierta con salida de hace más de 10 días → «vieja» (sigue visible)
+const DIAS_ENTREGADA_VISIBLE = 3;
+const HORAS_INCO_ALERTA = 48;
 
-// Clientes: abreviatura del PROGRAMA → nombre para la pantalla
 const CLIENTES = {
-  'WM': "Walmart USA", 'WMCAM': 'Walmart Centroamérica', 'WALMEX': 'Walmart México', 'BJS': "BJ's",
+  'WM': 'Walmart USA', 'WMCAM': 'Walmart Centroamérica', 'WALMEX': 'Walmart México', 'BJS': "BJ's",
   'HEB': 'H-E-B', 'METRO': 'Metro (Canadá)', 'BERCY': 'Bercy', 'PPS': 'PPS', 'LOOMIS': 'Loomis'
 };
-// Quién necesita carrier MX / carrier USA (si falta y sale pronto → rojo)
-const PIDE_MX = ['WM', 'BJS', 'WMCAM', 'WALMEX', 'METRO'];
-const PIDE_US = ['WM', 'BJS', 'HEB'];
-// Productores que cargan en EUA (no llevan carrier MX)
-const VEND_USA = ['ANAVALE', 'TEXAS', 'PARKER', 'LOOMIS', 'TX'];
+const PIDE_MX = ['WM', 'BJS', 'WMCAM', 'WALMEX', 'METRO'];   // si falta carrier MX y sale pronto → rojo
+const PIDE_US = ['WM', 'BJS', 'HEB'];                        // si falta carrier USA y se recoge pronto → rojo
+const PIDE_CITA = ['WM', 'BJS', 'HEB'];
+const VEND_USA = ['ANAVALE', 'TEXAS', 'PARKER', 'LOOMIS', 'TX'];  // cargan en EUA: no llevan carrier MX
+const CENTROAMERICA = /HONDURAS|COSTA ?RICA|GUATEMALA|SALVADOR|NICARAGUA|PANAM/i;
+
+/* Etapas (columnas del tablero). Ruta vía INCO o directa por Cd. Hidalgo. */
+const ETAPAS = ['Programada', 'Carrier asignado', 'Tránsito MX', 'En INCO', 'Tránsito USA', 'En CD', 'Entrega'];
+const HITOS = {
+  salio_empaque: {etapa: 2, nombre: 'Salió del empaque'},
+  recibido_inco: {etapa: 3, nombre: 'Recibido en INCO', ruta: 'inco'},
+  salio_inco:    {etapa: 4, nombre: 'Salió de INCO', ruta: 'inco'},
+  cruce:         {etapa: 4, nombre: 'Cruzó por Cd. Hidalgo', ruta: 'directa'},
+  llego_cd:      {etapa: 5, nombre: 'Llegó al CD'},
+  entrega:       {etapa: 6, nombre: 'Resultado de entrega'},
+  cerrada:       {etapa: 6, nombre: 'Caso cerrado'}
+};
+const HITOS_RUTA = {inco: ['salio_empaque', 'recibido_inco', 'salio_inco', 'llego_cd', 'entrega'], directa: ['salio_empaque', 'cruce', 'llego_cd', 'entrega']};
+
+/* ---------------- Acceso y permisos (siempre del lado del servidor) ---------------- */
+const ROLES = {
+  admin:     {dinero: 1, rates: 1, capturar: 1, logistica: 1, citas: 1, admin: 1},
+  direccion: {dinero: 1, rates: 1, capturar: 1},
+  captura:   {dinero: 1, capturar: 1, citas: 1},
+  logistica: {rates: 1, logistica: 1, citas: 1},
+  citas:     {citas: 1},
+  consulta:  {}
+};
+// Quién es: el correo lo da Google en el servidor; el navegador no puede cambiarlo.
+// Roles en la pestaña «usuarios» de la base (email, nombre, rol). El dueño del script siempre es admin.
+function usuario_() {
+  let email = '', dueno = '';
+  try { email = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  try { dueno = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  let u = null;
+  try { u = usuariosBase_()[email] || null; } catch (e) {}
+  if (!u && email && email === dueno) u = {nombre: email.split('@')[0], rol: 'admin'};
+  const rol = u && ROLES[u.rol] ? u.rol : '';
+  return {email, nombre: (u && u.nombre) || email, rol, p: ROLES[rol] || null};
+}
+function requiere_(u, permiso) {
+  if (!u.p) throw new Error('Sin acceso. Pide al administrador que te dé de alta en la pestaña «usuarios».');
+  if (permiso && !u.p[permiso]) throw new Error('Tu rol (' + u.rol + ') no puede hacer este cambio.');
+}
 
 /* ---------------- Web ---------------- */
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Babia · Operación')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  const u = usuario_();
+  if (!u.p) return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><div style="font:16px system-ui;padding:40px;max-width:520px">' +
+    '<h2>Sin acceso</h2><p>Esta cuenta (' + (u.email || 'sin correo visible') + ') no está dada de alta en el TMS de Babia. Pide acceso al administrador.</p></div>').setTitle('Babia · Operación');
+  return HtmlService.createHtmlOutputFromFile('Index').setTitle('Babia · Operación')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 
-/* Lo que pide la pantalla. Se guarda 4 min en caché para no leer la hoja en cada clic. */
+/* Lo que pide la pantalla. Caché de 4 min separada por nivel de permiso (con o sin dinero). */
 function datos(forzar) {
-  const cache = CacheService.getScriptCache();
+  const u = usuario_(); requiere_(u);
+  const nivel = u.p.dinero ? 'd' : u.p.rates ? 'r' : 'n', cache = CacheService.getScriptCache(), key = 'tms2' + nivel;
   if (!forzar) {
-    const z = cache.get('tms1');
-    if (z) return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z), 'application/x-gzip')).getDataAsString();
+    const z = cache.get(key);
+    if (z) return conUsuario_(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z), 'application/x-gzip')).getDataAsString(), u);
   }
-  try { sincronizar_(!!forzar); } catch (e) { console.warn('sync: ' + e); }
-  const out = JSON.stringify(armar_());
-  try {
-    const z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(out)).getBytes());
-    if (z.length < 95000) cache.put('tms1', z, 240);
-  } catch (e) {}
-  return out;
+  sincronizar_(!!forzar);   // guarda éxito o error en propiedades; no truena la pantalla
+  const out = JSON.stringify(filtrarPorRol_(armar_(), u));
+  try { const z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(out)).getBytes()); if (z.length < 95000) cache.put(key, z, 240); } catch (e) {}
+  return conUsuario_(out, u);
+}
+function conUsuario_(json, u) { const d = JSON.parse(json); d.usuario = {nombre: u.nombre, rol: u.rol, p: u.p}; d.sync = estadoSync_(); return JSON.stringify(d); }
+function limpiarCache_() { const c = CacheService.getScriptCache(); ['d', 'r', 'n'].forEach(n => c.remove('tms2' + n)); }
+
+// Quien no tiene permiso de dinero no recibe compra, venta ni margen; sin «rates» tampoco recibe fletes.
+function filtrarPorRol_(d, u) {
+  if (u.p.dinero) return d;
+  d.cargas.forEach(c => {
+    c.lineas.forEach(l => { delete l.compra; delete l.venta; delete l.margen; delete l.fleteCaja; });
+    delete c.dinero;
+    if (!u.p.rates) delete c.rates;
+  });
+  delete d.resumen.dinero;
+  return d;
 }
 
 /* ---------------- Fechas ---------------- */
@@ -52,28 +104,42 @@ const MES = 'janfebmaraprmayjunjulaugsepoctnovdec';
 const hoy0_ = () => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), h.getDate()); };
 const iso_ = d => d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '';
 const dias_ = (a, b) => Math.round((a - b) / 864e5);
+const isoAFecha_ = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 function cercano_(mes, dia, ancla) {
   let best = null;
   [-1, 0, 1].forEach(k => { const d = new Date(ancla.getFullYear() + k, mes, dia); if (d.getMonth() !== mes) return; if (!best || Math.abs(d - ancla) < Math.abs(best - ancla)) best = d; });
   return best;
 }
-// «Wednesday, Dec 9,» → fecha
+// SHIP DATE: «Wednesday, Dec 9,». Texto no vacío que no se entiende → inválida.
 function fechaLarga_(t) {
-  const m = String(t || '').match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})/i);
-  return m ? cercano_(MES.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, +m[2], hoy0_()) : null;
+  const s = String(t || '').trim(); if (!s) return {d: null};
+  const m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})/i);
+  if (!m) return {d: null, invalida: true, raw: s};
+  return {d: cercano_(MES.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, +m[2], hoy0_())};
 }
-// «12/9», «9/12», «30/11», «12/9/26». En el PROGRAMA se usan mes/día y día/mes: gana la más cercana a la salida.
+// «12/9», «30/11». Si se puede leer como mes/día y día/mes con resultados distintos, se elige la más
+// cercana a la salida PERO se marca como interpretada: no mueve semáforos hasta que alguien la confirme.
 function fechaCorta_(t, ancla) {
-  const m = String(t || '').trim().match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-  if (!m) return null;
+  const s = String(t || '').trim(); if (!s) return {d: null};
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+  if (!m) return {d: null, invalida: true, raw: s};
   const a = +m[1], b = +m[2], ref = new Date((ancla || hoy0_()).getTime() + 3 * 864e5), c = [];
   if (a >= 1 && a <= 12 && b >= 1 && b <= 31) c.push(cercano_(a - 1, b, ref));
   if (b >= 1 && b <= 12 && a >= 1 && a <= 31 && a !== b) c.push(cercano_(b - 1, a, ref));
   const ok = c.filter(Boolean).sort((x, y) => Math.abs(x - ref) - Math.abs(y - ref));
-  return ok[0] || null;
+  if (!ok.length) return {d: null, invalida: true, raw: s};
+  // Solo es ambigua si las dos lecturas son creíbles para esa carga (entre 15 días antes y 60 después de la salida).
+  // Si una cae meses lejos, no hay duda real; si ninguna es creíble, también se marca para revisar.
+  const base = ancla || hoy0_(), creible = d => { const x = dias_(d, base); return x >= -15 && x <= 60; };
+  const cre = ok.filter(creible);
+  const interp = (cre.length > 1 && iso_(ok[0]) !== iso_(ok[1])) || cre.length === 0;
+  return {d: ok[0], interp, alt: ok[1] || null, raw: s};
 }
 
-/* ---------------- Color de la fila (semáforo que pintan en el PROGRAMA) ---------------- */
+/* ---------------- Lectura del PROGRAMA y del GPS (solo lectura) ---------------- */
+const norm_ = s => String(s || '').toUpperCase().replace(/\s+/g, '').trim();
+const limpio_ = s => String(s || '').replace(/\s+/g, ' ').trim();
+const numP_ = s => { const n = parseFloat(String(s == null ? '' : s).replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(n) ? null : n; };
 function colorSem_(hex) {
   const m = String(hex || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (!m) return '';
   const [r, g, b] = [m[1], m[2], m[3]].map(x => parseInt(x, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -85,16 +151,14 @@ function colorSem_(hex) {
   return '';
 }
 
-/* ---------------- Lectura ---------------- */
-const norm_ = s => String(s || '').toUpperCase().replace(/\s+/g, '').trim();
-const limpio_ = s => String(s || '').replace(/\s+/g, ' ').trim();
-
 function leerPrograma_() {
-  const rng = SpreadsheetApp.openById(PROGRAMA_ID).getSheetByName(PROGRAMA_TAB).getDataRange();
+  const hoja = SpreadsheetApp.openById(PROGRAMA_ID).getSheetByName(PROGRAMA_TAB);
+  if (!hoja) throw new Error('No encontré la pestaña «' + PROGRAMA_TAB + '» en el PROGRAMA (¿la renombraron?)');
+  const rng = hoja.getDataRange();
   const vals = rng.getDisplayValues(), bgs = rng.getBackgrounds();
   const h = vals[0].map(x => String(x).trim().toUpperCase().replace(/\s+/g, ' '));
   const col = (...ns) => { for (const n of ns) { const i = h.findIndex(x => x.startsWith(n)); if (i >= 0) return i; } return -1; };
-  const C = {sh: col('SHIP DATE'), po: col('PO#', 'PO'), cu: col('CUSTOMER'), wh: col('WH ARRIVAL'), it: col('ITEM'), q: col('QTY'),
+  const C = {sh: col('SHIP DATE'), po: col('PO#', 'PO'), cu: col('CUSTOMER'), it: col('ITEM'), q: col('QTY'),
     de: col('PRODUCT DESCRIPTION'), tm: col('TRUCK MX'), oc: col('OC'), pu: col('PU#'), cm: col('COMMENTS'), ve: col('VENDOR'), vs: col('VENDOR STATUS'),
     inv: col('VENDOR INV'), whr: col('WH RECEIVED'), whs: col('WH STATUS'), dl: col('DLVD'), pw: col('PICK UP WH'), ow: col('OWNER'),
     tu: col('TRUCK US'), ds: col('DESTINATION'), pud: col('PU DATE'), pur: col('PU REAL'), dv: col('DLV DATE'), cpo: col('CUSTOMER PO'),
@@ -102,31 +166,36 @@ function leerPrograma_() {
   const filas = [];
   for (let i = 1; i < vals.length; i++) {
     const r = vals[i], g = k => C[k] >= 0 ? limpio_(r[C[k]]) : '';
-    if (!g('po') && !g('de') && !g('sh')) continue;
-    const ship = fechaLarga_(g('sh'));
-    const cnt = {}; bgs[i].slice(0, 26).forEach(c => { const k = colorSem_(c); if (k) cnt[k] = (cnt[k] || 0) + 1; });
-    filas.push({fila: i + 1, po: g('po'), cu: g('cu'), ship, item: g('it'), q: g('q'), de: g('de'), tm: g('tm'), oc: g('oc'), pun: g('pu'),
+    if (!g('po') && !g('de') && !g('sh') && !g('it')) continue;
+    const sh = fechaLarga_(g('sh')), ship = sh.d;
+    const f = {fila: i + 1, po: g('po'), cu: g('cu'), ship, item: g('it'), q: g('q'), de: g('de'), tm: g('tm'), oc: g('oc'), pun: g('pu'),
       cm: g('cm'), ve: g('ve'), vs: g('vs').toUpperCase(), inv: g('inv'), whr: g('whr').toUpperCase(), whs: g('whs').toUpperCase(),
-      dl: g('dl').toUpperCase(), pw: g('pw'), ow: g('ow'), tu: g('tu'), ds: g('ds'),
-      pud: fechaCorta_(g('pud'), ship), pur: fechaCorta_(g('pur'), ship), dv: fechaCorta_(g('dv'), ship), cpo: g('cpo'),
+      dl: g('dl').toUpperCase(), pw: g('pw'), ow: g('ow'), tu: g('tu'), ds: g('ds'), cpo: g('cpo'),
       compra: g('compra'), venta: g('venta'), boxbag: g('boxbag'), iochb: g('iochb'), rm: g('rm'), mxf: g('mxf'), usf: g('usf'),
-      color: Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '', cancel: /CANCEL/i.test(r.join(' '))});
+      interp: [], invalidas: [], cancel: /CANCEL/i.test(r.join(' '))};
+    if (sh.invalida) f.invalidas.push('ship=' + sh.raw);
+    ['pud', 'pur', 'dv'].forEach(k => {
+      const x = fechaCorta_(g(k), ship); f[k] = x.d;
+      if (x.invalida) f.invalidas.push(k + '=' + x.raw);
+      if (x.interp) f.interp.push(k + '=' + x.raw + '>' + iso_(x.d) + '|' + iso_(x.alt));
+    });
+    const cnt = {}; bgs[i].slice(0, 26).forEach(c => { const k = colorSem_(c); if (k) cnt[k] = (cnt[k] || 0) + 1; });
+    f.color = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
+    filas.push(f);
   }
   return filas;
 }
 
-// Hoja de GPS: pestañas Cargas y Entregadas. Nunca se manda la liga del GPS a la pantalla.
+// GPS: solo ubicación y antigüedad de la señal. Nunca decide si una carga se entregó.
 function leerGPS_() {
   const ss = SpreadsheetApp.openById(GPS_ID), out = {};
-  ['Cargas', 'Entregadas'].forEach(tab => {
+  ['Cargas'].forEach(tab => {
     const sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return;
-    const v = sh.getDataRange().getDisplayValues(), h = v[0].map(x => String(x).trim());
-    const c = n => h.indexOf(n);
+    const v = sh.getDataRange().getDisplayValues(), h = v[0].map(x => String(x).trim()), c = n => h.indexOf(n);
     for (let i = 1; i < v.length; i++) {
       const r = v[i], po = norm_(r[c('PO')]); if (!po) continue;
       out[po] = {donde: limpio_(r[c('Dónde va')]), estado: limpio_(r[c('Estado')]), ultimo: limpio_(r[c('Último GPS')]),
         sem: limpio_(r[c('Semáforo')]), alerta: limpio_(r[c('Alerta')]), lat: parseFloat(r[c('_lat')]) || null, lon: parseFloat(r[c('_lon')]) || null,
-        truck: limpio_(r[c('Truck MX')]), entregada: tab === 'Entregadas' || /TRUE|VERDADERO|✓/i.test(r[c('Entregada')] || ''),
         tieneLiga: !!limpio_(r[c('Link GPS')])};
     }
   });
@@ -135,44 +204,45 @@ function leerGPS_() {
 function gpsDe_(gps, po) {
   const k = norm_(po); if (!k) return null;
   if (gps[k]) return gps[k];
-  const hit = Object.keys(gps).find(x => k.split('/').some(p => p && p === x) || x.split('/').some(p => p && p === k) || k.endsWith(x) || x.endsWith(k));
+  const hit = Object.keys(gps).find(x => k.split('/').some(p => p && p === x) || x.split('/').some(p => p && p === k));
   return hit ? gps[hit] : null;
+}
+// «11/12 13:50» → minutos desde la última señal (aprox.); null si no se entiende
+function edadGPS_(txt) {
+  const m = String(txt || '').match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/); if (!m) return null;
+  const ahora = new Date(), d = new Date(ahora.getFullYear(), +m[2] - 1, +m[1], +m[3], +m[4]);
+  return Math.round((ahora - d) / 60000);
 }
 
 /* ---------------- Armado de cargas ---------------- */
 function armar_() {
-  const hoy = hoy0_(), gps = leerGPS_();
-  let filas, ex = {}, fuente = 'base';
-  try { filas = lineasBase_(); ex = extras_(); } catch (e) { filas = leerPrograma_(); fuente = 'programa'; }
-  const desde = new Date(hoy.getTime() - VENTANA_ATRAS * 864e5), hasta = new Date(hoy.getTime() + VENTANA_ADELANTE * 864e5);
-  const porPO = {};
-  filas.forEach(f => {
-    if (!f.ship || f.ship < desde || f.ship > hasta) return;
-    const k = f.po ? norm_(f.po) : 'SINPO-' + f.fila;
-    (porPO[k] = porPO[k] || []).push(f);
-  });
-  let canceladas = 0;
+  const hoy = hoy0_(), base = leerBase_(), gps = (() => { try { return leerGPS_(); } catch (e) { return {}; } })();
+  const porCarga = {};
+  base.lineas.forEach(l => { if (l.estado !== 'retirada') (porCarga[l.carga] = porCarga[l.carga] || []).push(l); });
+  const evPorCarga = {};
+  base.eventos.forEach(e => { if (e.carga) (evPorCarga[e.carga] = evPorCarga[e.carga] || []).push(e); });
+  const tc = numP_(prop_('TIPO_CAMBIO'));
+  let canceladas = 0, ocultasEntregadas = 0;
   const cargas = [];
-  Object.keys(porPO).forEach(k => {
-    const L = porPO[k], vivas = L.filter(f => !f.cancel);
-    if (!vivas.length) { canceladas++; return; }
-    const c = carga_(k, vivas, L.length - vivas.length, gps, hoy);
-    const x = ex[k] || {};
-    c.cita = {fecha: x.citaFecha || '', hora: x.citaHora || '', folio: x.folio || ''};
-    c.rate = {mx: x.rateMx || '', us: x.rateUs || '', moneda: x.moneda || 'USD'};
-    c.recorder = x.recorder || '';
+  Object.keys(porCarga).forEach(id => {
+    const todas = porCarga[id], conf = todas.filter(l => l.estado === 'conflicto');
+    const act = todas.filter(l => l.estado !== 'conflicto'), vivas = act.filter(l => l.cancel !== '1');
+    if (!vivas.length && !conf.length) { canceladas++; return; }
+    const c = carga_(base.cargas[id] || {id: id}, vivas.length ? vivas : conf, act.length - vivas.length, evPorCarga[id] || [], gps, hoy, tc, vivas.length ? conf : []);
+    if (c.cerrada && !c.visibleEntregada) { ocultasEntregadas++; return; }
     cargas.push(c);
   });
   const peso = {rojo: 0, ambar: 1, verde: 2, gris: 3};
   cargas.sort((a, b) => (peso[a.sem] - peso[b.sem]) || ((a.proxima || '9') < (b.proxima || '9') ? -1 : 1));
-  const cuenta = s => cargas.filter(c => c.grupo !== 'entregada' && c.sem === s).length;
+  const abiertas = cargas.filter(c => !c.cerrada);
+  let tv = 0, tm = 0, prov = 0;
+  abiertas.forEach(c => { tv += c.dinero.venta; tm += c.dinero.margen; if (c.dinero.estado !== 'final') prov++; });
   return {
-    corte: Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"), fuente,
-    hoy: iso_(hoy),
-    resumen: {riesgo: cuenta('rojo'), vigilar: cuenta('ambar'),
-      sinCarrier: cargas.filter(c => c.grupo !== 'entregada' && c.faltaCarrier).length,
-      sinArrancar: cargas.filter(c => c.grupo === 'semana').length,
-      enTransito: cargas.filter(c => c.grupo === 'transito').length, canceladas},
+    corte: Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"), hoy: iso_(hoy), etapas: ETAPAS, hitos: HITOS, hitosRuta: HITOS_RUTA,
+    resumen: {riesgo: abiertas.filter(c => c.sem === 'rojo').length, vigilar: abiertas.filter(c => c.sem === 'ambar').length,
+      sinCarrier: abiertas.filter(c => c.faltaCarrier).length, enTransito: abiertas.filter(c => c.etapa >= 2 && c.etapa <= 5).length,
+      viejas: abiertas.filter(c => c.vieja).length, conflictos: base.lineas.filter(l => l.estado === 'conflicto' || l.conflicto).length,
+      canceladas, ocultasEntregadas, dinero: {venta: Math.round(tv), margen: Math.round(tm), provisionales: prov}},
     cargas
   };
 }
@@ -180,108 +250,174 @@ function armar_() {
 function primero_(L, k) { const f = L.find(x => x[k]); return f ? f[k] : ''; }
 function todos_(L, k) { return [...new Set(L.map(x => x[k]).filter(Boolean))]; }
 function fechaMin_(L, k) { const d = L.map(x => x[k]).filter(Boolean).sort((a, b) => a - b); return d[0] || null; }
+const CAMPOS_CARGA_PROG = ['tm', 'tu', 'pw', 'ds', 'ship', 'pud', 'pur', 'dv'];
 
-function carga_(k, L, nCancel, gpsMap, hoy) {
-  const cu = primero_(L, 'cu'), cuK = norm_(cu).replace(/[^A-Z]/g, '');
+function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf) {
+  conf = conf || [];
+  const app = String(cx.app || '').split(',').filter(Boolean);
+  // Valor efectivo de cada campo de la carga y de dónde viene (app o PROGRAMA)
+  const fuente = {}, val = {};
+  CAMPOS_CARGA_PROG.forEach(k => {
+    if (app.indexOf(k) >= 0) { val[k] = cx[k] || ''; fuente[k] = 'app'; return; }
+    val[k] = ['ship', 'pud', 'pur', 'dv'].indexOf(k) >= 0 ? iso_(fechaMin_(L, k)) : primero_(L, k);
+    fuente[k] = 'programa';
+  });
+  // Fechas interpretadas o inválidas del PROGRAMA (solo cuentan si la app no las ha confirmado)
+  const interp = {}, invalidas = [];
+  L.forEach(l => {
+    String(l.interp || '').split(';').filter(Boolean).forEach(s => { const m = s.match(/^(\w+)=(.*)>(.*)\|(.*)$/); if (m && fuente[m[1]] === 'programa') interp[m[1]] = {raw: m[2], leida: m[3], otra: m[4]}; });
+    String(l.invalidas || '').split(';').filter(Boolean).forEach(s => { const m = s.match(/^(\w+)=(.*)$/); if (m && (m[1] === 'ship' || fuente[m[1]] === 'programa')) invalidas.push({campo: m[1], raw: m[2]}); });
+  });
+  const cu = primero_(L, 'cu'), cuK = norm_(cu).replace(/[^A-Z]/g, ''), po = primero_(L, 'po');
   const ve = todos_(L, 've'), veUSA = ve.some(v => VEND_USA.some(u => norm_(v).startsWith(u)));
-  const ship = fechaMin_(L, 'ship'), pud = fechaMin_(L, 'pud'), pur = fechaMin_(L, 'pur'), dv = fechaMin_(L, 'dv');
-  const tm = primero_(L, 'tm'), tu = primero_(L, 'tu');
-  const est = s => L.every(f => f[s]) ? L[0][s] : (L.find(f => f[s]) || {})[s] || '';
-  const vs = L.some(f => f.vs === 'SHIPPED') ? 'SHIPPED' : est('vs');
-  const whr = L.some(f => f.whr === 'RECEIVED') ? 'RECEIVED' : est('whr');
-  const whs = L.some(f => f.whs === 'SHIPPED') ? 'SHIPPED' : est('whs');
-  const dl = L.some(f => f.dl === 'REJECTED') ? 'REJECTED' : L.every(f => f.dl === 'DELIVERED') ? 'DELIVERED' : L.some(f => f.dl === 'DELIVERED') ? 'PARCIAL' : est('dl');
-  const g = gpsDe_(gpsMap, L[0].po);
-  const pideMX = PIDE_MX.indexOf(cuK) >= 0 && !veUSA, pideUS = PIDE_US.indexOf(cuK) >= 0;
+  const ruta = cx.ruta || (cuK === 'WMCAM' || CENTROAMERICA.test(val.ds || '') ? 'directa' : 'inco');
+  const pideMX = PIDE_MX.indexOf(cuK) >= 0 && !veUSA, pideUS = ruta === 'inco' && PIDE_US.indexOf(cuK) >= 0;
 
-  // Paso actual de la línea de tiempo
-  const pasos = ['Programada', 'Carrier asignado', 'Salió del empaque', 'En bodega', 'Salió de bodega', 'Entregada'];
-  let paso = 0;
-  if (tm || tu) paso = 1;
-  if (vs === 'SHIPPED' || pur || (g && g.lat)) paso = 2;
-  if (whr === 'RECEIVED') paso = 3;
-  if (whs === 'SHIPPED') paso = 4;
-  if (dl === 'DELIVERED' || (g && g.entregada)) paso = 5;
+  // Hitos: lo último registrado en la app manda; si no hay, se deduce del estatus del PROGRAMA (sin hora).
+  const hit = {};
+  eventos.filter(e => e.tipo === 'hito' || e.tipo === 'anula').sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).forEach(e => {
+    if (e.tipo === 'anula') delete hit[e.hito]; else hit[e.hito] = {cuando: e.cuando, autor: e.autor, texto: e.texto, fuente: 'app'};
+  });
+  const st = k => L.some(l => l[k] === (k === 'whr' ? 'RECEIVED' : 'SHIPPED'));
+  const ded = (h, cond) => { if (!hit[h] && cond) hit[h] = {cuando: '', fuente: 'programa'}; };
+  ded('salio_empaque', st('vs'));
+  if (ruta === 'inco') { ded('recibido_inco', st('whr')); ded('salio_inco', st('whs') || !!val.pur); }
+  const dls = L.map(l => l.dl);
+  let resultado = cx.resultado || '';
+  if (!hit.entrega) {
+    if (dls.indexOf('REJECTED') >= 0) { resultado = 'rechazada'; hit.entrega = {cuando: '', fuente: 'programa', texto: 'REJECTED en DLVD'}; }
+    else if (dls.every(x => x === 'DELIVERED')) { resultado = 'entregada'; hit.entrega = {cuando: '', fuente: 'programa'}; }
+    else if (dls.some(x => x === 'DELIVERED')) { resultado = 'parcial'; hit.entrega = {cuando: '', fuente: 'programa', texto: 'Solo algunas líneas dicen DELIVERED'}; }
+  }
+  let etapa = (val.tm || val.tu) ? 1 : 0;
+  Object.keys(hit).forEach(h => { if (HITOS[h] && HITOS[h].etapa > etapa && h !== 'cerrada') etapa = HITOS[h].etapa; });
+  const problema = resultado === 'rechazada' || resultado === 'parcial';
+  const cerrada = (etapa === 6 && !problema) || !!hit.cerrada;
 
-  // Grupo: en tránsito / se mueve hoy / esta semana / entregada
-  let grupo;
-  if (paso === 5) grupo = 'entregada';
-  else if (paso >= 2) grupo = 'transito';
-  else if (ship && dias_(ship, hoy) <= 0) grupo = 'hoy';
-  else if (pud && dias_(pud, hoy) <= 0) grupo = 'hoy';
-  else grupo = 'semana';
+  // Tiempos por tramo (horas), solo con horas reales registradas
+  const t = h => hit[h] && hit[h].cuando ? new Date(hit[h].cuando) : null, horas = (a, b) => a && b ? Math.round((b - a) / 36e5) : null;
+  const ahora = new Date();
+  const tramos = {mx: horas(t('salio_empaque'), t('recibido_inco') || t('cruce')),
+    inco: t('recibido_inco') ? horas(t('recibido_inco'), t('salio_inco') || ahora) : null,
+    usa: horas(t('salio_inco') || t('cruce'), t('llego_cd') || t('entrega'))};
+  const enIncoHoras = etapa === 3 && t('recibido_inco') ? horas(t('recibido_inco'), ahora) : null;
 
-  // Semáforo y motivo (el primer motivo rojo manda; luego ámbar)
-  const rojo = [], ambar = [];
-  const dS = ship ? dias_(ship, hoy) : null, dP = pud ? dias_(pud, hoy) : null, dD = dv ? dias_(dv, hoy) : null;
+  const ship = isoAFecha_(val.ship), pud = isoAFecha_(val.pud), dv = isoAFecha_(val.dv), cita = isoAFecha_(cx.citaFecha);
+  const sinFecha = !ship, vieja = !cerrada && !!ship && dias_(ship, hoy) < -DIAS_VIEJA;
+  const entregaDia = hit.entrega && hit.entrega.cuando ? new Date(hit.entrega.cuando) : dv;
+  const visibleEntregada = !cerrada || problema || (entregaDia && dias_(entregaDia, hoy) >= -DIAS_ENTREGADA_VISIBLE);
+  const g = gpsDe_(gpsMap, po), gEdad = g ? edadGPS_(g.ultimo) : null;
+
+  // Excepciones: cada una con nivel, responsable, próxima acción y vencimiento
+  const ex = [], add = (nivel, texto, resp, accion, vence) => ex.push({nivel, texto, resp, accion, vence: vence ? (typeof vence === 'string' ? vence : iso_(vence)) : iso_(hoy)});
   const cuando = d => d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : d < 0 ? 'hace ' + (-d) + ' días' : 'en ' + d + ' días';
-  if (dl === 'REJECTED') rojo.push('Rechazada por el cliente (REJECTED en DLVD)');
-  if (g && /atender/i.test(g.sem) && grupo !== 'entregada') rojo.push(g.alerta || 'El GPS marca «Atender»');
-  const fechaRara = dv && ship && dias_(dv, ship) < -1;
-  if (grupo !== 'entregada') {
-    if (paso < 2 && pideMX && !tm && dS !== null && dS <= 1) rojo.push('Sale ' + cuando(dS) + ' y no tiene carrier MX');
-    else if (paso < 2 && pideMX && !tm && dS !== null && dS <= 3) ambar.push('Sale ' + cuando(dS) + ' y todavía no tiene carrier MX');
-    const ref = dP !== null ? dP : (dS !== null ? dS + 1 : null);
-    if (paso < 4 && pideUS && !tu && ref !== null && ref <= 1) rojo.push('Se recoge en bodega ' + cuando(ref) + ' y no tiene carrier USA');
-    else if (paso < 4 && pideUS && !tu && ref !== null && ref <= 3) ambar.push('Se recoge en bodega ' + cuando(ref) + ' y todavía no tiene carrier USA');
-    if (fechaRara) ambar.push('DLV DATE (' + Utilities.formatDate(dv, TZ, 'd MMM') + ') es antes que la salida: revisar la fecha');
-    else if (dD !== null && dD <= -2 && paso >= 2) rojo.push('La entrega era ' + cuando(dD) + ' y no está marcada DELIVERED');
-    else if (dD !== null && dD < 0) ambar.push('La entrega era ' + cuando(dD) + ': falta marcar DELIVERED');
-    if (grupo === 'hoy' && dS !== null && dS < 0) ambar.push('Salida era ' + cuando(dS) + ' y no aparece como SHIPPED');
-    if (g && /vigilar/i.test(g.sem)) ambar.push(g.alerta || 'El GPS marca «Vigilar»');
-    if (grupo === 'transito' && g && g.tieneLiga === false) ambar.push('En tránsito sin liga de GPS');
-    if (grupo === 'transito' && !g && PIDE_MX.indexOf(cuK) >= 0) ambar.push('En tránsito y no está en la hoja de GPS');
-    if (dD === 0 && !rojo.length) ambar.push('Se entrega hoy');
+  const dS = ship ? dias_(ship, hoy) : null, dP = pud ? dias_(pud, hoy) : null, dD = dv && !interp.dv ? dias_(dv, hoy) : null;
+  if (resultado === 'rechazada' && !hit.cerrada) add('rojo', 'Rechazada por el cliente' + (hit.entrega && hit.entrega.texto ? ' · ' + hit.entrega.texto : ''), 'Logística', 'Documentar rechazo, definir destino del producto y cerrar el caso');
+  if (resultado === 'parcial' && !hit.cerrada) add('rojo', 'Entrega parcial' + (cx.cajasAceptadas || cx.cajasRechazadas ? ': ' + (cx.cajasAceptadas || '?') + ' aceptadas / ' + (cx.cajasRechazadas || '?') + ' rechazadas' : ''), 'Logística', 'Registrar cajas aceptadas y rechazadas y cerrar el caso');
+  if (!cerrada) {
+    if (g && /atender/i.test(g.sem)) add('rojo', g.alerta || 'El GPS marca «Atender»', 'Logística', 'Llamar al operador');
+    if (etapa < 2 && pideMX && !val.tm && dS !== null && dS <= 1) add('rojo', 'Sale ' + cuando(dS) + ' y no tiene carrier MX', 'Logística', 'Asignar carrier MX', ship);
+    else if (etapa < 2 && pideMX && !val.tm && dS !== null && dS <= 3) add('ambar', 'Sale ' + cuando(dS) + ' y todavía no tiene carrier MX', 'Logística', 'Asignar carrier MX', ship);
+    const ref = dP !== null && !interp.pud ? dP : (dS !== null ? dS + 1 : null);
+    if (etapa < 4 && pideUS && !val.tu && ref !== null && ref <= 1) add('rojo', 'Se recoge en INCO ' + cuando(ref) + ' y no tiene carrier USA', 'Logística', 'Asignar carrier USA', pud || ship);
+    else if (etapa < 4 && pideUS && !val.tu && ref !== null && ref <= 3) add('ambar', 'Se recoge en INCO ' + cuando(ref) + ' y todavía no tiene carrier USA', 'Logística', 'Asignar carrier USA', pud || ship);
+    if (dv && ship && !interp.dv && dias_(dv, ship) < -1) add('ambar', 'La fecha de entrega (' + iso_(dv) + ') es antes que la salida', 'Captura', 'Corregir la fecha de entrega');
+    else if (dD !== null && dD <= -2 && etapa >= 2) add('rojo', 'La entrega era ' + cuando(dD) + ' y no hay resultado de entrega', 'Logística', 'Confirmar entrega y registrar el resultado', dv);
+    else if (dD !== null && dD < 0 && etapa >= 2) add('ambar', 'La entrega era ' + cuando(dD) + ': falta registrar el resultado', 'Logística', 'Registrar resultado de entrega', dv);
+    if (etapa < 2 && dS !== null && dS < 0) add('ambar', 'Salida era ' + cuando(dS) + ' y no hay registro de que salió del empaque', 'Logística', 'Confirmar si salió del empaque');
+    if (enIncoHoras !== null && enIncoHoras > HORAS_INCO_ALERTA) add('ambar', 'Lleva ' + Math.round(enIncoHoras / 24 * 10) / 10 + ' días en INCO', 'Logística', 'Programar salida de INCO');
+    if (PIDE_CITA.indexOf(cuK) >= 0 && dv && !interp.dv && !cx.folio && dD !== null && dD <= 2) add('ambar', 'Sin folio de cita y entrega ' + cuando(dD), 'Citas', 'Agendar cita y capturar folio', new Date(dv.getTime() - 2 * 864e5));
+    if (g && /vigilar/i.test(g.sem)) add('ambar', g.alerta || 'El GPS marca «Vigilar»', 'Logística', 'Revisar con el carrier');
+    if (etapa >= 2 && etapa <= 4 && !g && pideMX) add('ambar', 'En tránsito y sin GPS registrado', 'Logística', 'Pedir liga de GPS y pegarla en la hoja de GPS');
+    if (!po) add('ambar', 'Fila sin PO# en el PROGRAMA', 'Captura', 'Capturar el PO');
+    if (ve.some(v => /\?/.test(v)) || !ve.length) add('ambar', 'Productor sin confirmar', 'Captura', 'Confirmar productor');
   }
-  if (dl === 'PARCIAL') ambar.push('Entrega parcial: no todas las líneas dicen DELIVERED');
-  if (L.some(f => f.color === 'rojo')) rojo.push('Pintada en rojo en el PROGRAMA');
-  else if (L.some(f => f.color === 'amarillo')) ambar.push('Pintada en amarillo en el PROGRAMA: hay que checarla');
-  if (grupo !== 'entregada') {
-    if (!L[0].po) ambar.push('Fila sin PO# en el PROGRAMA');
-    if (ve.some(v => /\?/.test(v)) || !ve.length) ambar.push('Productor sin confirmar');
-  }
+  Object.keys(interp).forEach(k => add('ambar', 'Fecha ' + NOMBRE_FECHA[k] + ' «' + interp[k].raw + '» interpretada como ' + interp[k].leida + ' (podría ser ' + interp[k].otra + ')', 'Captura', 'Confirmar la fecha en la carga'));
+  invalidas.forEach(x => add('ambar', 'Fecha ' + (NOMBRE_FECHA[x.campo] || x.campo) + ' inválida en el PROGRAMA: «' + x.raw + '»', 'Captura', 'Corregir la fecha'));
+  if (conf.length || L.some(l => l.estado === 'conflicto' || l.conflicto)) add('ambar', 'Hay líneas que podrían estar duplicadas (PROGRAMA y app)', 'Captura', 'Revisar y resolver el conflicto en la carga');
+  if (L.some(l => l.color === 'rojo')) add('rojo', 'Pintada en rojo en el PROGRAMA', 'Captura', 'Revisar con quien la pintó');
+  else if (L.some(l => l.color === 'amarillo')) add('ambar', 'Pintada en amarillo en el PROGRAMA: hay que checarla', 'Captura', 'Revisar con quien la pintó');
+  if (!cerrada && etapa === 5 && !problema && dD === 0) add('ambar', 'Se entrega hoy', 'Logística', 'Registrar resultado de entrega');
 
+  const rojos = ex.filter(x => x.nivel === 'rojo'), ambar = ex.filter(x => x.nivel === 'ambar');
   let sem = 'verde', motivo = 'Todo en orden';
-  if (rojo.length) { sem = 'rojo'; motivo = rojo[0]; }
-  else if (ambar.length) { sem = 'ambar'; motivo = ambar[0]; }
-  else if (grupo === 'semana') { sem = 'gris'; motivo = 'Sale ' + cuando(dS) + ' · sin pendientes por ahora'; }
-  else if (grupo === 'entregada') motivo = 'Entregada' + (dv ? ' · ' + Utilities.formatDate(dv, TZ, 'd MMM') : '');
+  if (rojos.length) { sem = 'rojo'; motivo = rojos[0].texto; }
+  else if (ambar.length) { sem = 'ambar'; motivo = ambar[0].texto; }
+  else if (etapa < 2 && dS !== null && dS > 0) { sem = 'gris'; motivo = 'Sale ' + cuando(dS) + ' · sin pendientes por ahora'; }
+  else if (cerrada) motivo = 'Entregada' + (dv ? ' · ' + iso_(dv) : '');
 
-  const cajas = L.reduce((s, f) => s + (parseFloat(String(f.q).replace(/[^\d.]/g, '')) || 0), 0);
+  const dinero = dinero_(L, cx, ruta, tc);
+  const cajas = L.reduce((s, l) => s + (numP_(l.q) || 0), 0);
+  const lineas = L.map(l => ({id: l.id, rev: +(l.rev || 0), item: l.item, q: l.q, de: l.de, ve: l.ve, compra: l.compra, venta: l.venta,
+    margen: dinero.porLinea[l.id], fila: l.fila, origen: l.origen, estado: l.estado, conflicto: l.conflicto || '', app: l.app || ''}));
+  delete dinero.porLinea;
   return {
-    id: k, po: L[0].po || '(sin PO)', cliente: cu, clienteNombre: CLIENTES[cuK] || cu,
-    productor: ve.join(' / '), destino: primero_(L, 'ds'), bodega: primero_(L, 'pw'),
-    ship: iso_(ship), pu: iso_(pud), puReal: iso_(pur), entrega: iso_(dv),
-    proxima: iso_(grupo === 'transito' ? (dv || pud) : (ship || pud)),
-    carrierMX: tm, carrierUS: tu, pideMX, pideUS,
-    faltaCarrier: grupo !== 'entregada' && ((pideMX && !tm) || (pideUS && !tu)),
-    estatus: {vendor: vs, bodegaRecibio: whr, bodega: whs, entrega: dl},
-    pasos, paso, grupo, sem, motivo, motivos: rojo.concat(ambar),
-    cajas, lineas: L.map(f => ({item: f.item, q: f.q, de: f.de, ve: f.ve, compra: f.compra, venta: f.venta, margen: margen_(f), fila: f.fila})), lineasCanceladas: nCancel,
-    dinero: dinero_(L),
+    id: cx.id, rev: +(cx.rev || 0), po: po || '(sin PO)', cliente: cu, clienteNombre: CLIENTES[cuK] || cu, ruta,
+    productor: ve.join(' / '), destino: val.ds, bodega: val.pw, ship: val.ship, pu: val.pud, puReal: val.pur, entrega: val.dv,
+    proxima: etapa >= 2 ? (val.dv || val.pud) : (val.ship || val.pud),
+    carrierMX: val.tm, carrierUS: val.tu, pideMX, pideUS, fuente, interp, invalidas,
+    faltaCarrier: !cerrada && ((pideMX && !val.tm && etapa < 2) || (pideUS && !val.tu && etapa < 4)),
+    etapa, hitos: hit, resultado, cajasAceptadas: cx.cajasAceptadas || '', cajasRechazadas: cx.cajasRechazadas || '',
+    tramos, enIncoHoras, cerrada, problema, vieja, sinFecha, visibleEntregada,
+    sem, motivo, excepciones: ex,
+    cita: {fecha: cx.citaFecha || '', hora: cx.citaHora || '', folio: cx.folio || ''}, recorder: cx.recorder || '', responsable: cx.responsable || '',
+    rates: {mxCot: cx.rateMxCot || '', mxReal: cx.rateMxReal || '', usCot: cx.rateUsCot || '', usReal: cx.rateUsReal || '', monedaMx: cx.monedaMx || '', monedaUs: cx.monedaUs || ''},
+    cajas, dinero,
+    lineas, lineasCanceladas: nCancel,
+    lineasConflicto: conf.map(l => ({id: l.id, item: l.item, q: l.q, de: l.de, fila: l.fila, conflicto: l.conflicto})),
     oc: todos_(L, 'oc').join(', '), puNum: todos_(L, 'pun').join(', '), factura: todos_(L, 'inv').join(', '),
-    poCliente: todos_(L, 'cpo').join(', '), owner: todos_(L, 'ow').join(', '),
-    comentarios: todos_(L, 'cm'),
-    gps: g ? {donde: g.donde, estado: g.estado, ultimo: g.ultimo, sem: g.sem, alerta: g.alerta, lat: g.lat, lon: g.lon, liga: g.tieneLiga} : null,
-    filas: L.map(f => f.fila)
+    poCliente: todos_(L, 'cpo').join(', '), owner: todos_(L, 'ow').join(', '), comentarios: todos_(L, 'cm'),
+    gps: g ? {donde: g.donde, estado: g.estado, ultimo: g.ultimo, edadMin: gEdad, sem: g.sem, alerta: g.alerta, lat: g.lat, lon: g.lon, liga: g.tieneLiga} : null,
+    filas: L.map(l => l.fila).filter(Boolean)
   };
 }
+const NOMBRE_FECHA = {ship: 'de salida', pud: 'de recolección', pur: 'de recolección real', dv: 'de entrega'};
 
-/* Margen por caja = venta − compra − caja/bolsa − I&O/CHB − RM − flete MX − flete USA */
-const numP_ = s => { const n = parseFloat(String(s || '').replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(n) ? null : n; };
-function margen_(f) {
-  const v = numP_(f.venta), c = numP_(f.compra); if (v === null || c === null) return null;
-  return v - c - ['boxbag', 'iochb', 'rm', 'mxf', 'usf'].reduce((s, k) => s + (numP_(f[k]) || 0), 0);
-}
-function dinero_(L) {
-  let venta = 0, margen = 0, completo = true;
-  L.forEach(f => { const q = numP_(f.q) || 0, v = numP_(f.venta), m = margen_(f); if (v === null || m === null) completo = false; venta += (v || 0) * q; margen += (m || 0) * q; });
-  return {venta: Math.round(venta), margen: Math.round(margen), completo};
+/* ---------------- Margen ----------------
+   Regla: margen por caja = venta − compra − caja/bolsa − I&O/CHB − RM − flete MX por caja − flete USA por caja.
+   Flete por caja = rate de la carga (real si existe; si no, cotizado) ÷ cajas de la carga (prorrateo por caja).
+   Un rate en MXN se convierte a USD con el tipo de cambio configurado (TIPO_CAMBIO). Sin rate en la app se usa
+   el flete por caja del PROGRAMA (MX freight / US Freight). Si falta compra, venta o algún flete requerido, el
+   margen es PROVISIONAL y se dice qué falta: el faltante no se cuenta como cero en silencio.
+   Caja/bolsa, I&O/CHB y RM vacíos sí cuentan como cero y así se muestra en la carga. */
+function dinero_(L, cx, ruta, tc) {
+  const cajas = L.reduce((s, l) => s + (numP_(l.q) || 0), 0), falta = [], nota = [];
+  const flete = (tramo, real, cot, mon) => {
+    const r = numP_(real), c = numP_(cot), v = r !== null ? r : c;
+    if (v === null) return null;
+    if (r === null) nota.push('flete ' + tramo + ' cotizado (falta el real)');
+    if (!mon) { falta.push('moneda del flete ' + tramo); return {caja: null, real: r !== null}; }
+    if (mon === 'MXN') { if (!tc) { falta.push('tipo de cambio para flete ' + tramo); return {caja: null, real: r !== null}; } return {caja: v / tc / (cajas || 1), real: r !== null}; }
+    return {caja: v / (cajas || 1), real: r !== null};
+  };
+  const fMx = flete('MX', cx.rateMxReal, cx.rateMxCot, cx.monedaMx), fUs = flete('USA', cx.rateUsReal, cx.rateUsCot, cx.monedaUs);
+  const porLinea = {};
+  let venta = 0, margen = 0, completo = true, sinCalc = 0;
+  L.forEach(l => {
+    const q = numP_(l.q) || 0, v = numP_(l.venta), co = numP_(l.compra);
+    let fm = fMx ? fMx.caja : numP_(l.mxf), fu = fUs ? fUs.caja : numP_(l.usf);
+    const faltaL = [];
+    if (v === null) faltaL.push('venta'); if (co === null) faltaL.push('compra');
+    if (fm === null && !(fMx && fMx.caja === null)) faltaL.push('flete MX');
+    if (fu === null && ruta === 'inco' && !(fUs && fUs.caja === null)) faltaL.push('flete USA');
+    if ((fMx && fMx.caja === null) || (fUs && fUs.caja === null)) faltaL.push('flete sin convertir');
+    // Sin venta o sin compra no hay margen que mostrar (no se finge con ceros); sin flete se calcula y se marca provisional
+    const m = v === null || co === null ? null : v - co - (fm || 0) - (fu || 0) - ['boxbag', 'iochb', 'rm'].reduce((s, k) => s + (numP_(l[k]) || 0), 0);
+    porLinea[l.id] = {caja: m === null ? null : Math.round(m * 100) / 100, provisional: faltaL.length > 0, falta: faltaL};
+    faltaL.forEach(x => { const t = x + ' (' + (l.de || l.item) + ')'; if (falta.indexOf(t) < 0) falta.push(t); });
+    if (faltaL.length) completo = false;
+    venta += (v || 0) * q; if (m !== null) margen += m * q; else sinCalc++;
+  });
+  if ((fMx && !fMx.real) || (fUs && !fUs.real) || falta.length) completo = false;
+  const fc = f => f && f.caja !== null ? Math.round(f.caja * 100) / 100 : null;
+  if (sinCalc) nota.push(sinCalc + ' línea(s) sin margen por falta de compra o venta: no suman al margen');
+  return {venta: Math.round(venta), margen: Math.round(margen), estado: completo ? 'final' : 'provisional', falta, nota, cajas,
+    fleteCaja: {mx: fc(fMx), us: fc(fUs)}, porLinea};
 }
 
 /* Para probar desde el editor: Ejecutar → probar */
 function probar() {
   const d = JSON.parse(datos(true));
-  console.log(JSON.stringify(d.resumen));
-  d.cargas.slice(0, 15).forEach(c => console.log([c.sem, c.grupo, c.po, c.cliente, c.ship, c.entrega, c.carrierMX, c.carrierUS, c.motivo].join(' | ')));
+  console.log(JSON.stringify(d.resumen), JSON.stringify(d.sync));
+  d.cargas.slice(0, 15).forEach(c => console.log([c.sem, ETAPAS[c.etapa], c.po, c.cliente, c.ship, c.entrega, c.carrierMX, c.carrierUS, c.motivo].join(' | ')));
 }

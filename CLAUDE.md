@@ -51,3 +51,9 @@ Open-Meteo (clima), NWS (alertas EUA), CBP (puentes), TomTom (incidentes; llave 
 ## No hacer
 - No subir ligas de GPS, la clave del web app ni correos a este repo (es público).
 - No borrar filas de la hoja desde el script; no cambiar el orden de columnas A–C.
+
+## TMS (carpeta `tms/`)
+App de operación de Babia en Google Apps Script (no es la pantalla de la TV). Lee el PROGRAMA y la hoja de GPS solo en lectura; guarda lo suyo en la base «TMS Babia · operación». Guía completa: `tms/LEEME.md`; piloto: `tms/PILOTO.md`.
+- Editar `tms/app.html` y correr `python3 tms/build.py` (genera `Index.html`). Pegar `Code.gs`, `Base.gs` e `Index.html` en el proyecto de Apps Script.
+- Antes de subir: `node tms/pruebas/casos.js` y `node tms/pruebas/migracion.js` deben pasar.
+- No poner correos de personas en el repo: los usuarios y roles van en la pestaña `usuarios` de la base.

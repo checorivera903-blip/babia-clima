@@ -30,7 +30,7 @@ button{cursor:pointer}
 .tabs button:hover{color:var(--texto)}
 .tabs button[aria-current="page"]{background:var(--panel2);color:var(--texto);box-shadow:inset 0 -2px 0 var(--lima)}
 .der{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--tenue)}
-.btn{border:1px solid var(--linea);background:var(--panel);border-radius:9px;padding:7px 12px;font-weight:600}
+.btn{border:1px solid var(--linea);background:var(--panel);border-radius:9px;padding:7px 12px;font-weight:600;white-space:nowrap}
 .btn:hover{border-color:#3a4d45}
 .btn.prim{background:var(--lima);color:#122010;border-color:var(--lima)}
 .btn.prim:hover{filter:brightness(1.06)}
@@ -127,7 +127,8 @@ table.prog{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowr
 .panel{position:fixed;top:0;right:0;bottom:0;width:min(1060px,100%);background:var(--fondo);border-left:1px solid var(--linea);z-index:90;overflow:auto;transform:translateX(100%);transition:transform .22s ease}
 .abierto .velo{display:block} .abierto .panel{transform:none}
 @media (prefers-reduced-motion:reduce){.panel{transition:none}}
-.p-cab{background:var(--panel);border-bottom:1px solid var(--linea);padding:18px 24px;position:sticky;top:0;z-index:3}
+.p-cab{background:var(--panel);border-bottom:1px solid var(--linea);padding:18px 24px}
+[hidden]{display:none!important}
 .p-cab .cerrar{float:right}
 .p-cab h2{font:800 34px/1 var(--disp);margin:0;letter-spacing:-.02em}
 .p-cab .sub{color:var(--tenue);margin-top:6px}
@@ -201,6 +202,7 @@ input[type=date]{color-scheme:dark}
 @media (max-width:900px){
   .barra{padding:0 12px;gap:8px;height:auto;min-height:56px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
   .marca span,.der .txt{display:none}
+  .der{flex-wrap:wrap;gap:6px;justify-content:flex-end}
   .tabs{order:3;width:100%;overflow-x:auto;margin:0}
   main{padding:18px 12px 70px}
   .dia h1{font-size:30px}
@@ -215,6 +217,46 @@ input[type=date]{color-scheme:dark}
   .form{grid-template-columns:1fr}
   .u-grid{grid-template-columns:1fr;height:auto} #mapa{height:58vh}
 }
+
+/* v2 */
+.sync{font-size:12.5px;padding:4px 9px;border-radius:20px;border:1px solid var(--linea);white-space:nowrap}
+.sync.mal{border-color:var(--rojo);color:var(--rojo);background:rgba(255,107,94,.1)}
+.yo{cursor:default}
+.aviso{background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.35);color:var(--ambar);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-weight:600}
+.aviso button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;padding:0}
+.aviso.rojo{background:rgba(255,107,94,.1);border-color:rgba(255,107,94,.4);color:var(--rojo)}
+.kanban{grid-template-columns:repeat(7,minmax(210px,1fr))}
+.fuente{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;letter-spacing:.02em}
+.fuente.app{background:rgba(143,227,255,.15);color:var(--hielo)}
+.fuente.programa{background:#1f2d27;color:var(--tenue)}
+.lib{background:none;border:0;color:var(--tenue);font-size:11.5px;text-decoration:underline;padding:0;margin-left:6px}
+.interp{display:block;color:var(--ambar);font-size:12px;font-weight:600;margin-top:3px}
+.exl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.exl li{font-size:13.5px;display:grid;grid-template-columns:12px 1fr;gap:8px;align-items:start}
+.exl li .pt{margin-top:5px}
+.exl small{display:block;color:var(--tenue)}
+.hit{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--linea)}
+.hit:first-child{border-top:0}
+.hit .bola{width:14px;height:14px;border-radius:50%;background:#33443d;margin-top:4px}
+.hit.hecho .bola{background:var(--lima)} .hit.prog .bola{background:transparent;border:2px solid var(--lima)}
+.hit b{font-weight:700} .hit small{display:block;color:var(--tenue);font-size:12.5px}
+.hit .acc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hit input,.hit select{background:var(--fondo);border:1px solid var(--linea);border-radius:8px;padding:6px 8px;color:var(--texto);font-size:13px;color-scheme:dark}
+.hit input.num{width:80px}
+.mini-btn{border:1px solid var(--linea);background:var(--panel2);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px}
+.mini-btn.prim{background:var(--lima);color:#122010;border-color:var(--lima)}
+.tramos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.prov{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:rgba(255,181,71,.14);color:var(--ambar)}
+.fin{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:rgba(200,241,105,.12);color:var(--lima)}
+.ex-tabla td{vertical-align:top;white-space:normal}
+.ex-tabla td.n{white-space:nowrap}
+.vencida{color:var(--rojo);font-weight:700}
+.edit{cursor:text;border-bottom:1px dashed #3a4d45}
+.edit:hover{background:#1c2a24}
+.prog input{width:100%;min-width:70px;background:var(--fondo);border:1px solid var(--lima);border-radius:6px;padding:4px 6px;color:var(--texto)}
+.conf{background:rgba(255,181,71,.08)}
+.chk{width:18px;height:18px;accent-color:var(--lima)}
+textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--texto);border:1px solid var(--linea);border-radius:10px;padding:12px;font:13.5px/1.5 ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -223,14 +265,16 @@ input[type=date]{color-scheme:dark}
   <nav class="tabs" aria-label="Secciones">
     <button data-vista="tablero" aria-current="page">Tablero</button>
     <button data-vista="cargas">Cargas</button>
+    <button data-vista="excepciones">Excepciones</button>
     <button data-vista="programa">Programa</button>
     <button data-vista="unidades">Unidades</button>
   </nav>
   <div class="der">
-    <span class="txt" id="corte">Cargando…</span>
-    <button class="yo" id="yo" title="Cambiar quién está capturando">—</button>
+    <span class="sync" id="sync">Leyendo…</span>
+    <span class="yo txt" id="yo"></span>
     <button class="btn" id="recargar">Actualizar</button>
-    <button class="btn prim" id="nueva">+ Orden nueva</button>
+    <button class="btn" id="corteBtn">Corte</button>
+    <button class="btn prim" id="nueva" hidden>+ Orden nueva</button>
   </div>
 </header>
 
@@ -245,52 +289,45 @@ input[type=date]{color-scheme:dark}
 window.onerror = (m, u, l) => { const a = document.getElementById('app'); if (a) a.insertAdjacentHTML('afterbegin', '<div class="error">Error en la pantalla: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ')</div>'); };
 </script>
 <script>
-const S = {datos: null, cat: null, vista: 'tablero', filtro: '', cliente: '', soloSem: '', abierta: null, quien: ''};
+const S = {datos: null, cat: null, vista: 'tablero', filtro: '', cliente: '', soloSem: '', resp: '', abierta: null};
 const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const DIA = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-const ESTADO = ['Programada','Carrier asignado','Salió del empaque','En bodega','Salió de bodega','Entregada'];
-const PERSONAS = ['Sergio','Michel','Jorge','Iván','Alejandra','Paulina','Ricardo'];
-const fecha = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return d + ' ' + MES[m-1]; };
-const relativo = iso => {
-  if (!iso || !S.datos) return '';
-  const d = Math.round((new Date(iso + 'T12:00') - new Date(S.datos.hoy + 'T12:00')) / 864e5);
-  return d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : fecha(iso);
-};
+const ROL = {admin: 'Administrador', direccion: 'Dirección', captura: 'Captura', logistica: 'Logística', citas: 'Citas', consulta: 'Consulta'};
+const fecha = iso => { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return d + ' ' + MES[m - 1]; };
+const hora = iso => iso && iso.length > 10 ? iso.slice(11, 16) : '';
+const dDias = iso => Math.round((new Date(iso.slice(0, 10) + 'T12:00') - new Date(S.datos.hoy + 'T12:00')) / 864e5);
+const relativo = iso => { if (!iso || !S.datos) return ''; const d = dDias(iso); return d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : fecha(iso); };
 const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('es-MX');
 const num = s => { const n = parseFloat(String(s == null ? '' : s).replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(n) ? null : n; };
-function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
+const P = k => S.datos && S.datos.usuario.p && S.datos.usuario.p[k];
+const ahoraLocal = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms || 2800); }
 function llamar(fn, ...args) {
   return new Promise((ok, mal) => {
     if (!(window.google && google.script)) return mal(new Error('Sin conexión con el servidor'));
     google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args);
   });
 }
-
-/* ---------- Quién captura ---------- */
-function leerQuien() { try { S.quien = localStorage.getItem('tms_quien') || ''; } catch (e) {} $('#yo').textContent = S.quien || '¿Quién eres?'; }
-function pedirQuien(despues) {
-  $('#modalc').innerHTML = `<h2>¿Quién eres?</h2><p class="nota">Tu nombre queda en el historial de cada cambio que hagas.</p>
-    <div class="quien">${PERSONAS.map(p => `<button data-p="${p}">${p}</button>`).join('')}</div>`;
-  $('#modal').classList.add('ver');
-  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-    S.quien = b.dataset.p; try { localStorage.setItem('tms_quien', S.quien); } catch (e) {}
-    $('#yo').textContent = S.quien; cerrarModal(); if (despues) despues();
-  });
-}
-const conQuien = f => S.quien ? f() : pedirQuien(f);
 function cerrarModal() { $('#modal').classList.remove('ver'); }
 
 /* ---------- Datos ---------- */
 function cargar(forzar) {
-  $('#corte').textContent = 'Leyendo…';
-  if (window.google && google.script) {
-    google.script.run.withSuccessHandler(t => recibir(JSON.parse(t))).withFailureHandler(fallo).datos(!!forzar);
-  } else if (window.DEMO) recibir(window.DEMO);
+  $('#sync').textContent = 'Leyendo…';
+  if (window.google && google.script) google.script.run.withSuccessHandler(t => recibir(JSON.parse(t))).withFailureHandler(fallo).datos(!!forzar);
+  else if (window.DEMO) recibir(window.DEMO);
 }
-function recibir(d) { S.datos = d; pintar(); if (S.abierta) abrir(S.abierta, true); }
-function fallo(e) { $('#app').innerHTML = '<div class="error">No pude leer la operación: ' + esc(e && e.message || e) + '. Intenta con «Actualizar».</div>'; $('#corte').textContent = 'Sin datos'; }
+function recibir(d) {
+  S.datos = d;
+  $('#yo').textContent = d.usuario.nombre + ' · ' + (ROL[d.usuario.rol] || d.usuario.rol);
+  $('#nueva').hidden = !P('capturar');
+  const s = d.sync || {}, sy = $('#sync');
+  if (s.error) { sy.className = 'sync mal'; sy.textContent = 'Falló la lectura del PROGRAMA'; sy.title = s.error + ' (' + s.errorEn + ')'; }
+  else { sy.className = 'sync'; sy.textContent = 'PROGRAMA leído ' + (s.ok ? s.ok.slice(11, 16) : '—'); sy.title = s.disparador ? 'Se lee solo cada 5 minutos' : 'Se lee al abrir o actualizar (sin disparador automático)'; }
+  pintar(); if (S.abierta) abrir(S.abierta, true);
+}
+function fallo(e) { $('#app').innerHTML = '<div class="error">No pude leer la operación: ' + esc(e && e.message || e) + '</div>'; $('#sync').textContent = 'Sin datos'; }
 function catalogo() {
   if (S.cat) return Promise.resolve(S.cat);
   if (window.CAT) return Promise.resolve(S.cat = window.CAT);
@@ -299,14 +336,9 @@ function catalogo() {
 
 /* ---------- Vistas ---------- */
 function pintar() {
-  const d = S.datos; if (!d) return;
-  const t = new Date(d.corte);
-  $('#corte').textContent = 'Corte ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+  if (!S.datos) return;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.vista === S.vista ? 'page' : 'false'));
-  if (S.vista === 'unidades') return vistaUnidades();
-  if (S.vista === 'programa') return vistaPrograma();
-  if (S.vista === 'cargas') return vistaCargas();
-  vistaTablero();
+  ({tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades}[S.vista] || vistaTablero)();
 }
 function filtrar(c) {
   const q = S.filtro.trim().toLowerCase();
@@ -315,14 +347,18 @@ function filtrar(c) {
   if (S.soloSem === 'rojo' && c.sem !== 'rojo') return false;
   if (S.soloSem === 'ambar' && c.sem !== 'ambar') return false;
   if (S.soloSem === 'carrier' && !c.faltaCarrier) return false;
-  if (S.soloSem === 'transito' && c.grupo !== 'transito') return false;
+  if (S.soloSem === 'transito' && !(c.etapa >= 2 && c.etapa <= 5)) return false;
   return true;
 }
 function encabezado(titulo) {
-  const d = S.datos, r = d.resumen, h = new Date(d.hoy + 'T12:00'), todas = d.cargas;
-  const clientes = [...new Set(todas.filter(c => c.grupo !== 'entregada').map(c => c.cliente).filter(Boolean))].sort();
-  return `<section class="dia">
-    <h1>${titulo}<small>${DIA[h.getDay()]} ${h.getDate()} de ${MES[h.getMonth()]} · ${todas.filter(c => c.grupo !== 'entregada').length} cargas abiertas</small></h1>
+  const d = S.datos, r = d.resumen, h = new Date(d.hoy + 'T12:00');
+  const abiertas = d.cargas.filter(c => !c.cerrada);
+  const clientes = [...new Set(abiertas.map(c => c.cliente).filter(Boolean))].sort();
+  let avisos = '';
+  if (d.sync && d.sync.error) avisos += `<div class="aviso rojo">No se pudo leer el PROGRAMA (${esc(d.sync.errorEn)}): ${esc(d.sync.error)}. Lo que ves es la última lectura buena (${esc(d.sync.ok || 'ninguna')}).</div>`;
+  if (r.conflictos) avisos += `<div class="aviso">${r.conflictos} línea(s) podrían estar duplicadas entre el PROGRAMA y la app. <button data-ir="excepciones">Revisar</button></div>`;
+  return avisos + `<section class="dia">
+    <h1>${titulo}<small>${DIA[h.getDay()]} ${h.getDate()} de ${MES[h.getMonth()]} · ${abiertas.length} cargas abiertas</small></h1>
     <div class="cifras" role="group" aria-label="Filtrar por">
       ${cifra('rojo', 'rojo', r.riesgo, 'en riesgo')}${cifra('ambar', 'ambar', r.vigilar, 'por vigilar')}
       ${cifra('carrier', '', r.sinCarrier, 'sin carrier')}${cifra('transito', 'lima', r.enTransito, 'en tránsito')}
@@ -335,46 +371,49 @@ function encabezado(titulo) {
   </div>`;
 }
 const cifra = (k, cls, n, t) => `<button class="cifra ${cls}" data-sem="${k}" aria-pressed="${S.soloSem === k}"><b>${n}</b><span>${t}</span></button>`;
-function enlazarFiltros(rehacer) {
+function enlazar(rehacer) {
   const q = $('#q'); if (q) q.addEventListener('input', e => { S.filtro = e.target.value; const p = q.selectionStart; rehacer(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); });
   document.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => { S.cliente = b.dataset.cli; rehacer(); });
   document.querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { S.soloSem = S.soloSem === b.dataset.sem ? '' : b.dataset.sem; rehacer(); });
   document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrir(b.dataset.id));
-}
-function atencion(vis) {
-  const urg = vis.filter(c => c.sem === 'rojo' && c.grupo !== 'entregada').slice(0, 4);
-  return urg.length ? `<section class="atencion"><h2 class="sec">Necesita tu atención</h2><div class="tarjetas">${urg.map(tarjeta).join('')}</div></section>` : '';
+  document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { S.vista = b.dataset.ir; pintar(); });
 }
 const ruta = c => `${esc(c.productor || 'Productor sin dato')} → ${esc(c.destino || c.clienteNombre)}`;
-function tarjeta(c) {
-  return `<button class="alerta" data-id="${esc(c.id)}"><span class="que">${esc(c.motivo)}</span>
-    <span class="po"><b>${esc(c.po)}</b> · ${esc(c.clienteNombre)}</span>
-    <span class="ruta">${ruta(c)}${c.entrega ? ' · entrega ' + relativo(c.entrega) : ''}</span></button>`;
+const pide = (c, k) => c[k] && !c.cerrada;
+function carrierTxt(v, pidelo) { return v ? esc(v) : (pidelo ? '<span class="falta">falta</span>' : '—'); }
+function atencion(vis) {
+  const urg = vis.filter(c => c.sem === 'rojo' && !c.cerrada && !c.vieja).slice(0, 4);
+  return urg.length ? `<section class="atencion"><h2 class="sec">Necesita tu atención <em><button class="lib" data-ir="excepciones">ver todas las excepciones</button></em></h2><div class="tarjetas">${urg.map(c => {
+    const x = c.excepciones.find(e => e.nivel === 'rojo') || {};
+    return `<button class="alerta" data-id="${esc(c.id)}"><span class="que">${esc(c.motivo)}</span>
+      <span class="po"><b>${esc(c.po)}</b> · ${esc(c.clienteNombre)}</span>
+      <span class="ruta">${esc(x.resp || '')}${x.accion ? ' · ' + esc(x.accion) : ''}</span></button>`; }).join('')}</div></section>` : '';
 }
 
 /* Tablero: una columna por etapa */
 function vistaTablero() {
-  const d = S.datos, vis = d.cargas.filter(filtrar);
-  const ayer = new Date(new Date(d.hoy + 'T12:00') - 2 * 864e5).toISOString().slice(0, 10);
-  let html = encabezado('Seguimiento de hoy') + atencion(vis) + '<div class="kanban">';
-  ESTADO.forEach((t, i) => {
-    let L = vis.filter(c => c.paso === i);
-    if (i === 5) L = L.filter(c => (c.entrega || '') >= ayer);
-    const peso = {rojo: 0, ambar: 1, verde: 2, gris: 3};
-    L.sort((a, b) => (peso[a.sem] - peso[b.sem]) || ((a.ship || '') < (b.ship || '') ? -1 : 1));
-    html += `<section class="col" aria-label="${t}"><header><b>${t}</b><span>${L.length}</span></header><div class="tarjs">
+  const d = S.datos, vis = d.cargas.filter(filtrar), viejas = vis.filter(c => c.vieja || c.sinFecha);
+  let html = encabezado('Seguimiento de hoy') + atencion(vis);
+  if (viejas.length) html += `<div class="aviso">${viejas.length} carga(s) abiertas con salida de hace más de 10 días o fecha por corregir no caben en el tablero. <button data-ir="cargas">Verlas en Cargas</button></div>`;
+  html += '<div class="kanban">';
+  const peso = {rojo: 0, ambar: 1, verde: 2, gris: 3};
+  d.etapas.forEach((t, i) => {
+    const L = vis.filter(c => c.etapa === i && !c.vieja && !c.sinFecha).sort((a, b) => (peso[a.sem] - peso[b.sem]) || ((a.ship || '') < (b.ship || '') ? -1 : 1));
+    html += `<section class="col" aria-label="${t}"><header><b>${i === 3 ? 'En INCO / cruce' : t}</b><span>${L.length}</span></header><div class="tarjs">
       ${L.length ? L.map(kard).join('') : '<div class="vacio">Nada aquí.</div>'}</div></section>`;
   });
   $('#app').innerHTML = html + '</div>';
-  enlazarFiltros(vistaTablero);
+  enlazar(vistaTablero);
 }
 function kard(c) {
-  const car = (v, pide, t) => v ? `<span class="pill ok">${t} ${esc(v)}</span>` : (pide ? `<span class="pill falta">${t} falta</span>` : '');
+  const car = (v, p, t) => v ? `<span class="pill ok">${t} ${esc(v)}</span>` : (p ? `<span class="pill falta">${t} falta</span>` : '');
+  const extra = c.enIncoHoras !== null && c.enIncoHoras !== undefined ? `<span class="pill">${Math.round(c.enIncoHoras)} h en INCO</span>` : '';
   return `<button class="k ${c.sem}" data-id="${esc(c.id)}">
-    <div class="t">${esc(c.po)}<small>${esc(c.cliente)}</small></div>
+    <div class="t">${esc(c.po)}<small>${esc(c.cliente)}${c.ruta === 'directa' ? ' · directa' : ''}</small></div>
     <div class="s">${ruta(c)}</div>
     <div class="m ${c.sem}">${esc(c.motivo)}</div>
-    <div class="p">${car(c.carrierMX, pide(c, 'pideMX'), 'MX')}${car(c.carrierUS, pide(c, 'pideUS'), 'USA')}
+    <div class="p">${car(c.carrierMX, pide(c, 'pideMX'), 'MX')}${car(c.carrierUS, pide(c, 'pideUS'), 'USA')}${extra}
+      ${c.resultado && c.resultado !== 'entregada' ? `<span class="pill falta">${esc(c.resultado)}</span>` : ''}
       ${c.ship ? `<span class="pill">sale ${relativo(c.ship)}</span>` : ''}${c.entrega ? `<span class="pill">entrega ${relativo(c.entrega)}</span>` : ''}</div>
   </button>`;
 }
@@ -383,126 +422,180 @@ function kard(c) {
 function vistaCargas() {
   const vis = S.datos.cargas.filter(filtrar);
   let html = encabezado('Qué está pasando hoy') + atencion(vis), alguna = false;
-  [['transito', 'En tránsito ahora'], ['hoy', 'Se mueve hoy'], ['semana', 'Esta semana']].forEach(([g, t]) => {
-    const L = vis.filter(c => c.grupo === g); if (!L.length) return; alguna = true;
+  const grupos = [
+    ['Problemas de entrega (rechazo o parcial)', c => c.problema && !c.cerrada],
+    ['En tránsito ahora', c => !c.cerrada && !c.vieja && !c.sinFecha && c.etapa >= 2 && c.etapa <= 5],
+    ['Se mueve hoy', c => !c.cerrada && !c.vieja && !c.sinFecha && c.etapa < 2 && c.ship && dDias(c.ship) <= 0],
+    ['Próximas', c => !c.cerrada && !c.vieja && !c.sinFecha && c.etapa < 2 && c.ship && dDias(c.ship) > 0],
+    ['Con fecha por corregir', c => !c.cerrada && c.sinFecha],
+    ['Abiertas con más de 10 días', c => !c.cerrada && c.vieja && !c.problema]];
+  const usadas = new Set();
+  grupos.forEach(([t, f]) => {
+    const L = vis.filter(c => !usadas.has(c.id) && f(c)); if (!L.length) return; alguna = true; L.forEach(c => usadas.add(c.id));
     html += `<section class="grupo"><h2 class="sec">${t} <em>${L.length}</em></h2><div class="lista">${L.map(fila).join('')}</div></section>`;
   });
-  const E = vis.filter(c => c.grupo === 'entregada');
+  const E = vis.filter(c => c.cerrada && !usadas.has(c.id));
   if (E.length) { alguna = true; html += `<details class="grupo entregadas"><summary>Entregadas en los últimos días · ${E.length}</summary><div class="lista">${E.slice().sort((a, b) => (b.entrega || '').localeCompare(a.entrega || '')).map(fila).join('')}</div></details>`; }
   if (!alguna) html += '<div class="lista"><div class="vacio">Ninguna carga coincide con el filtro. Borra la búsqueda o elige «Todos».</div></div>';
   $('#app').innerHTML = html;
-  enlazarFiltros(vistaCargas);
+  enlazar(vistaCargas);
 }
-function carrierTxt(v, pide) { return v ? esc(v) : (pide ? '<span class="falta">falta</span>' : '—'); }
-const pide = (c, k) => c[k] && c.grupo !== 'entregada';
 function fila(c) {
   return `<button class="fila" data-id="${esc(c.id)}">
     <i class="pt ${c.sem}" aria-hidden="true"></i>
     <div class="f-po"><b>${esc(c.po)}</b><span>${esc(c.cliente)} · ${esc(c.productor || 'sin productor')}</span></div>
     <div class="f-ruta"><b>${ruta(c)}</b><div class="motivo ${c.sem}">${esc(c.motivo)}</div></div>
     <div class="f-c"><div><span>MX</span><b>${carrierTxt(c.carrierMX, pide(c, 'pideMX'))}</b></div><div><span>USA</span><b>${carrierTxt(c.carrierUS, pide(c, 'pideUS'))}</b></div></div>
-    <div class="f-f"><div><span>Sale</span><b>${c.ship ? relativo(c.ship) : '—'}</b></div><div><span>Entrega</span><b>${c.entrega ? relativo(c.entrega) : '—'}</b></div></div>
-    <div class="f-e"><span class="estado e${c.paso}">${ESTADO[c.paso]}</span></div>
+    <div class="f-f"><div><span>Sale</span><b>${c.ship ? relativo(c.ship) : '<span class="falta">sin fecha</span>'}</b></div><div><span>Entrega</span><b>${c.entrega ? relativo(c.entrega) : '—'}</b></div></div>
+    <div class="f-e"><span class="estado e${Math.min(c.etapa, 5)}">${S.datos.etapas[c.etapa]}</span></div>
     <svg class="flecha" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
   </button>`;
 }
 
-/* Programa: la tabla de siempre, una fila por producto */
-function vistaPrograma() {
-  const vis = S.datos.cargas.filter(filtrar).slice().sort((a, b) => (a.ship || '').localeCompare(b.ship || '') || a.po.localeCompare(b.po));
-  let tv = 0, tm = 0;
+/* Excepciones: todas, con responsable, próxima acción y vencimiento */
+function vistaExcepciones() {
+  const vis = S.datos.cargas.filter(filtrar);
   const filas = [];
-  vis.forEach(c => c.lineas.forEach((l, i) => {
-    const q = num(l.q) || 0, v = num(l.venta), m = l.margen;
-    if (v !== null) tv += v * q; if (m !== null) tm += m * q;
-    filas.push(`<tr class="c" data-id="${esc(c.id)}"><td><i class="pt ${c.sem}"></i></td><td>${i ? '' : fecha(c.ship)}</td><td><b>${i ? '' : esc(c.po)}</b></td><td>${i ? '' : esc(c.cliente)}</td>
-      <td>${esc(l.ve || c.productor)}</td><td>${esc(l.de || l.item)}</td><td class="n">${esc(l.q)}</td>
-      <td>${i ? '' : carrierTxt(c.carrierMX, pide(c, 'pideMX'))}</td><td>${i ? '' : carrierTxt(c.carrierUS, pide(c, 'pideUS'))}</td><td>${i ? '' : esc(c.bodega)}</td><td>${i ? '' : esc(c.destino)}</td>
-      <td>${i ? '' : fecha(c.entrega)}</td><td>${i ? '' : `<span class="estado e${c.paso}">${ESTADO[c.paso]}</span>`}</td>
-      <td class="n">${v !== null ? '$' + v.toFixed(2) : ''}</td><td class="n ${m !== null && m < 0 ? 'neg' : ''}">${m !== null ? '$' + m.toFixed(2) : ''}</td>
-      <td class="n ${m !== null && m < 0 ? 'neg' : ''}">${m !== null ? money(m * q) : ''}</td></tr>`);
-  }));
-  $('#app').innerHTML = encabezado('Programa') + `
-    <p class="nota" style="margin:-8px 0 12px">${filas.length} productos · venta ${money(tv)} · margen ${money(tm)}${tv ? ' (' + Math.round(tm / tv * 100) + '%)' : ''}. Toca una fila para abrir la carga.</p>
-    <div class="tabla-w"><table class="prog"><thead><tr><th></th><th>Salida</th><th>PO</th><th>Cliente</th><th>Productor</th><th>Producto</th><th class="n">Cajas</th>
-    <th>Carrier MX</th><th>Carrier USA</th><th>Bodega</th><th>Destino</th><th>Entrega</th><th>Etapa</th><th class="n">Venta/caja</th><th class="n">Margen/caja</th><th class="n">Margen total</th></tr></thead>
-    <tbody>${filas.join('') || '<tr><td colspan="16" class="vacio">Sin productos con este filtro.</td></tr>'}</tbody></table></div>`;
-  enlazarFiltros(vistaPrograma);
+  vis.forEach(c => c.excepciones.forEach(x => filas.push({c, x})));
+  const resps = [...new Set(filas.map(f => f.x.resp))].sort();
+  const L = filas.filter(f => !S.resp || f.x.resp === S.resp).sort((a, b) => (a.x.nivel === b.x.nivel ? 0 : a.x.nivel === 'rojo' ? -1 : 1) || ((a.c.vieja ? 1 : 0) - (b.c.vieja ? 1 : 0)) || (b.x.vence || '').localeCompare(a.x.vence || ''));
+  $('#app').innerHTML = encabezado('Excepciones') + `
+    <div class="filtros" style="margin-top:-10px"><button class="chip" data-resp="" aria-pressed="${!S.resp}">Todas · ${filas.length}</button>
+      ${resps.map(r => `<button class="chip" data-resp="${esc(r)}" aria-pressed="${S.resp === r}">${esc(r)} · ${filas.filter(f => f.x.resp === r).length}</button>`).join('')}</div>
+    <div class="tabla-w"><table class="prog ex-tabla"><thead><tr><th></th><th>Carga</th><th>Qué pasa</th><th>Responsable</th><th>Próxima acción</th><th>Vence</th></tr></thead><tbody>
+    ${L.map(({c, x}) => `<tr class="c" data-id="${esc(c.id)}"><td><i class="pt ${x.nivel}"></i></td><td><b>${esc(c.po)}</b><div class="nota">${esc(c.cliente)} · ${esc(S.datos.etapas[c.etapa])}</div></td>
+      <td>${esc(x.texto)}</td><td>${esc(x.resp)}${c.responsable ? '<div class="nota">' + esc(c.responsable) + '</div>' : ''}</td><td>${esc(x.accion)}</td>
+      <td class="n ${x.vence && dDias(x.vence) < 0 ? 'vencida' : ''}">${x.vence ? relativo(x.vence) : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="vacio">Sin excepciones con este filtro.</td></tr>'}
+    </tbody></table></div>`;
+  enlazar(vistaExcepciones);
+  document.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { S.resp = b.dataset.resp; vistaExcepciones(); });
 }
 
-/* ---------- Detalle ---------- */
+/* Programa: una fila por producto; producto, cajas, compra y venta se corrigen aquí */
+function vistaPrograma() {
+  const vis = S.datos.cargas.filter(filtrar).slice().sort((a, b) => (a.ship || '').localeCompare(b.ship || '') || a.po.localeCompare(b.po));
+  const verD = P('dinero'), puedeL = P('capturar');
+  let tv = 0, tm = 0, prov = 0;
+  const filas = [];
+  vis.forEach(c => {
+    c.lineas.forEach((l, i) => {
+      const q = num(l.q) || 0, v = num(l.venta), m = l.margen;
+      if (verD) { if (v !== null) tv += v * q; if (m) { if (m.caja !== null) tm += m.caja * q; if (m.provisional) prov++; } }
+      const ed = (k, val, cls) => puedeL && (verD || (k !== 'compra' && k !== 'venta')) ? `<td class="${cls || ''} edit" data-l="${esc(l.id)}" data-rev="${l.rev}" data-k="${k}" title="Clic para corregir">${esc(val)}</td>` : `<td class="${cls || ''}">${esc(val)}</td>`;
+      filas.push(`<tr class="${l.conflicto ? 'conf' : ''}"><td><i class="pt ${c.sem}"></i></td><td>${i ? '' : fecha(c.ship) || '<span class="falta">sin fecha</span>'}</td>
+        <td class="c" data-id="${esc(c.id)}"><b>${i ? '' : esc(c.po)}</b></td><td>${i ? '' : esc(c.cliente)}</td><td>${esc(l.ve || c.productor)}</td>
+        ${ed('de', l.de || l.item)}${ed('q', l.q, 'n')}
+        <td>${i ? '' : carrierTxt(c.carrierMX, pide(c, 'pideMX'))}</td><td>${i ? '' : carrierTxt(c.carrierUS, pide(c, 'pideUS'))}</td>
+        <td>${i ? '' : esc(c.destino)}</td><td>${i ? '' : fecha(c.entrega)}</td><td>${i ? '' : `<span class="estado e${Math.min(c.etapa, 5)}">${S.datos.etapas[c.etapa]}</span>`}</td>
+        ${verD ? ed('compra', l.compra, 'n') + ed('venta', l.venta, 'n') + `<td class="n ${m && m.caja < 0 ? 'neg' : ''}">${margenTxt(m)}</td>` : ''}
+      </tr>`);
+    });
+    (c.lineasConflicto || []).forEach(l => filas.push(`<tr class="conf"><td><i class="pt ambar"></i></td><td></td><td class="c" data-id="${esc(c.id)}"><b>${esc(c.po)}</b></td><td colspan="2"><span class="prov">posible duplicado</span></td><td>${esc(l.de || l.item)}</td><td class="n">${esc(l.q)}</td><td colspan="${verD ? 8 : 5}" class="nota">Del PROGRAMA (fila ${esc(l.fila)}). Ábrela para decidir si es la misma línea que la de la app.</td></tr>`));
+  });
+  $('#app').innerHTML = encabezado('Programa') + `
+    <p class="nota" style="margin:-8px 0 12px">${filas.length} productos${verD ? ` · venta ${money(tv)} · margen ${money(tm)}${tv ? ' (' + Math.round(tm / tv * 100) + '%)' : ''}${prov ? ` · <span class="prov">${prov} con margen provisional</span>` : ''}` : ''}.
+      ${puedeL ? 'Clic en producto, cajas' + (verD ? ', compra o venta' : '') + ' para corregir. ' : ''}Clic en el PO para abrir la carga.</p>
+    <div class="tabla-w"><table class="prog"><thead><tr><th></th><th>Salida</th><th>PO</th><th>Cliente</th><th>Productor</th><th>Producto</th><th class="n">Cajas</th>
+    <th>Carrier MX</th><th>Carrier USA</th><th>Destino</th><th>Entrega</th><th>Etapa</th>${verD ? '<th class="n">Compra</th><th class="n">Venta</th><th class="n">Margen/caja</th>' : ''}</tr></thead>
+    <tbody>${filas.join('') || '<tr><td colspan="15" class="vacio">Sin productos con este filtro.</td></tr>'}</tbody></table></div>`;
+  enlazar(vistaPrograma);
+  document.querySelectorAll('td.c[data-id]').forEach(td => td.onclick = () => abrir(td.dataset.id));
+  document.querySelectorAll('td.edit').forEach(td => td.onclick = () => editarCelda(td));
+}
+function editarCelda(td) {
+  if (td.querySelector('input')) return;
+  const viejo = td.textContent.trim(), inp = document.createElement('input');
+  inp.value = viejo; td.textContent = ''; td.appendChild(inp); inp.focus(); inp.select();
+  let hecho = false;
+  const fin = guardar => {
+    if (hecho) return; hecho = true;
+    const v = inp.value.trim();
+    if (!guardar || v === viejo) { td.textContent = viejo; return; }
+    td.textContent = v + ' …';
+    llamar('guardarLinea', td.dataset.l, {[td.dataset.k]: v}, td.dataset.rev).then(t => { const r = JSON.parse(t); toast(r.hechos.join(' · ') || 'Sin cambios'); cargar(false); })
+      .catch(e => { td.textContent = viejo; toast('No se guardó: ' + (e.message || e), 5000); cargar(false); });
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); });
+  inp.addEventListener('blur', () => fin(true));
+}
+
+/* ---------- Detalle de la carga ---------- */
 function abrir(id, refresco) {
-  const c = S.datos.cargas.find(x => x.id === id); if (!c) return cerrar();
+  const d = S.datos, c = d.cargas.find(x => x.id === id); if (!c) return cerrar();
   S.abierta = id;
-  const g = c.gps, es = c.estatus;
-  const segBtn = (campo, val, txt, cls) => `<button type="button" data-seg="${campo}" data-val="${val}" class="${cls || ''}" aria-pressed="${(es[{vs: 'vendor', whr: 'bodegaRecibio', whs: 'bodega', dl: 'entrega'}[campo]] || '') === val}">${txt}</button>`;
-  const dl = id => `<datalist id="${id}"></datalist>`;
-  const totLin = c.lineas.reduce((s, l) => s + (num(l.q) || 0), 0);
+  const g = c.gps, log = P('logistica'), cit = P('citas'), cap = P('capturar');
+  const fuenteTag = k => c.fuente && c.fuente[k] ? `<span class="fuente ${c.fuente[k]}" title="${c.fuente[k] === 'app' ? 'Este dato lo manda la app: el PROGRAMA ya no lo cambia' : 'Este dato viene del PROGRAMA'}">${c.fuente[k] === 'app' ? 'APP' : 'PROGRAMA'}</span>${c.fuente[k] === 'app' && (log || cap) ? `<button class="lib" data-liberar="${k}">usar PROGRAMA</button>` : ''}` : '';
+  const interpTag = k => c.interp && c.interp[k] ? `<span class="interp">Interpretada: «${esc(c.interp[k].raw)}» se leyó como ${fecha(c.interp[k].leida)}; podría ser ${fecha(c.interp[k].otra)}. Confírmala o corrígela.</span>` : '';
+  const campo = (k, t, tipo, permiso, valor, lista) => `<label><span>${t}${fuenteTag(k)}</span><input name="${k}" ${tipo ? 'type="' + tipo + '"' : ''} ${lista ? 'list="' + lista + '" autocomplete="off"' : ''} value="${esc(valor)}" ${permiso ? '' : 'disabled'}>${interpTag(k)}</label>`;
+  const directa = c.ruta === 'directa';
   $('#panel').innerHTML = `
   <div class="p-cab">
     <button class="btn cerrar" id="cerrar">Cerrar</button>
     <h2>${esc(c.po)}</h2>
-    <div class="sub">${esc(c.clienteNombre)} · ${ruta(c)}</div>
-    <div class="razon ${c.sem}">${esc(c.motivo)}${c.motivos.length > 1 ? '<ul>' + c.motivos.slice(1).map(m => '<li>' + esc(m) + '</li>').join('') + '</ul>' : ''}</div>
-    <div class="rapidos">${rapidos(c)}</div>
+    <div class="sub">${esc(c.clienteNombre)} · ${ruta(c)} · ${directa ? 'directa por Cd. Hidalgo' : 'vía INCO'} · ${c.cajas.toLocaleString('es-MX')} cajas</div>
+    <div class="razon ${c.sem}">${esc(c.motivo)}</div>
+    ${c.excepciones.length ? `<ul class="exl">${c.excepciones.map(x => `<li><i class="pt ${x.nivel}"></i><div>${esc(x.texto)}<small>${esc(x.resp)} · ${esc(x.accion)} · vence ${relativo(x.vence)}</small></div></li>`).join('')}</ul>` : ''}
   </div>
   <div class="p-cuerpo">
     <div>
-      <section class="caja"><h3>Qué ha pasado</h3><ol class="tiempo">
-        ${c.pasos.map((p, i) => `<li class="${i < c.paso ? 'hecho' : i === c.paso ? 'ahora' : ''}">${p}${pasoDato(c, i)}</li>`).join('')}</ol></section>
+      <section class="caja"><h3>Hitos de la carga <span class="nota">${esc(d.etapas[c.etapa])}</span></h3><div id="hitos">${hitosHTML(c)}</div>
+        <div class="tramos">${tramo('Empaque → ' + (directa ? 'cruce' : 'INCO'), c.tramos.mx)}${directa ? '' : tramo('En INCO', c.tramos.inco)}${tramo((directa ? 'Cruce' : 'INCO') + ' → CD', c.tramos.usa)}</div></section>
+      <section class="caja"><h3>Qué lleva</h3>
+        <table class="lineas"><tr>${cap || log ? '<th></th>' : ''}<th>Cajas</th><th>Producto</th>${c.dinero ? '<th class="n">Compra</th><th class="n">Venta</th><th class="n">Margen/caja</th>' : ''}</tr>
+        ${c.lineas.map(l => `<tr>${cap || log ? `<td><input type="checkbox" class="chk" data-div="${esc(l.id)}" aria-label="Pasar a otro camión"></td>` : ''}<td>${esc(l.q)}</td><td>${esc(l.de || 'Ítem ' + l.item)}${l.ve ? '<div class="nota">' + esc(l.ve) + '</div>' : ''}${l.conflicto ? `<div class="interp">${esc(l.conflicto)}</div>` : ''}</td>
+          ${c.dinero ? `<td class="n">${esc(l.compra)}</td><td class="n">${esc(l.venta)}</td><td class="n ${l.margen && l.margen.caja < 0 ? 'neg' : ''}">${margenTxt(l.margen)}</td>` : ''}</tr>`).join('')}</table>
+        ${cap || log ? '<div class="guardar-bar"><button class="btn" id="dividir">Pasar las marcadas a otro camión</button></div>' : ''}
+        ${(c.lineasConflicto || []).length ? `<h3 style="margin-top:14px">Posibles duplicados del PROGRAMA</h3>${c.lineasConflicto.map(l => `<div class="hit"><span class="bola"></span><div><b>${esc(l.q)} · ${esc(l.de || l.item)}</b><small>Fila ${esc(l.fila)} del PROGRAMA. ${esc(l.conflicto)}</small></div>
+          <div class="acc">${cap ? `<select data-misma-sel="${esc(l.id)}">${c.lineas.map(x => `<option value="${esc(x.id)}">${esc(x.q)} · ${esc(x.de || x.item)}</option>`).join('')}</select><button class="mini-btn" data-misma="${esc(l.id)}">Es la misma</button><button class="mini-btn" data-distintas="${esc(l.id)}">Son distintas</button>` : ''}</div></div>`).join('')}` : ''}
+        ${c.lineasCanceladas ? `<p class="nota">${c.lineasCanceladas} línea(s) cancelada(s) no se cuentan.</p>` : ''}
+      </section>
+      ${c.dinero ? `<section class="caja"><h3>Dinero ${c.dinero.estado === 'final' ? '<span class="fin">margen final</span>' : '<span class="prov">margen provisional</span>'}</h3>
+        <dl class="dl"><dt>Venta</dt><dd>${money(c.dinero.venta)}</dd><dt>Margen</dt><dd class="${c.dinero.margen < 0 ? 'neg' : ''}">${money(c.dinero.margen)}</dd>
+        <dt>Flete MX por caja</dt><dd>${c.dinero.fleteCaja.mx !== null ? '$' + c.dinero.fleteCaja.mx + ' USD (rate ÷ ' + c.dinero.cajas + ' cajas)' : 'del PROGRAMA o sin dato'}</dd>
+        <dt>Flete USA por caja</dt><dd>${c.dinero.fleteCaja.us !== null ? '$' + c.dinero.fleteCaja.us + ' USD (rate ÷ ' + c.dinero.cajas + ' cajas)' : 'del PROGRAMA o sin dato'}</dd></dl>
+        ${c.dinero.falta.length ? `<p class="interp">Falta: ${esc(c.dinero.falta.join(' · '))}</p>` : ''}${c.dinero.nota.length ? `<p class="nota">${esc(c.dinero.nota.join(' · '))}</p>` : ''}
+        <p class="nota">Regla: venta − compra − caja/bolsa − I&amp;O − RM − flete MX − flete USA, por caja. El rate real manda sobre el cotizado; si un rate está en MXN se convierte con el tipo de cambio configurado. Caja/bolsa, I&amp;O y RM vacíos cuentan como 0.</p></section>` : ''}
       <section class="caja"><h3>Historial</h3>
-        <div class="form"><label class="full">Agregar nota<textarea id="notaTxt" rows="2" placeholder="Ej. Confirmado con el operador, llega 6 am"></textarea></label></div>
-        <div class="guardar-bar"><button class="btn" id="notaBtn">Guardar nota</button></div>
+        ${log || cap || cit ? `<div class="form"><label class="full">Agregar nota<textarea id="notaTxt" rows="2" placeholder="Ej. Confirmado con el operador, llega 6 am"></textarea></label></div><div class="guardar-bar"><button class="btn" id="notaBtn">Guardar nota</button></div>` : ''}
         <ul class="hist" id="hist"><li class="nota">Cargando historial…</li></ul>
         ${c.comentarios.length ? '<h3 style="margin-top:14px">Comentarios del PROGRAMA</h3>' + c.comentarios.map(t => `<p class="comentario">${esc(t)}</p>`).join('') : ''}
       </section>
-      <section class="caja"><h3>Qué lleva <span class="nota">${totLin.toLocaleString('es-MX')} cajas</span></h3>
-        <table class="lineas"><tr><th>Cajas</th><th>Producto</th><th class="n">Compra</th><th class="n">Venta</th><th class="n">Margen</th></tr>
-        ${c.lineas.map(l => `<tr><td>${esc(l.q)}</td><td>${esc(l.de || 'Ítem ' + l.item)}${l.ve ? '<div class="nota">' + esc(l.ve) + '</div>' : ''}</td>
-          <td class="n">${esc(l.compra)}</td><td class="n">${esc(l.venta)}</td><td class="n ${l.margen < 0 ? 'neg' : ''}">${l.margen !== null && l.margen !== undefined ? '$' + l.margen.toFixed(2) : ''}</td></tr>`).join('')}</table>
-        ${c.dinero ? `<p class="nota">Venta ${money(c.dinero.venta)} · margen ${money(c.dinero.margen)}${c.dinero.completo ? '' : ' · faltan precios en alguna línea'}</p>` : ''}
-      </section>
-      <section class="caja"><h3>Documentos</h3><p class="nota">POD, factura, CI y BOL se suben aquí en la siguiente fase.</p></section>
     </div>
     <div>
-      <section class="caja"><h3>Mover la carga</h3>
-        <div class="form" id="f">
-          <label>Carrier MX<input name="tm" list="dlCar" value="${esc(c.carrierMX)}" autocomplete="off"></label>
-          <label>Carrier USA<input name="tu" list="dlCar" value="${esc(c.carrierUS)}" autocomplete="off"></label>
-          <label>Bodega<input name="pw" list="dlBod" value="${esc(c.bodega)}" autocomplete="off"></label>
-          <label>Destino<input name="ds" list="dlDes" value="${esc(c.destino)}" autocomplete="off"></label>
-          <label>Recolección en bodega<input type="date" name="pud" value="${esc(c.pu)}"></label>
-          <label>Recolección real<input type="date" name="pur" value="${esc(c.puReal)}"></label>
-          <label>Entrega<input type="date" name="dv" value="${esc(c.entrega)}"></label>
-          <label>Recorder (serie)<input name="recorder" value="${esc(c.recorder)}" placeholder="Ej. QG2CAMJ9S4"></label>
-          <label class="full">Salió del empaque<div class="seg">${segBtn('vs', 'SHIPPED', 'Sí, salió')}${segBtn('vs', '', 'Todavía no')}</div></label>
-          <label class="full">Bodega<div class="seg">${segBtn('whr', 'RECEIVED', 'Llegó a bodega')}${segBtn('whs', 'SHIPPED', 'Salió de bodega')}</div></label>
-          <label class="full">Entrega<div class="seg">${segBtn('dl', 'DELIVERED', 'Entregada')}${segBtn('dl', 'REJECTED', 'Rechazada', 'rej')}${segBtn('dl', '', 'Pendiente')}</div></label>
+      <section class="caja"><h3>Operación</h3>
+        <div class="form">
+          <label class="full">Ruta<select name="ruta" ${log ? '' : 'disabled'}><option value="inco" ${!directa ? 'selected' : ''}>Vía INCO (Pharr)</option><option value="directa" ${directa ? 'selected' : ''}>Directa por Cd. Hidalgo</option></select></label>
+          ${campo('tm', directa ? 'Carrier (tramo completo)' : 'Carrier MX (empaque → INCO)', '', log, c.carrierMX, 'dlCar')}
+          ${directa ? '' : campo('tu', 'Carrier USA (INCO → CD)', '', log, c.carrierUS, 'dlCar')}
+          ${campo('pw', 'Bodega', '', log || cap, c.bodega, 'dlBod')}${campo('ds', 'Destino (CD)', '', log || cap, c.destino, 'dlDes')}
+          ${campo('ship', 'Salida del empaque', 'date', log || cap, c.ship)}${directa ? '' : campo('pud', 'Recolección en INCO', 'date', log || cap, c.pu)}
+          ${campo('dv', 'Entrega', 'date', log || cap, c.entrega)}<label>Recorder (serie)<input name="recorder" value="${esc(c.recorder)}" ${log ? '' : 'disabled'} placeholder="Ej. QG2CAMJ9S4"></label>
+          <label class="full">Responsable de la carga<input name="responsable" value="${esc(c.responsable)}" ${log ? '' : 'disabled'} placeholder="Ej. Jorge"></label>
         </div>
-        ${dl('dlCar')}${dl('dlBod')}${dl('dlDes')}
+        <datalist id="dlCar"></datalist><datalist id="dlBod"></datalist><datalist id="dlDes"></datalist>
       </section>
       <section class="caja"><h3>La cita</h3>
         <div class="form">
-          <label>Fecha<input type="date" name="citaFecha" value="${esc(c.cita && c.cita.fecha)}"></label>
-          <label>Hora<input type="time" name="citaHora" value="${esc(c.cita && c.cita.hora)}"></label>
-          <label class="full">Folio<input name="folio" value="${esc(c.cita && c.cita.folio)}" placeholder="Número que da el cliente"></label>
+          <label>Fecha<input type="date" name="citaFecha" value="${esc(c.cita.fecha)}" ${cit ? '' : 'disabled'}></label>
+          <label>Hora<input type="time" name="citaHora" value="${esc(c.cita.hora)}" ${cit ? '' : 'disabled'}></label>
+          <label class="full">Folio<input name="folio" value="${esc(c.cita.folio)}" placeholder="Número que da el cliente" ${cit ? '' : 'disabled'}></label>
         </div>
       </section>
-      <section class="caja"><h3>Rate del flete</h3>
+      ${c.rates ? `<section class="caja"><h3>Rates del flete</h3>
         <div class="form">
-          <label>Carrier MX<input name="rateMx" inputmode="decimal" value="${esc(c.rate && c.rate.mx)}"></label>
-          <label>Carrier USA<input name="rateUs" inputmode="decimal" value="${esc(c.rate && c.rate.us)}"></label>
-          <label>Moneda<select name="moneda">${['USD', 'MXN'].map(m => `<option ${c.rate && c.rate.moneda === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
-        </div>
-        <div class="guardar-bar"><span class="nota" id="sinGuardar"></span><button class="btn prim" id="guardar">Guardar cambios</button></div>
-      </section>
-      <section class="caja"><h3>La unidad</h3>
-        <dl class="dl"><dt>GPS</dt><dd>${g ? (g.donde ? esc(g.donde) : 'Registrado, sin posición todavía') : '<span class="nota">No está en la hoja de GPS. Para rastrearla, pega el PO y la liga en «Babia · GPS de cargas».</span>'}</dd>
-        ${g ? `<dt>Estado</dt><dd>${esc(g.estado || '—')}</dd><dt>Último dato</dt><dd>${esc(g.ultimo || '—')}</dd>${g.alerta ? `<dt>Alerta</dt><dd>${esc(g.alerta)}</dd>` : ''}` : ''}</dl>
+          ${rate('rateMxCot', directa ? 'Flete cotizado' : 'MX cotizado', c.rates.mxCot)}${rate('rateMxReal', directa ? 'Flete real' : 'MX real', c.rates.mxReal)}
+          <label class="full">Moneda ${directa ? 'flete' : 'MX'}${mon('monedaMx', c.rates.monedaMx)}</label>
+          ${directa ? '' : rate('rateUsCot', 'USA cotizado', c.rates.usCot) + rate('rateUsReal', 'USA real', c.rates.usReal) + `<label class="full">Moneda USA${mon('monedaUs', c.rates.monedaUs)}</label>`}
+        </div></section>` : ''}
+      <div class="guardar-bar" style="margin:-6px 0 18px"><span class="nota" id="sinGuardar"></span><button class="btn prim" id="guardar">Guardar cambios</button></div>
+      <section class="caja"><h3>La unidad (GPS)</h3>
+        <dl class="dl"><dt>Dónde va</dt><dd>${g ? (g.donde ? esc(g.donde) : 'Registrado, sin posición todavía') : '<span class="nota">No está en la hoja de GPS. Para rastrearla, pega el PO y la liga en «Babia · GPS de cargas».</span>'}</dd>
+        ${g ? `<dt>Estado</dt><dd>${esc(g.estado || '—')}</dd><dt>Señal</dt><dd>${esc(g.ultimo || '—')}${g.edadMin !== null ? ' · hace ' + edad(g.edadMin) : ''}</dd>${g.alerta ? `<dt>Alerta</dt><dd>${esc(g.alerta)}</dd>` : ''}` : ''}</dl>
+        <p class="nota">El GPS solo dice dónde va. La entrega se confirma con el hito «Resultado de entrega».</p>
         ${g && g.lat ? '<div id="mini"></div>' : ''}
       </section>
       <section class="caja"><h3>Referencias</h3>
-        <dl class="dl">${ref('Sale del empaque', c.ship && fecha(c.ship))}${ref('PO del cliente', c.poCliente)}${ref('OC #', c.oc)}${ref('PU #', c.puNum)}${ref('Factura proveedor', c.factura)}${ref('Programó', c.owner)}</dl>
+        <dl class="dl">${ref('PO del cliente', c.poCliente)}${ref('OC #', c.oc)}${ref('PU #', c.puNum)}${ref('Factura proveedor', c.factura)}${ref('Programó', c.owner)}${ref('Filas del PROGRAMA', c.filas.join(', '))}${ref('ID de la carga', c.id)}</dl>
       </section>
     </div>
   </div>`;
@@ -511,66 +604,107 @@ function abrir(id, refresco) {
   if (!refresco) $('#cerrar').focus();
   const cambios = {};
   const marcar = () => { $('#sinGuardar').textContent = Object.keys(cambios).length ? 'Cambios sin guardar' : ''; };
-  document.querySelectorAll('#panel input[name], #panel select[name]').forEach(i => i.addEventListener('change', () => { cambios[i.name] = i.value; marcar(); }));
-  document.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => {
-    document.querySelectorAll(`[data-seg="${b.dataset.seg}"]`).forEach(x => x.setAttribute('aria-pressed', x === b));
-    cambios[b.dataset.seg] = b.dataset.val; marcar();
+  document.querySelectorAll('#panel .form input[name], #panel .form select[name]').forEach(i => i.addEventListener('change', () => { cambios[i.name] = i.value; marcar(); }));
+  $('#guardar').onclick = () => enviar('guardarCarga', [c.id, cambios, c.rev]);
+  document.querySelectorAll('[data-liberar]').forEach(b => b.onclick = e => { e.preventDefault(); enviar('guardarCarga', [c.id, {liberar: [b.dataset.liberar]}, c.rev]); });
+  if ($('#notaBtn')) $('#notaBtn').onclick = () => { const t = $('#notaTxt').value.trim(); if (t) enviar('guardarCarga', [c.id, {nota: t}, c.rev]); };
+  if ($('#dividir')) $('#dividir').onclick = () => { const ids = [...document.querySelectorAll('[data-div]:checked')].map(x => x.dataset.div); if (!ids.length) return toast('Marca las líneas que van en el otro camión'); enviar('dividirCarga', [c.id, ids, c.rev]); };
+  document.querySelectorAll('[data-misma]').forEach(b => b.onclick = () => enviar('resolverConflicto', [b.dataset.misma, 'misma', document.querySelector(`[data-misma-sel="${b.dataset.misma}"]`).value]));
+  document.querySelectorAll('[data-distintas]').forEach(b => b.onclick = () => enviar('resolverConflicto', [b.dataset.distintas, 'distintas', '']));
+  document.querySelectorAll('[data-hito]').forEach(b => b.onclick = () => {
+    const h = b.dataset.hito, cont = b.closest('.hit'), cuando = cont.querySelector('input[type=datetime-local]').value;
+    const extra = {};
+    if (h === 'entrega') { extra.resultado = cont.querySelector('select').value; extra.aceptadas = cont.querySelector('[data-a]').value; extra.rechazadas = cont.querySelector('[data-r]').value; }
+    enviar('registrarHito', [c.id, h, cuando, extra, c.rev]);
   });
-  $('#guardar').onclick = () => conQuien(() => enviar(c.po, cambios));
-  $('#notaBtn').onclick = () => conQuien(() => { const t = $('#notaTxt').value.trim(); if (t) enviar(c.po, {nota: t}); });
-  document.querySelectorAll('[data-rap]').forEach(b => b.onclick = () => conQuien(() => enviar(c.po, JSON.parse(b.dataset.rap))));
+  document.querySelectorAll('[data-anular]').forEach(b => b.onclick = () => enviar('anularHito', [c.id, b.dataset.anular, c.rev]));
   catalogo().then(cat => {
     const llenar = (id, L) => { const e = document.getElementById(id); if (e) e.innerHTML = L.map(v => `<option value="${esc(v)}">`).join(''); };
     llenar('dlCar', cat.carriers); llenar('dlBod', cat.bodegas); llenar('dlDes', cat.destinos);
   }).catch(() => {});
-  historial(c.po);
-  if (g && g.lat && window.L) {
-    const m = L.map('mini', {zoomControl: false, attributionControl: false}).setView([g.lat, g.lon], 7);
-    capas(m); L.marker([g.lat, g.lon], {icon: icono(c)}).addTo(m);
-  }
+  historial(c.id);
+  if (g && g.lat && window.L) { const m = L.map('mini', {zoomControl: false, attributionControl: false}).setView([g.lat, g.lon], 7); capas(m); L.marker([g.lat, g.lon], {icon: icono(c)}).addTo(m); }
 }
-function rapidos(c) {
-  const b = (txt, cam, prim) => `<button class="btn ${prim ? 'prim' : ''}" data-rap='${esc(JSON.stringify(cam))}'>${txt}</button>`;
-  const out = [];
-  if (c.paso < 2) out.push(b('Salió del empaque', {vs: 'SHIPPED'}, true));
-  if (c.paso >= 2 && c.paso < 3 && c.bodega) out.push(b('Llegó a bodega', {whr: 'RECEIVED'}, true));
-  if (c.paso >= 2 && c.paso < 4) out.push(b('Salió de bodega', {whs: 'SHIPPED'}, c.paso === 3));
-  if (c.paso >= 2 && c.paso < 5) out.push(b('Entregada', {dl: 'DELIVERED'}, c.paso === 4));
-  if (c.paso >= 4 && c.paso < 5) out.push(b('Rechazada', {dl: 'REJECTED'}));
-  return out.join('');
-}
-function enviar(po, cambios) {
-  if (!Object.keys(cambios).length) return toast('No hay cambios');
-  $('#guardar') && ($('#guardar').disabled = true);
-  llamar('guardar', po, cambios, S.quien).then(t => {
-    const r = JSON.parse(t); toast(r.hechos && r.hechos.length ? 'Guardado: ' + r.hechos.join(' · ') : 'Guardado');
-    cargar(false);
-  }).catch(e => { toast('No se guardó: ' + (e.message || e)); $('#guardar') && ($('#guardar').disabled = false); });
-}
-function historial(po) {
-  const pintarH = ev => { const h = $('#hist'); if (!h) return; h.innerHTML = ev.length ? ev.map(e => `<li><b>${esc(e.texto)}</b><small>${esc(e.autor)} · ${esc(e.fecha)}</small></li>`).join('') : '<li class="nota">Sin movimientos registrados en la app todavía.</li>'; };
-  if (!(window.google && google.script)) return pintarH([]);
-  llamar('detalleExtra', po).then(t => pintarH(JSON.parse(t).eventos)).catch(() => pintarH([]));
-}
+const margenTxt = m => !m ? '' : m.caja === null ? `<span class="prov" title="Falta: ${esc(m.falta.join(', '))}">sin calcular</span>` : '$' + m.caja.toFixed(2) + (m.provisional ? ` <span class="prov" title="Falta: ${esc(m.falta.join(', '))}">prov.</span>` : '');
+const rate = (k, t, v) => `<label>${t}<input name="${k}" inputmode="decimal" value="${esc(v)}" placeholder="total del flete"></label>`;
+const mon = (k, v) => `<select name="${k}"><option value="" ${!v ? 'selected' : ''}>— elegir —</option><option ${v === 'USD' ? 'selected' : ''}>USD</option><option ${v === 'MXN' ? 'selected' : ''}>MXN</option></select>`;
+const tramo = (t, h) => `<span class="pill">${t}: ${h === null || h === undefined ? 'sin hora' : (h >= 48 ? Math.round(h / 24 * 10) / 10 + ' días' : h + ' h')}</span>`;
+const edad = m => m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' días';
 const ref = (t, v) => v ? `<dt>${t}</dt><dd>${esc(v)}</dd>` : '';
-function pasoDato(c, i) {
-  const s = [];
-  if (i === 1 && (c.carrierMX || c.carrierUS)) s.push([c.carrierMX, c.carrierUS].filter(Boolean).join(' / '));
-  if (i === 2 && c.ship) s.push('salida ' + fecha(c.ship));
-  if (i === 3 && c.bodega) s.push(c.bodega);
-  if (i === 4 && (c.puReal || c.pu)) s.push('recolección ' + fecha(c.puReal || c.pu));
-  if (i === 5 && c.entrega) s.push(fecha(c.entrega) + (c.cita && c.cita.folio ? ' · folio ' + c.cita.folio : ''));
-  return s.length ? '<small>' + esc(s.join(' · ')) + '</small>' : '';
+function hitosHTML(c) {
+  const d = S.datos, lista = d.hitosRuta[c.ruta] || d.hitosRuta.inco, log = P('logistica');
+  const filas = lista.map(h => {
+    const x = c.hitos[h], info = d.hitos[h];
+    if (x) {
+      const det = x.fuente === 'programa' ? 'Según el estatus del PROGRAMA · sin hora registrada' : `${fecha(x.cuando)} ${hora(x.cuando)} · ${esc(x.autor || '')}`;
+      return `<div class="hit ${x.fuente === 'programa' ? 'prog' : 'hecho'}"><span class="bola"></span><div><b>${esc(h === 'entrega' && x.texto ? x.texto : info.nombre)}</b><small>${det}</small></div>
+        <div class="acc">${log && x.fuente === 'app' ? `<button class="lib" data-anular="${h}">anular</button>` : ''}${log && x.fuente === 'programa' ? registrar(h) : ''}</div></div>`;
+    }
+    return `<div class="hit"><span class="bola"></span><div><b>${esc(info.nombre)}</b><small>Pendiente</small></div><div class="acc">${log ? registrar(h) : ''}</div></div>`;
+  });
+  if (c.problema && !c.hitos.cerrada && log) filas.push(`<div class="hit"><span class="bola"></span><div><b>Cerrar el caso</b><small>Cuando el rechazo o la parcial queden documentados</small></div><div class="acc">${registrar('cerrada')}</div></div>`);
+  return filas.join('');
+}
+function registrar(h) {
+  const res = h === 'entrega' ? `<select aria-label="Resultado"><option value="entregada">Entregada</option><option value="parcial">Parcial</option><option value="rechazada">Rechazada</option></select>
+    <input class="num" data-a inputmode="numeric" placeholder="aceptadas"><input class="num" data-r inputmode="numeric" placeholder="rechazadas">` : '';
+  return `${res}<input type="datetime-local" value="${ahoraLocal()}" aria-label="Cuándo pasó"><button class="mini-btn prim" data-hito="${h}">Registrar</button>`;
+}
+function enviar(fn, args) {
+  if (fn === 'guardarCarga' && !Object.keys(args[1]).length) return toast('No hay cambios');
+  llamar(fn, ...args).then(t => { const r = JSON.parse(t); toast(r.hechos && r.hechos.length ? 'Guardado: ' + r.hechos.join(' · ') : 'Sin cambios'); cargar(false); })
+    .catch(e => { toast('No se guardó: ' + (e.message || e), 6000); cargar(false); });
+}
+function historial(id) {
+  const pintarH = r => {
+    const h = $('#hist'); if (!h) return;
+    const items = r.eventos.map(e => ({f: e.fecha, t: e.texto + (e.tipo === 'hito' && e.cuando ? ' · ' + fecha(e.cuando) + ' ' + hora(e.cuando) : ''), a: e.autor}))
+      .concat(r.bitacora.map(b => ({f: b.fecha, t: b.campo + ': ' + (b.viejo || '(vacío)') + ' → ' + (b.nuevo || '(vacío)'), a: b.autor, b: 1})))
+      .sort((x, y) => String(y.f).localeCompare(String(x.f)));
+    h.innerHTML = items.length ? items.map(i => `<li><b>${esc(i.t)}</b><small>${esc(i.a)} · ${esc(i.f)}${i.b ? ' · bitácora' : ''}</small></li>`).join('') : '<li class="nota">Sin movimientos registrados en la app todavía.</li>';
+  };
+  if (!(window.google && google.script)) return pintarH({eventos: [], bitacora: []});
+  llamar('detalleExtra', id).then(t => pintarH(JSON.parse(t))).catch(() => pintarH({eventos: [], bitacora: []}));
 }
 function cerrar() { S.abierta = null; document.body.classList.remove('abierto'); }
 
-/* ---------- Orden nueva ---------- */
+/* ---------- Corte de la mañana (para WhatsApp) ---------- */
+function corte() {
+  const d = S.datos, h = new Date(d.hoy + 'T12:00'), man = new Date(h.getTime() + 864e5).toISOString().slice(0, 10);
+  const abiertas = d.cargas.filter(c => !c.cerrada && !c.vieja && !c.sinFecha), viejas = d.cargas.filter(c => !c.cerrada && (c.vieja || c.sinFecha)).length;
+  const t = new Date(), hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  const eta = c => c.cita.fecha ? 'cita ' + fecha(c.cita.fecha) + (c.cita.hora ? ' ' + c.cita.hora : '') + (c.cita.folio ? ' folio ' + c.cita.folio : '') : (c.entrega ? 'ETA ' + fecha(c.entrega) : 'ETA sin fecha');
+  const car = c => [c.carrierMX, c.carrierUS].filter(Boolean).join('/') || 'sin carrier';
+  const sec = (titulo, L, f) => `*${titulo}* (${L.length})\n` + (L.length ? L.map(c => '• ' + f(c)).join('\n') : '• Ninguna') + '\n';
+  const transito = abiertas.filter(c => c.etapa >= 2 && c.etapa <= 5).sort((a, b) => (a.entrega || '9').localeCompare(b.entrega || '9'));
+  const hoyL = abiertas.filter(c => c.etapa < 2 && c.ship === d.hoy);
+  const pick = abiertas.filter(c => c.pu === man && c.etapa < 4);
+  const sinUS = abiertas.filter(c => c.pideUS && !c.carrierUS && c.etapa < 4);
+  const wmcam = abiertas.filter(c => c.cliente === 'WMCAM');
+  const txt = `*Corte Babia · ${DIA[h.getDay()]} ${h.getDate()} ${MES[h.getMonth()]} · ${hh}*\n\n` +
+    sec('En tránsito', transito, c => `${c.po} · ${c.cliente} · ${c.destino || '—'} · ${car(c)} · ${d.etapas[c.etapa]} · ${eta(c)}${c.gps && c.gps.donde ? ' · ' + c.gps.donde : ''}`) + '\n' +
+    sec('Carga hoy', hoyL, c => `${c.po} · ${c.cliente} · ${c.productor || '—'} · ${c.cajas} cajas · ${c.carrierMX || 'sin carrier MX'}`) + '\n' +
+    sec('Pickups de mañana', pick, c => `${c.po} · ${c.cliente} · ${c.bodega || 'INCO'} · ${c.carrierUS || 'sin carrier USA'} → ${c.destino || '—'}`) + '\n' +
+    sec('Pendientes de carrier USA', sinUS, c => `${c.po} · ${c.cliente} · recolección ${c.pu ? fecha(c.pu) : 'sin fecha'} · ${c.destino || '—'}`) + '\n' +
+    sec('WMCAM', wmcam, c => `${c.po} · ${c.destino || '—'} · ${car(c)} · ${d.etapas[c.etapa]} · ${eta(c)}`) +
+    (viejas ? `\n_${viejas} carga(s) abiertas con más de 10 días o fecha por corregir: ver Excepciones en la app._` : '');
+  $('#modalc').innerHTML = `<h2>Corte de la mañana</h2><p class="nota">Listo para pegar en WhatsApp. Un PO por renglón.</p>
+    <textarea class="corte" id="corteTxt" readonly>${esc(txt)}</textarea>
+    <div class="guardar-bar"><button class="btn" id="cCerrar">Cerrar</button><button class="btn prim" id="cCopiar">Copiar</button></div>`;
+  $('#modal').classList.add('ver');
+  $('#cCerrar').onclick = cerrarModal;
+  $('#cCopiar').onclick = () => { const a = $('#corteTxt'); a.select(); (navigator.clipboard ? navigator.clipboard.writeText(a.value) : Promise.reject()).then(() => toast('Copiado')).catch(() => { document.execCommand('copy'); toast('Copiado'); }); };
+}
+
+/* ---------- Orden nueva: duplicar PO, pegar varias líneas ---------- */
 function ordenNueva() {
-  $('#modalc').innerHTML = `<h2>Orden nueva</h2><p class="nota">Se guarda en la base del TMS. Los precios se sugieren con la última venta al mismo cliente.</p>
+  const verD = P('dinero');
+  $('#modalc').innerHTML = `<h2>Orden nueva</h2><p class="nota">Se guarda en la base del TMS. Puedes copiar una PO anterior o pegar líneas desde Excel.</p>
   <div class="form" style="margin-top:14px">
-    <label>Cliente<input name="cu" list="oCli" required autocomplete="off" placeholder="WM, BJS, WMCAM…"></label>
-    <label>PO<input name="po" required autocomplete="off"></label>
-    <label>Sale del empaque<input type="date" name="ship" required value="${S.datos.hoy}"></label>
+    <label class="full">Copiar de una PO anterior<div style="display:flex;gap:8px"><input id="oCopia" list="oPos" placeholder="Escribe el PO" autocomplete="off"><button class="btn" id="oCopiar" type="button">Copiar</button></div></label>
+    <label>Cliente<input name="cu" list="oCli" autocomplete="off" placeholder="WM, BJS, WMCAM…"></label>
+    <label>PO<input name="po" autocomplete="off"></label>
+    <label>Sale del empaque<input type="date" name="ship" value="${S.datos.hoy}"></label>
     <label>Entrega<input type="date" name="dv"></label>
     <label>Productor<input name="ve" list="oVe" autocomplete="off"></label>
     <label>Bodega<input name="pw" list="oBod" autocomplete="off" placeholder="INCO, DIRECT…"></label>
@@ -580,51 +714,79 @@ function ordenNueva() {
     <label>Carrier USA<input name="tu" list="oCar" autocomplete="off"></label>
   </div>
   <h3 style="margin:18px 0 4px">Productos</h3>
-  <table class="prods"><thead><tr><th style="width:44%">Producto</th><th>Cajas</th><th>Compra/caja</th><th>Venta/caja</th><th></th></tr></thead><tbody id="prods"></tbody></table>
-  <button class="btn" id="masProd" style="margin-top:6px">+ Agregar producto</button>
+  <table class="prods"><thead><tr><th style="width:44%">Producto</th><th>Cajas</th>${verD ? '<th>Compra/caja</th><th>Venta/caja</th>' : ''}<th></th></tr></thead><tbody id="prods"></tbody></table>
+  <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" id="masProd" type="button">+ Agregar producto</button><button class="btn" id="pegar" type="button">Pegar varias líneas</button></div>
+  <div id="pegarBox" hidden class="form" style="margin-top:10px"><label class="full">Pega desde Excel: una línea por producto · ítem o descripción, cajas${verD ? ', compra, venta' : ''} (separados por tabulador, ; o |)<textarea id="pegarTxt" rows="5"></textarea></label><div class="guardar-bar"><button class="btn" id="pegarOk" type="button">Agregar estas líneas</button></div></div>
   <div class="form" style="margin-top:14px"><label class="full">Nota<textarea name="nota" rows="2"></textarea></label></div>
   <div class="guardar-bar"><span class="nota" id="oTot"></span><button class="btn" id="oCancel">Cancelar</button><button class="btn prim" id="oOk">Guardar orden</button></div>
-  <datalist id="oCli"></datalist><datalist id="oVe"></datalist><datalist id="oBod"></datalist><datalist id="oDes"></datalist><datalist id="oCar"></datalist><datalist id="oIt"></datalist>`;
+  <datalist id="oCli"></datalist><datalist id="oVe"></datalist><datalist id="oBod"></datalist><datalist id="oDes"></datalist><datalist id="oCar"></datalist><datalist id="oIt"></datalist><datalist id="oPos"></datalist>`;
   $('#modal').classList.add('ver');
-  const campo = n => $(`#modalc [name="${n}"]`);
-  const fila = () => {
+  const campoO = n => $(`#modalc [name="${n}"]`);
+  const itemTxt = l => l.item && l.de ? l.item + ' — ' + l.de : (l.de || l.item || '');
+  const fila = l => {
+    l = l || {};
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td><input class="it" list="oIt" placeholder="Busca por nombre o número"></td><td><input class="q" inputmode="numeric"></td><td><input class="co" inputmode="decimal"></td><td><input class="ve" inputmode="decimal"></td><td class="x"><button aria-label="Quitar">×</button></td>`;
+    tr.innerHTML = `<td><input class="it" list="oIt" placeholder="Busca por nombre o número" value="${esc(itemTxt(l))}"></td><td><input class="q" inputmode="numeric" value="${esc(l.q || '')}"></td>
+      ${verD ? `<td><input class="co" inputmode="decimal" value="${esc(l.compra || '')}"></td><td><input class="ve" inputmode="decimal" value="${esc(l.venta || '')}"></td>` : ''}<td class="x"><button aria-label="Quitar" type="button">×</button></td>`;
     tr.querySelector('.x button').onclick = () => { tr.remove(); total(); };
-    tr.querySelector('.it').addEventListener('change', e => sugerir(tr));
+    tr.querySelector('.it').addEventListener('change', () => sugerir(tr));
     tr.querySelectorAll('input').forEach(i => i.addEventListener('input', total));
     $('#prods').appendChild(tr);
   };
-  const item = txt => { const m = String(txt).match(/^(\S+)\s+—\s+(.*)$/); return m ? {item: m[1], de: m[2]} : {item: '', de: String(txt).trim()}; };
+  const leerItem = txt => {
+    const m = String(txt).match(/^(\S+)\s+—\s+(.*)$/); if (m) return {item: m[1], de: m[2]};
+    const t = String(txt).trim(), cat = S.cat && S.cat.items.find(i => i.item === t || i.de.toUpperCase() === t.toUpperCase());
+    return cat ? {item: cat.item, de: cat.de} : {item: '', de: t};
+  };
   const sugerir = tr => {
-    const it = item(tr.querySelector('.it').value), k = (campo('cu').value.trim().toUpperCase().replace(/\s+/g, '')) + '|' + String(it.item).toUpperCase();
+    if (!verD) return;
+    const it = leerItem(tr.querySelector('.it').value), k = campoO('cu').value.trim().toUpperCase().replace(/\s+/g, '') + '|' + String(it.item).toUpperCase();
     const p = S.cat && S.cat.precios[k];
-    if (p) { if (!tr.querySelector('.co').value && p.compra) tr.querySelector('.co').value = p.compra; if (!tr.querySelector('.ve').value && p.venta) tr.querySelector('.ve').value = p.venta; if (!campo('ve').value && p.ve) campo('ve').value = p.ve; }
+    if (p) { if (!tr.querySelector('.co').value && p.compra) tr.querySelector('.co').value = p.compra; if (!tr.querySelector('.ve').value && p.venta) tr.querySelector('.ve').value = p.venta; if (!campoO('ve').value && p.ve) campoO('ve').value = p.ve; }
     total();
   };
   const total = () => {
+    if (!verD) return;
     let v = 0, m = 0;
     document.querySelectorAll('#prods tr').forEach(tr => { const q = num(tr.querySelector('.q').value) || 0, co = num(tr.querySelector('.co').value), ve = num(tr.querySelector('.ve').value); if (ve !== null) v += ve * q; if (ve !== null && co !== null) m += (ve - co) * q; });
     $('#oTot').textContent = v ? `Venta ${money(v)} · antes de fletes ${money(m)}` : '';
   };
   fila(); fila();
-  $('#masProd').onclick = fila;
+  $('#masProd').onclick = () => fila();
+  $('#pegar').onclick = () => { $('#pegarBox').hidden = !$('#pegarBox').hidden; $('#pegarTxt').focus(); };
+  $('#pegarOk').onclick = () => {
+    const L = $('#pegarTxt').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(s => s.split(/\t|;|\|/).map(x => x.trim()));
+    if (!L.length) return toast('No hay líneas para agregar');
+    document.querySelectorAll('#prods tr').forEach(tr => { if (!tr.querySelector('.it').value && !tr.querySelector('.q').value) tr.remove(); });
+    L.forEach(p => { const it = leerItem(p[0]); fila({item: it.item, de: it.de, q: p[1], compra: p[2], venta: p[3]}); });
+    $('#pegarTxt').value = ''; $('#pegarBox').hidden = true; total(); toast(L.length + ' líneas agregadas');
+  };
+  $('#oCopiar').onclick = () => {
+    const po = $('#oCopia').value.split(' · ')[0].trim(); if (!po) return;
+    llamar('lineasDePO', po).then(t => {
+      const r = JSON.parse(t);
+      ['cu', 've', 'ds', 'pw', 'tm', 'tu'].forEach(k => { if (r[k]) campoO(k).value = r[k]; });
+      $('#prods').innerHTML = ''; r.lineas.forEach(fila); total();
+      toast('Copiadas ' + r.lineas.length + ' líneas de ' + po + '. Cambia el PO y las fechas.');
+    }).catch(e => toast(e.message || String(e), 5000));
+  };
   $('#oCancel').onclick = cerrarModal;
   catalogo().then(cat => {
     const llenar = (id, L) => document.getElementById(id).innerHTML = L.map(v => `<option value="${esc(v)}">`).join('');
     llenar('oCli', cat.clientes); llenar('oVe', cat.productores); llenar('oBod', cat.bodegas); llenar('oDes', cat.destinos); llenar('oCar', cat.carriers);
-    llenar('oIt', cat.items.map(i => i.item + ' — ' + i.de));
+    llenar('oIt', cat.items.map(i => i.item + ' — ' + i.de)); llenar('oPos', cat.pos || []);
   }).catch(() => {});
-  $('#oOk').onclick = () => conQuien(() => {
-    const o = {}; ['cu', 'po', 'ship', 'dv', 've', 'pw', 'ds', 'cpo', 'tm', 'tu', 'nota'].forEach(n => o[n] = campo(n).value.trim());
+  $('#oOk').onclick = () => {
+    const o = {}; ['cu', 'po', 'ship', 'dv', 've', 'pw', 'ds', 'cpo', 'tm', 'tu', 'nota'].forEach(n => o[n] = campoO(n).value.trim());
     o.cu = o.cu.toUpperCase();
-    o.lineas = [...document.querySelectorAll('#prods tr')].map(tr => Object.assign(item(tr.querySelector('.it').value), {q: tr.querySelector('.q').value.trim(), compra: tr.querySelector('.co').value.trim(), venta: tr.querySelector('.ve').value.trim()})).filter(l => (l.item || l.de) && l.q);
+    o.lineas = [...document.querySelectorAll('#prods tr')].map(tr => Object.assign(leerItem(tr.querySelector('.it').value), {q: tr.querySelector('.q').value.trim(),
+      compra: verD ? tr.querySelector('.co').value.trim() : '', venta: verD ? tr.querySelector('.ve').value.trim() : ''})).filter(l => (l.item || l.de) && l.q);
     if (!o.cu || !o.po || !o.ship || !o.lineas.length) return toast('Falta cliente, PO, fecha de salida o productos con cajas');
     $('#oOk').disabled = true;
-    llamar('nuevaOrden', o, S.quien).then(() => { cerrarModal(); toast('Orden ' + o.po + ' guardada'); S.cat = null; cargar(true); })
-      .catch(e => { $('#oOk').disabled = false; toast('No se guardó: ' + (e.message || e)); });
-  });
-  campo('cu').focus();
+    llamar('nuevaOrden', o).then(() => { cerrarModal(); toast('Orden ' + o.po + ' guardada'); S.cat = null; cargar(true); })
+      .catch(e => { $('#oOk').disabled = false; toast('No se guardó: ' + (e.message || e), 6000); });
+  };
+  campoO('cu').focus();
 }
 
 /* ---------- Unidades ---------- */
@@ -637,12 +799,12 @@ function colorU(c) { const s = (c.gps && c.gps.sem || '').toLowerCase(); return 
 function icono(c) { return L.divIcon({className: '', html: `<div class="marca-u"><i style="background:${colorU(c)}"></i>${esc(c.po)}</div>`, iconSize: [140, 18], iconAnchor: [9, 9]}); }
 const DESTINOS = [['COLTON',34.07,-117.31],['ROCKY HILL',41.66,-72.66],['ELKTON',39.61,-75.83],['TEMPLE',31.1,-97.34],['SAN ANTONIO',29.42,-98.49],['MONTERREY',25.67,-100.31,1],['PHARR',26.19,-98.18],['LAREDO',27.53,-99.48,1],['DANVILLE',40.12,-87.63],['CD. HIDALGO',14.68,-92.15]];
 function vistaUnidades() {
-  const U = S.datos.cargas.filter(c => c.gps && c.grupo !== 'entregada');
+  const U = S.datos.cargas.filter(c => c.gps && !c.cerrada);
   $('#app').innerHTML = `<section class="dia"><h1>Unidades en ruta<small>${U.filter(c => c.gps.lat).length} con posición · ${U.length} registradas en la hoja de GPS</small></h1></section>
   <div class="u-grid"><div id="mapa"></div><div class="u-lista">
     ${U.length ? U.map(c => `<button class="u-item" data-id="${esc(c.id)}"><b><i class="pt ${c.sem}" style="margin-right:6px"></i>${esc(c.po)}</b>
       <span>${esc(c.gps.donde || 'sin posición')} · ${esc(c.gps.estado || '')}</span>
-      <span>${esc(c.carrierMX || c.carrierUS || 'carrier sin dato')} · último dato ${esc(c.gps.ultimo || '—')}</span></button>`).join('')
+      <span>${esc(c.carrierMX || c.carrierUS || 'carrier sin dato')} · señal ${c.gps.edadMin !== null ? 'hace ' + edad(c.gps.edadMin) : esc(c.gps.ultimo || '—')}</span></button>`).join('')
       : '<div class="vacio">Ninguna carga abierta tiene GPS. Pega el PO y la liga en la hoja «Babia · GPS de cargas».</div>'}
   </div></div>
   <p class="nota">Verde: en movimiento · ámbar: parada, cargando o sin reportar · rojo: atender. Teselas: Esri, HERE, Garmin, © OpenStreetMap.</p>`;
@@ -659,13 +821,12 @@ function vistaUnidades() {
 /* ---------- Eventos ---------- */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.vista = b.dataset.vista; cerrar(); pintar(); });
 $('#recargar').onclick = () => { S.cat = null; cargar(true); };
-$('#nueva').onclick = () => conQuien(ordenNueva);
-$('#yo').onclick = () => pedirQuien();
+$('#nueva').onclick = ordenNueva;
+$('#corteBtn').onclick = () => S.datos && corte();
 $('#velo').onclick = cerrar;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') cerrarModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#modal').classList.contains('ver')) cerrarModal(); else cerrar(); } });
 setInterval(() => { if (!document.hidden && !S.abierta && !$('#modal').classList.contains('ver')) cargar(false); }, 5 * 60 * 1000);
-leerQuien();
 cargar(false);
 </script>
 </body>
