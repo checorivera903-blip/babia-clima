@@ -10,8 +10,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
-  --fondo:#0b1210; --panel:#121c18; --panel2:#17231e; --linea:#24342d; --texto:#eaf2ee; --tenue:#8ea39a;
-  --lima:#c8f169; --hielo:#8fe3ff; --rojo:#ff6b5e; --ambar:#ffb547; --verde:#59d68f; --r:12px;
+  --fondo:#070b0d; --panel:#0e1518; --panel2:#151e22; --linea:#1f2b30; --texto:#eef4f6; --tenue:#8b9ba2;
+  --lima:#d2fa5c; --hielo:#7fd8ff; --rojo:#ff5f57; --ambar:#ffb23f; --verde:#4fd98a; --r:16px;
   --disp:'Bricolage Grotesque',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
@@ -274,6 +274,69 @@ input[type=date]{color-scheme:dark}
 .vest.cancelado{text-decoration:line-through}
 .extras td{padding:3px}
 .extras input{background:var(--fondo);border:1px solid var(--linea);border-radius:8px;padding:7px;color:var(--texto);width:100%}
+/* ===== Hoy ===== */
+.hoy-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin:6px 0 22px}
+.hoy-cab h1{font:800 clamp(32px,4.4vw,54px)/1 var(--disp);letter-spacing:-.035em;margin:0}
+.hoy-cab p{margin:8px 0 0;color:var(--tenue);font-size:15px}
+.hoy-cab .acciones{display:flex;gap:8px}
+.marcador{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--linea);border:1px solid var(--linea);border-radius:var(--r);overflow:hidden;margin-bottom:30px}
+.marcador button{background:var(--panel);border:0;text-align:left;padding:18px 20px 16px;display:flex;flex-direction:column;gap:4px;position:relative}
+.marcador button:hover{background:var(--panel2)}
+.marcador b{font:800 clamp(40px,5vw,64px)/.9 var(--disp);letter-spacing:-.04em}
+.marcador span{font-size:14px;color:var(--tenue);font-weight:600}
+.marcador .rojo b{color:var(--rojo)} .marcador .ambar b{color:var(--ambar)} .marcador .hielo b{color:var(--hielo)}
+.marcador button[aria-pressed="true"]{background:var(--panel2);box-shadow:inset 0 -3px 0 currentColor}
+.marcador .cero b{color:#3b4a50}
+.bloque{margin-bottom:34px}
+.bloque > header{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.bloque > header h2{font:800 22px var(--disp);letter-spacing:-.02em;margin:0}
+.bloque > header em{font-style:normal;color:var(--tenue);font-weight:600}
+.bloque > header .lib{margin-left:auto}
+.mazo{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.carta{background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px;position:relative;min-width:0}
+.carta.rojo{border-color:rgba(255,95,87,.45);background:linear-gradient(180deg,rgba(255,95,87,.09),var(--panel) 60%)}
+.carta.ambar{border-color:rgba(255,178,63,.32)}
+.carta .arriba{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.carta .po{font:800 20px/1.1 var(--disp);letter-spacing:-.02em;background:none;border:0;padding:0;text-align:left}
+.carta .po small{display:block;font:600 13px 'Hanken Grotesk',sans-serif;color:var(--tenue);letter-spacing:0;margin-top:3px}
+.sello{font-size:12px;font-weight:800;padding:4px 9px;border-radius:20px;white-space:nowrap;background:#1c262b;color:var(--tenue)}
+.sello.rojo{background:rgba(255,95,87,.16);color:var(--rojo)} .sello.ambar{background:rgba(255,178,63,.16);color:var(--ambar)} .sello.verde{background:rgba(79,217,138,.14);color:var(--verde)}
+.carta .que{font:700 16px/1.3 'Hanken Grotesk',sans-serif}
+.carta .que.rojo{color:#ffd6d3} .carta .que.ambar{color:#ffe3b8}
+.carta .hacer{font-size:13.5px;color:var(--tenue)} .carta .hacer b{color:var(--texto);font-weight:600}
+.carta .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--tenue)} .carta .meta b{color:var(--texto);font-weight:600}
+.carta .pie{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.carta .pie .btn{flex:1;padding:10px 12px;border-radius:11px;font-size:14px}
+.btn.paso{background:var(--lima);color:#0d1606;border-color:var(--lima)}
+.btn.paso.confirma{background:var(--hielo);border-color:var(--hielo)}
+/* Termómetro: banda segura de la regla, recorrido mín–máx del viaje y lectura actual */
+.termo{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.termo .lect{font:800 26px/1 var(--disp);letter-spacing:-.03em;color:var(--hielo);max-height:none;overflow:visible;margin:0}
+.termo .lect small{font:600 13px 'Hanken Grotesk',sans-serif;color:var(--tenue);margin-left:2px}
+.termo.rojo .lect{color:var(--rojo)} .termo.ambar .lect{color:var(--ambar)}
+.barra-t{position:relative;height:12px;border-radius:12px;background:linear-gradient(90deg,#173a52,#1b2a31 35%,#1b2a31 65%,#4a2420)}
+.barra-t .seg{position:absolute;top:0;bottom:0;background:rgba(127,216,255,.22);border-left:2px solid rgba(127,216,255,.6);border-right:2px solid rgba(127,216,255,.6)}
+.barra-t .rec{position:absolute;top:4px;height:4px;border-radius:4px;background:rgba(238,244,246,.35)}
+.barra-t .dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--hielo);border:3px solid var(--fondo);box-shadow:0 0 0 2px var(--hielo)}
+.termo.rojo .dot{background:var(--rojo);box-shadow:0 0 0 2px var(--rojo)} .termo.ambar .dot{background:var(--ambar);box-shadow:0 0 0 2px var(--ambar)}
+.termo .nota2{grid-column:2;font-size:12px;color:var(--tenue);display:flex;justify-content:space-between}
+.termo-sin{font-size:13px;color:var(--tenue);border:1px dashed var(--linea);border-radius:10px;padding:8px 10px}
+.salen{background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);overflow:hidden}
+.salen button{display:grid;grid-template-columns:10px 1.1fr 1.4fr 1fr auto;gap:14px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--linea);padding:13px 16px;text-align:left}
+.salen button:first-child{border-top:0} .salen button:hover{background:var(--panel2)}
+.salen b{font-weight:700} .salen span{color:var(--tenue);font-size:13.5px}
+.tranquilo{background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:22px;color:var(--tenue);font-size:15px}
+.tranquilo b{color:var(--verde)}
+@media (max-width:760px){
+  .barra{height:56px;padding:0 14px;backdrop-filter:none;background:var(--fondo)}
+  .barra .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:60;background:rgba(7,11,13,.96);backdrop-filter:blur(10px);border-top:1px solid var(--linea);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .barra .tabs button{flex:1;padding:10px 4px;font-size:13px}
+  .der #corteBtn,.der .sync,.der .yo{display:none}
+  main{padding:18px 14px 110px}
+  .marcador{grid-template-columns:repeat(2,1fr)}
+  .mazo{grid-template-columns:1fr}
+  .salen button{grid-template-columns:10px 1fr auto;grid-template-areas:'p a e' 'p b e'} .salen .s3{display:none}
+}
 textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--texto);border:1px solid var(--linea);border-radius:10px;padding:12px;font:13.5px/1.5 ui-monospace,Menlo,monospace}
 </style>
 </head>
@@ -281,12 +344,12 @@ textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--t
 <header class="barra">
   <div class="marca"><i aria-hidden="true"></i>Babia <span>Operación</span></div>
   <nav class="tabs" aria-label="Secciones">
-    <button data-vista="tablero" aria-current="page">Tablero</button>
+    <button data-vista="hoy" aria-current="page">Hoy</button>
+    <button data-vista="unidades">Camiones</button>
+    <button data-vista="tablero">Tablero</button>
     <button data-vista="cargas">Cargas</button>
-    <button data-vista="excepciones">Excepciones</button>
     <button data-vista="programa">Programa</button>
     <button data-vista="viajes" id="tabViajes" hidden>Viajes</button>
-    <button data-vista="unidades">Unidades</button>
   </nav>
   <div class="der">
     <span class="sync" id="sync">Leyendo…</span>
@@ -308,7 +371,7 @@ textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--t
 window.onerror = (m, u, l) => { const a = document.getElementById('app'); if (a) a.insertAdjacentHTML('afterbegin', '<div class="error">Error en la pantalla: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ')</div>'); };
 </script>
 <script>
-const S = {datos: null, cat: null, vista: 'tablero', filtro: '', cliente: '', soloSem: '', resp: '', abierta: null, vEst: '', vQ: '', viaje: null};
+const S = {datos: null, cat: null, vista: 'hoy', filtro: '', cliente: '', soloSem: '', resp: '', abierta: null, vEst: '', vQ: '', viaje: null};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -358,7 +421,7 @@ function catalogo() {
 function pintar() {
   if (!S.datos) return;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.vista === S.vista ? 'page' : 'false'));
-  ({tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades, viajes: vistaViajes}[S.vista] || vistaTablero)();
+  ({hoy: vistaHoy, tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades, viajes: vistaViajes}[S.vista] || vistaTablero)();
 }
 function filtrar(c) {
   const q = S.filtro.trim().toLowerCase();
@@ -444,6 +507,79 @@ function kard(c) {
       ${c.resultado && c.resultado !== 'entregada' ? `<span class="pill falta">${esc(c.resultado)}</span>` : ''}
       ${c.ship ? `<span class="pill">sale ${relativo(c.ship)}</span>` : ''}${c.entrega ? `<span class="pill">entrega ${relativo(c.entrega)}</span>` : ''}</div>
   </button>`;
+}
+
+/* ===== Hoy: lo que hay que hacer, en una sola pantalla ===== */
+const PASO_TXT = {salio_empaque: 'Salió del empaque', recibido_inco: 'Llegó a INCO', salio_inco: 'Salió de INCO', cruce: 'Cruzó', llego_cd: 'Llegó al CD', entrega: 'Registrar entrega'};
+function siguientePaso(c) {
+  const L = (S.datos.hitosRuta || {})[c.ruta] || []; return L.find(h => !(c.hitos || {})[h]) || null;
+}
+function termo(c) {
+  const t = c.temp || {};
+  if (t.sinRecorder) return `<div class="termo-sin">Sin recorder · ${esc((t.linea1 || '').replace(/^Sin recorder · /, ''))}</div>`;
+  if (t.actual === null || t.actual === undefined) return t.ref ? `<div class="termo-sin">Recorder ${esc(t.ref)} · sin lecturas todavía</div>` : '';
+  const m = String(t.regla || '').match(/(-?\d+(?:\.\d+)?)–(-?\d+(?:\.\d+)?)/), lo = m ? +m[1] : 34, hi = m ? +m[2] : 38;
+  const a = Math.min(lo - 6, t.min ?? lo, t.actual) , b = Math.max(hi + 6, t.max ?? hi, t.actual), x = v => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
+  return `<div class="termo ${t.sem}" title="${esc(t.linea1)}"><div class="lect">${t.actual}<small>°F</small></div>
+    <div class="barra-t" role="img" aria-label="Temperatura ${t.actual} °F; rango ${lo} a ${hi} °F; mínima ${t.min}, máxima ${t.max}">
+      <span class="seg" style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></span>
+      ${t.min !== null && t.max !== null ? `<span class="rec" style="left:${x(t.min)}%;width:${Math.max(x(t.max) - x(t.min), 1)}%"></span>` : ''}
+      <span class="dot" style="left:${x(t.actual)}%"></span></div>
+    <div class="nota2"><span>mín ${t.min} · máx ${t.max}</span><span>${t.fueraMin ? t.fueraMin + ' min fuera' : 'en rango ' + lo + '–' + hi}</span></div></div>`;
+}
+function carta(c, conAccion) {
+  const x = c.excepciones[0], paso = siguientePaso(c), log = P('logistica');
+  const dondeTxt = c.gps && c.gps.donde ? c.gps.donde + (c.gps.edadMin !== null && c.gps.edadMin !== undefined ? ' · hace ' + edad(c.gps.edadMin) : '') : '';
+  return `<article class="carta ${c.sem}">
+    <div class="arriba"><button class="po" data-id="${esc(c.id)}">${esc(c.po)}<small>${esc(c.clienteNombre || c.cliente)} · ${ruta(c)}</small></button>
+      <span class="sello ${c.sem}">${SEM_TXT[c.sem] || ''}</span></div>
+    ${conAccion && x ? `<div class="que ${x.nivel}">${esc(x.texto)}</div><div class="hacer">${esc(x.resp)}: <b>${esc(x.accion)}</b></div>` : ''}
+    ${termo(c)}
+    <div class="meta">${dondeTxt ? `<span>📍 <b>${esc(dondeTxt)}</b></span>` : ''}<span>${esc(S.datos.etapas[c.etapa])}</span>
+      ${c.carrierMX || c.carrierUS ? `<span>Carrier <b>${esc([c.carrierMX, c.carrierUS].filter(Boolean).join(' / '))}</b></span>` : ''}
+      ${c.entrega ? `<span>Entrega <b>${relativo(c.entrega)}</b></span>` : ''}</div>
+    <div class="pie">${log && paso && c.etapa >= 1 && !c.problema && !c.resultado ? `<button class="btn paso" data-paso="${paso}" data-c="${esc(c.id)}">${PASO_TXT[paso]}</button>` : ''}
+      <button class="btn" data-id="${esc(c.id)}">Abrir</button></div>
+  </article>`;
+}
+function vistaHoy() {
+  const d = S.datos, u = d.usuario || {}, h = new Date().getHours();
+  const vivas = d.cargas.filter(c => !c.cerrada && !c.vieja);
+  const atender = vivas.filter(c => c.sem === 'rojo'), vigilar = vivas.filter(c => c.sem === 'ambar');
+  const ruta_ = vivas.filter(c => c.etapa >= 2 && c.etapa <= 5);
+  const salen = vivas.filter(c => c.etapa < 2 && c.ship && dDias(c.ship) <= 1 && dDias(c.ship) >= -1);
+  const f = S.hoyF || 'pend';
+  const lista = f === 'ruta' ? ruta_ : f === 'salen' ? salen : f === 'vigilar' ? vigilar : f === 'atender' ? atender : atender.concat(vigilar);
+  const saludo = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + (u.nombre ? ', ' + u.nombre.split(' ')[0] : '');
+  const fechaTxt = new Date().toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
+  const cif = (k, n, t, cls) => `<button data-hf="${k}" aria-pressed="${f === k}" class="${n ? cls : 'cero'}"><b>${n}</b><span>${t}</span></button>`;
+  const viejas = d.cargas.filter(c => !c.cerrada && c.vieja).length;
+  const mazo = L => L.length ? `<div class="mazo">${L.slice(0, S.hoyMas ? 200 : 12).map(c => carta(c, true)).join('')}</div>${L.length > 12 && !S.hoyMas ? `<p><button class="lib" id="hoyMas">Ver las ${L.length}</button></p>` : ''}` : '';
+  let cuerpo = '';
+  if (f === 'pend') {
+    cuerpo = atender.length || vigilar.length ? `<section class="bloque"><header><h2>Pendientes</h2><em>${atender.length + vigilar.length}</em><button class="lib" data-ir="excepciones">Ver la lista completa</button></header>${mazo(atender.concat(vigilar))}</section>`
+      : `<section class="bloque"><div class="tranquilo"><b>Todo en orden.</b> No hay camiones que atender ahorita.</div></section>`;
+    if (ruta_.length) cuerpo += `<section class="bloque"><header><h2>En ruta</h2><em>${ruta_.length}</em></header><div class="mazo">${ruta_.filter(c => c.sem !== 'rojo' && c.sem !== 'ambar').slice(0, 9).map(c => carta(c, false)).join('') || '<div class="tranquilo">Todos los que van en ruta ya están arriba.</div>'}</div></section>`;
+    if (salen.length) cuerpo += `<section class="bloque"><header><h2>Salen hoy y mañana</h2><em>${salen.length}</em></header><div class="salen">${salen.map(c => `<button data-id="${esc(c.id)}"><i class="pt ${c.sem}"></i>
+      <div><b>${esc(c.po)}</b><br><span>${esc(c.cliente)} · ${esc(c.productor || '')}</span></div><div class="s3"><span>${ruta(c)}</span></div>
+      <div><span>Sale</span> <b>${relativo(c.ship)}</b></div><div>${c.carrierMX || !c.pideMX ? `<span>${esc(c.carrierMX || 'carga en EUA')}</span>` : '<span class="falta">sin carrier</span>'}</div></button>`).join('')}</div></section>`;
+  } else cuerpo = `<section class="bloque">${mazo(lista) || '<div class="tranquilo">Nada aquí por ahora.</div>'}</section>`;
+  $('#app').innerHTML = `<section class="hoy-cab"><div><h1>${esc(saludo)}</h1><p>${esc(fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1))} · ${vivas.length} cargas abiertas${viejas ? ` · <button class="lib" data-ir="cargas">${viejas} con más de 10 días</button>` : ''}</p></div></section>
+    <div class="marcador" role="group" aria-label="Resumen">${cif('atender', atender.length, 'Atender', 'rojo')}${cif('vigilar', vigilar.length, 'Vigilar', 'ambar')}${cif('ruta', ruta_.length, 'En ruta', 'hielo')}${cif('salen', salen.length, 'Salen hoy y mañana', '')}</div>
+    ${cuerpo}${bandejaSinPO()}`;
+  document.querySelectorAll('[data-hf]').forEach(b => b.onclick = () => { S.hoyF = S.hoyF === b.dataset.hf ? 'pend' : b.dataset.hf; S.hoyMas = false; vistaHoy(); });
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrir(b.dataset.id));
+  document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { S.vista = b.dataset.ir; pintar(); });
+  if ($('#hoyMas')) $('#hoyMas').onclick = () => { S.hoyMas = true; vistaHoy(); };
+  // Un toque marca el paso; pide confirmar con un segundo toque para evitar errores
+  document.querySelectorAll('[data-paso]').forEach(b => b.onclick = () => {
+    const c = S.datos.cargas.find(x => x.id === b.dataset.c), p = b.dataset.paso;
+    if (p === 'entrega') return abrir(c.id);
+    if (!b.classList.contains('confirma')) { b.classList.add('confirma'); b.textContent = '¿' + PASO_TXT[p] + ' ahorita? Toca otra vez'; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('confirma'); b.textContent = PASO_TXT[p]; }, 3500); return; }
+    b.disabled = true; b.textContent = 'Guardando…';
+    enviar('registrarHito', [c.id, p, '', {}, c.rev]);
+  });
+  enlazarSinPO();
 }
 
 /* Cargas: lista por momento */
