@@ -142,7 +142,9 @@ const valoresProg_ = f => {
   o.cancel = f.cancel ? '1' : ''; o.interp = (f.interp || []).join(';'); o.invalidas = (f.invalidas || []).join(';');
   return o;
 };
-const llavePO_ = (po, fila) => norm_(po) || 'SINPO@' + fila;
+// Llave de agrupación: el PO; si la fila no trae PO, se agrupa por cliente + salida + truck MX + productor
+// (las líneas del mismo embarque que aún no tienen PO quedan juntas, y embarques distintos no se mezclan)
+const llavePO_ = x => norm_(x.po) || 'SINPO|' + [x.cu, String(x.ship || '').slice(0, 10), x.tm, x.ve].map(v => norm_(v || '')).join('|');
 function nuevaCargaObj_(po, ahora) { const c = {}; CCOLS.forEach(x => c[x] = ''); return Object.assign(c, {id: nuevoId_('C'), po, rev: '0', creado: ahora, actualizado: ahora}); }
 
 /* Empareja las filas del PROGRAMA con las líneas de la base, PO por PO:
@@ -155,8 +157,19 @@ function importar_(P) {
   const cargasPorPO = {};
   tc.rows.forEach(c => (cargasPorPO[norm_(c.po)] = cargasPorPO[norm_(c.po)] || []).push(c));
   const porKey = {}, filasKey = {};
-  tl.rows.forEach(l => { if (l.estado === 'retirada') return; const k = llavePO_(l.po, l.fila); (porKey[k] = porKey[k] || []).push(l); });
-  P.forEach(f => { const k = llavePO_(f.po, f.fila); (filasKey[k] = filasKey[k] || []).push(f); });
+  // Reparación: cargas sin PO que juntaron embarques distintos (versión anterior) se separan, una por embarque
+  const sinPO = {};
+  tl.rows.forEach(l => { if (l.estado !== 'retirada' && !norm_(l.po) && l.carga) { const k = llavePO_(l); ((sinPO[l.carga] = sinPO[l.carga] || {})[k] = sinPO[l.carga][k] || []).push(l); } });
+  Object.keys(sinPO).forEach(cid => {
+    const grupos = Object.keys(sinPO[cid]).sort((a, b) => sinPO[cid][b].length - sinPO[cid][a].length);
+    grupos.slice(1).forEach(k => {
+      const c = nuevaCargaObj_('', ahora_()); nuevasCargas.push(c);
+      sinPO[cid][k].forEach(l => { l.carga = c.id; l.actualizado = ahora_(); });
+      resumen.divisiones++;
+    });
+  });
+  tl.rows.forEach(l => { if (l.estado === 'retirada') return; const k = llavePO_(l); (porKey[k] = porKey[k] || []).push(l); });
+  P.forEach(f => { const k = llavePO_(Object.assign({}, f, {ship: valoresProg_(f).ship})); (filasKey[k] = filasKey[k] || []).push(f); });
   const ahora = ahora_();
   const actualizar = (l, f) => {
     const v = valoresProg_(f), ed = String(l.app || '').split(',');
@@ -165,8 +178,13 @@ function importar_(P) {
     if (l.fila !== String(f.fila)) { l.fila = String(f.fila); cambio = true; }
     l.vistoProg = ahora; if (cambio) { l.actualizado = ahora; resumen.actualizadas++; }
   };
-  const cargaPara = f => {
-    const po = norm_(f.po), lista = cargasPorPO[po] || [], tmF = norm_(f.tm);
+  const cargaPara = (f, k) => {
+    const po = norm_(f.po), lista = po ? cargasPorPO[po] || [] : [], tmF = norm_(f.tm);
+    if (!po) {   // sin PO: va con las líneas del mismo embarque; si no hay, carga nueva
+      const otro = (porKey[k] || []).find(l => l.carga && l.estado !== 'retirada');
+      if (otro) return otro.carga;
+      const c = nuevaCargaObj_('', ahora); nuevasCargas.push(c); return c.id;
+    }
     if (lista.length) {
       const porTruck = lista.find(c => tmF && norm_(efectivoTm_(c, tl.rows)) === tmF);
       if (porTruck) return porTruck.id;
@@ -182,7 +200,7 @@ function importar_(P) {
   const nueva = (f, k, estado, conflicto) => {
     const l = {}; LCOLS.forEach(x => l[x] = '');
     Object.assign(l, valoresProg_(f), {id: nuevoId_('L'), origen: 'programa', fila: String(f.fila), estado, conflicto: conflicto || '', rev: '0', creado: ahora, actualizado: ahora, vistoProg: ahora});
-    l.carga = cargaPara(f);
+    l.carga = cargaPara(f, k);
     tl.rows.push(l); (porKey[k] = porKey[k] || []).push(l); resumen.nuevas++;
     return l;
   };

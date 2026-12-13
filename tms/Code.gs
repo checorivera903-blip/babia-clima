@@ -168,7 +168,8 @@ function leerPrograma_() {
   const filas = [];
   for (let i = 1; i < vals.length; i++) {
     const r = vals[i], g = k => C[k] >= 0 ? limpio_(r[C[k]]) : '';
-    if (!g('po') && !g('de') && !g('sh') && !g('it')) continue;
+    // Filas plantilla del final del PROGRAMA (solo «#N/A» o vacías) no son cargas
+    if (!g('po') && !g('sh') && !g('it') && (!g('de') || /^#N\/A$/i.test(g('de')))) continue;
     const sh = fechaLarga_(g('sh')), ship = sh.d;
     const f = {fila: i + 1, po: g('po'), cu: g('cu'), ship, item: g('it'), q: g('q'), de: g('de'), tm: g('tm'), oc: g('oc'), pun: g('pu'),
       cm: g('cm'), ve: g('ve'), vs: g('vs').toUpperCase(), inv: g('inv'), whr: g('whr').toUpperCase(), whs: g('whs').toUpperCase(),
@@ -247,7 +248,8 @@ function armar_() {
     v._cajas = tot;
     ids.forEach(id => (vPorCarga[id] = vPorCarga[id] || []).push({v, parte: tot ? (cajasCarga[id] || 0) / tot : 1 / ids.length}));
   });
-  let canceladas = 0, ocultasEntregadas = 0;
+  let canceladas = 0, ocultasEntregadas = 0, anteriores = 0;
+  const desde = prop_('DESDE') || '2026-12-01';
   const cargas = [];
   Object.keys(porCarga).forEach(id => {
     const todas = porCarga[id], conf = todas.filter(l => l.estado === 'conflicto');
@@ -255,6 +257,8 @@ function armar_() {
     if (!vivas.length && !conf.length) { canceladas++; return; }
     const c = carga_(base.cargas[id] || {id: id}, vivas.length ? vivas : conf, act.length - vivas.length, evPorCarga[id] || [], gps, hoy, tc, vivas.length ? conf : [], vPorCarga[id] || []);
     if (c.cerrada && !c.visibleEntregada) { ocultasEntregadas++; return; }
+    // Solo órdenes desde DESDE (propiedad DESDE, por omisión 1 dic 2026): lo anterior ya es pasado
+    if (c.ship && c.ship < desde) { anteriores++; return; }
     cargas.push(c);
   });
   const peso = {rojo: 0, ambar: 1, verde: 2, gris: 3};
@@ -267,7 +271,7 @@ function armar_() {
     resumen: {riesgo: abiertas.filter(c => c.sem === 'rojo').length, vigilar: abiertas.filter(c => c.sem === 'ambar').length,
       sinCarrier: abiertas.filter(c => c.faltaCarrier).length, enTransito: abiertas.filter(c => c.etapa >= 2 && c.etapa <= 5).length,
       viejas: abiertas.filter(c => c.vieja).length, conflictos: base.lineas.filter(l => l.estado === 'conflicto' || l.conflicto).length,
-      canceladas, ocultasEntregadas, dinero: {venta: Math.round(tv), margen: Math.round(tm), provisionales: prov}},
+      canceladas, ocultasEntregadas, anteriores, desde, dinero: {venta: Math.round(tv), margen: Math.round(tm), provisionales: prov}},
     cargas,
     viajes: (base.viajes || []).map(v => viajeSalida_(v, base.cargas)).sort((a, b) => b.id.localeCompare(a.id)),
     tramos: TRAMOS, estatusViaje: ESTATUS_VIAJE,

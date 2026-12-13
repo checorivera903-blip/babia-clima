@@ -12,6 +12,7 @@ const gps = new Libro('13YZniWud2oRH2Xu7Z9RXQBRL6aLnZGGocV1xQ3hHVDs', [new Hoja(
 MUNDO.libros[prog.id] = prog; MUNDO.libros[gps.id] = gps;
 const P = prog.getSheetByName('Enter Data Here');
 const ctx = cargar({});
+MUNDO.props.DESDE = '2026-01-01';   // las pruebas usan cargas de noviembre
 const como = (email) => { MUNDO.usuario = email; };
 const datos = () => JSON.parse(ctx.datos(true));
 const carga = (d, po) => d.cargas.filter(c => c.po === po);
@@ -248,6 +249,22 @@ ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mo
   ok('Viaje sin PO: bandeja, ligar a la carga y permisos', enBandeja && !dt.sinPO.length && cA2.temp.ref === '150060033021' && lects === 3 && /serie|viaje/.test(err1) && /por qué/.test(err2) && /no puede/.test(err3),
     `en bandeja: ${enBandeja}; ligado a A100 (${cA2.temp.linea2}); lecturas guardadas: ${lects} (sin duplicar); errores: «${err1}» / «${err2}» / consulta: «${err3}»`);
   MUNDO.correos = [];
+}
+
+// Solo desde diciembre: lo anterior no se muestra
+{
+  MUNDO.props.DESDE = '2026-12-01'; MUNDO.cache = {};
+  const dd = datos(); MUNDO.props.DESDE = '2026-01-01'; MUNDO.cache = {};
+  ok('Solo órdenes de diciembre en adelante', !carga(dd, 'D100').length && carga(dd, 'A100').length && dd.resumen.anteriores >= 1, `D100 (salió 26 nov) oculta; ${dd.resumen.anteriores} carga(s) anteriores fuera de la vista`);
+}
+// Filas sin PO: una carga por embarque, no todas juntas
+{
+  P.d.push(fila(Object.assign({}, base, {'SHIP DATE': 'Monday, Dec 14,', 'PO#': '', 'CUSTOMER': 'WMCAM', 'ITEM': '1', 'QTY': '100', 'PRODUCT DESCRIPTION': 'BROCCOLI CROWNS', 'TRUCK MX': 'HT'})));
+  P.d.push(fila(Object.assign({}, base, {'SHIP DATE': 'Monday, Dec 14,', 'PO#': '', 'CUSTOMER': 'WMCAM', 'ITEM': '2', 'QTY': '50', 'PRODUCT DESCRIPTION': 'BROCCOLI ICELESS', 'TRUCK MX': 'HT'})));
+  P.d.push(fila(Object.assign({}, base, {'SHIP DATE': 'Tuesday, Dec 15,', 'PO#': '', 'CUSTOMER': 'BJS', 'ITEM': '92', 'QTY': '70', 'PRODUCT DESCRIPTION': 'CELERY 30S'})));
+  P.d.push(fila({'WH ARRIVAL DATE': '31-Dec', 'PRODUCT DESCRIPTION': '#N/A'}));
+  const ds = datos(), sp = ds.cargas.filter(c => c.po === '(sin PO)');
+  ok('Filas sin PO: una carga por embarque y sin filas plantilla', sp.length === 2 && sp.some(c => c.lineas.length === 2) && sp.some(c => c.cliente === 'BJS'), `${sp.length} cargas sin PO (WMCAM 14 dic con 2 productos, BJS 15 dic); la fila «#N/A» no entra`);
 }
 
 res.forEach((r, i) => console.log((r.ok ? 'OK  ' : 'FALLA ') + (i + 1) + '. ' + r.caso + ' — ' + r.detalle));
