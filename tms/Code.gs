@@ -38,12 +38,13 @@ const HITOS_RUTA = {inco: ['salio_empaque', 'recibido_inco', 'salio_inco', 'lleg
 
 /* ---------------- Acceso y permisos (siempre del lado del servidor) ---------------- */
 const ROLES = {
-  admin:     {dinero: 1, rates: 1, capturar: 1, logistica: 1, citas: 1, admin: 1},
-  direccion: {dinero: 1, rates: 1, capturar: 1},
-  captura:   {dinero: 1, capturar: 1, citas: 1},
-  logistica: {rates: 1, logistica: 1, citas: 1},
-  citas:     {citas: 1},
-  consulta:  {}
+  admin:          {dinero: 1, rates: 1, capturar: 1, logistica: 1, citas: 1, viajes: 1, pagos: 1, autorizar: 1, admin: 1},
+  direccion:      {dinero: 1, rates: 1, capturar: 1, autorizar: 1},
+  captura:        {dinero: 1, capturar: 1, citas: 1},
+  logistica:      {rates: 1, logistica: 1, citas: 1, viajes: 1},
+  administracion: {rates: 1, pagos: 1},
+  citas:          {citas: 1},
+  consulta:       {}
 };
 // Quién es: el correo lo da Google en el servidor; el navegador no puede cambiarlo.
 // Roles en la pestaña «usuarios» de la base (email, nombre, rol). El dueño del script siempre es admin.
@@ -74,7 +75,7 @@ function doGet() {
 /* Lo que pide la pantalla. Caché de 4 min separada por nivel de permiso (con o sin dinero). */
 function datos(forzar) {
   const u = usuario_(); requiere_(u);
-  const nivel = u.p.dinero ? 'd' : u.p.rates ? 'r' : 'n', cache = CacheService.getScriptCache(), key = 'tms2' + nivel;
+  const cache = CacheService.getScriptCache(), key = 'tms2' + u.rol;
   if (!forzar) {
     const z = cache.get(key);
     if (z) return conUsuario_(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z), 'application/x-gzip')).getDataAsString(), u);
@@ -85,7 +86,7 @@ function datos(forzar) {
   return conUsuario_(out, u);
 }
 function conUsuario_(json, u) { const d = JSON.parse(json); d.usuario = {nombre: u.nombre, rol: u.rol, p: u.p}; d.sync = estadoSync_(); return JSON.stringify(d); }
-function limpiarCache_() { const c = CacheService.getScriptCache(); ['d', 'r', 'n'].forEach(n => c.remove('tms2' + n)); }
+function limpiarCache_() { const c = CacheService.getScriptCache(); Object.keys(ROLES).forEach(n => c.remove('tms2' + n)); }
 
 // Quien no tiene permiso de dinero no recibe compra, venta ni margen; sin «rates» tampoco recibe fletes.
 function filtrarPorRol_(d, u) {
@@ -96,6 +97,7 @@ function filtrarPorRol_(d, u) {
     if (!u.p.rates) delete c.rates;
   });
   delete d.resumen.dinero;
+  if (!(u.p.rates || u.p.pagos || u.p.autorizar || u.p.viajes)) delete d.viajes;
   return d;
 }
 
@@ -222,13 +224,22 @@ function armar_() {
   const evPorCarga = {};
   base.eventos.forEach(e => { if (e.carga) (evPorCarga[e.carga] = evPorCarga[e.carga] || []).push(e); });
   const tc = numP_(prop_('TIPO_CAMBIO'));
+  // Viajes: cajas por carga para prorratear el costo de un viaje consolidado
+  const cajasCarga = {};
+  Object.keys(porCarga).forEach(id => cajasCarga[id] = porCarga[id].filter(l => l.estado !== 'conflicto' && l.cancel !== '1').reduce((s, l) => s + (numP_(l.q) || 0), 0));
+  const viajes = (base.viajes || []).filter(v => v.estatus !== 'cancelado'), vPorCarga = {};
+  viajes.forEach(v => {
+    const ids = String(v.cargas || '').split(',').filter(Boolean), tot = ids.reduce((s, id) => s + (cajasCarga[id] || 0), 0);
+    v._cajas = tot;
+    ids.forEach(id => (vPorCarga[id] = vPorCarga[id] || []).push({v, parte: tot ? (cajasCarga[id] || 0) / tot : 1 / ids.length}));
+  });
   let canceladas = 0, ocultasEntregadas = 0;
   const cargas = [];
   Object.keys(porCarga).forEach(id => {
     const todas = porCarga[id], conf = todas.filter(l => l.estado === 'conflicto');
     const act = todas.filter(l => l.estado !== 'conflicto'), vivas = act.filter(l => l.cancel !== '1');
     if (!vivas.length && !conf.length) { canceladas++; return; }
-    const c = carga_(base.cargas[id] || {id: id}, vivas.length ? vivas : conf, act.length - vivas.length, evPorCarga[id] || [], gps, hoy, tc, vivas.length ? conf : []);
+    const c = carga_(base.cargas[id] || {id: id}, vivas.length ? vivas : conf, act.length - vivas.length, evPorCarga[id] || [], gps, hoy, tc, vivas.length ? conf : [], vPorCarga[id] || []);
     if (c.cerrada && !c.visibleEntregada) { ocultasEntregadas++; return; }
     cargas.push(c);
   });
@@ -243,7 +254,9 @@ function armar_() {
       sinCarrier: abiertas.filter(c => c.faltaCarrier).length, enTransito: abiertas.filter(c => c.etapa >= 2 && c.etapa <= 5).length,
       viejas: abiertas.filter(c => c.vieja).length, conflictos: base.lineas.filter(l => l.estado === 'conflicto' || l.conflicto).length,
       canceladas, ocultasEntregadas, dinero: {venta: Math.round(tv), margen: Math.round(tm), provisionales: prov}},
-    cargas
+    cargas,
+    viajes: (base.viajes || []).map(v => viajeSalida_(v, base.cargas)).sort((a, b) => b.id.localeCompare(a.id)),
+    tramos: TRAMOS, estatusViaje: ESTATUS_VIAJE
   };
 }
 
@@ -252,8 +265,8 @@ function todos_(L, k) { return [...new Set(L.map(x => x[k]).filter(Boolean))]; }
 function fechaMin_(L, k) { const d = L.map(x => x[k]).filter(Boolean).sort((a, b) => a - b); return d[0] || null; }
 const CAMPOS_CARGA_PROG = ['tm', 'tu', 'pw', 'ds', 'ship', 'pud', 'pur', 'dv'];
 
-function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf) {
-  conf = conf || [];
+function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
+  conf = conf || []; vjs = vjs || [];
   const app = String(cx.app || '').split(',').filter(Boolean);
   // Valor efectivo de cada campo de la carga y de dónde viene (app o PROGRAMA)
   const fuente = {}, val = {};
@@ -346,7 +359,7 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf) {
   else if (etapa < 2 && dS !== null && dS > 0) { sem = 'gris'; motivo = 'Sale ' + cuando(dS) + ' · sin pendientes por ahora'; }
   else if (cerrada) motivo = 'Entregada' + (dv ? ' · ' + iso_(dv) : '');
 
-  const dinero = dinero_(L, cx, ruta, tc);
+  const dinero = dinero_(L, cx, ruta, tc, vjs);
   const cajas = L.reduce((s, l) => s + (numP_(l.q) || 0), 0);
   const lineas = L.map(l => ({id: l.id, rev: +(l.rev || 0), item: l.item, q: l.q, de: l.de, ve: l.ve, compra: l.compra, venta: l.venta,
     margen: dinero.porLinea[l.id], fila: l.fila, origen: l.origen, estado: l.estado, conflicto: l.conflicto || '', app: l.app || ''}));
@@ -364,6 +377,7 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf) {
     rates: {mxCot: cx.rateMxCot || '', mxReal: cx.rateMxReal || '', usCot: cx.rateUsCot || '', usReal: cx.rateUsReal || '', monedaMx: cx.monedaMx || '', monedaUs: cx.monedaUs || ''},
     cajas, dinero,
     lineas, lineasCanceladas: nCancel,
+    viajes: vjs.map(x => ({id: x.v.id, tramo: x.v.tramo, carrier: x.v.carrier, estatus: x.v.estatus, consolidado: String(x.v.cargas).split(',').length > 1})),
     lineasConflicto: conf.map(l => ({id: l.id, item: l.item, q: l.q, de: l.de, fila: l.fila, conflicto: l.conflicto})),
     oc: todos_(L, 'oc').join(', '), puNum: todos_(L, 'pun').join(', '), factura: todos_(L, 'inv').join(', '),
     poCliente: todos_(L, 'cpo').join(', '), owner: todos_(L, 'ow').join(', '), comentarios: todos_(L, 'cm'),
@@ -380,8 +394,26 @@ const NOMBRE_FECHA = {ship: 'de salida', pud: 'de recolección', pur: 'de recole
    el flete por caja del PROGRAMA (MX freight / US Freight). Si falta compra, venta o algún flete requerido, el
    margen es PROVISIONAL y se dice qué falta: el faltante no se cuenta como cero en silencio.
    Caja/bolsa, I&O/CHB y RM vacíos sí cuentan como cero y así se muestra en la carga. */
-function dinero_(L, cx, ruta, tc) {
+function dinero_(L, cx, ruta, tc, vjs) {
+  vjs = vjs || [];
   const cajas = L.reduce((s, l) => s + (numP_(l.q) || 0), 0), falta = [], nota = [];
+  // Con viajes registrados, el flete sale de los viajes: factura validada > rate real > rate cotizado (+ extras),
+  // prorrateado por cajas si el viaje lleva varias cargas.
+  const deViajes = (tramo, lista) => {
+    if (!lista.length) return undefined;
+    let total = 0, real = true, ok = true;
+    lista.forEach(({v, parte}) => {
+      const fac = ['validada', 'autorizada', 'pagada'].indexOf(v.estatus) >= 0 && numP_(v.facturaMonto) !== null;
+      const monto = fac ? numP_(v.facturaMonto) : costoEsperado_(v), mon = fac ? v.facturaMoneda : v.moneda;
+      if (!fac && numP_(v.rateReal) === null) real = false;
+      if (monto === null) { falta.push('rate del viaje ' + v.id); ok = false; return; }
+      if (!mon) { falta.push('moneda del viaje ' + v.id); ok = false; return; }
+      if (mon === 'MXN' && !tc) { falta.push('tipo de cambio para el viaje ' + v.id); ok = false; return; }
+      total += (mon === 'MXN' ? monto / tc : monto) * parte;
+    });
+    if (!real) nota.push('flete ' + tramo + ' sin factura validada ni rate real (se usó el cotizado)');
+    return {caja: ok ? total / (cajas || 1) : null, real};
+  };
   const flete = (tramo, real, cot, mon) => {
     const r = numP_(real), c = numP_(cot), v = r !== null ? r : c;
     if (v === null) return null;
@@ -390,7 +422,9 @@ function dinero_(L, cx, ruta, tc) {
     if (mon === 'MXN') { if (!tc) { falta.push('tipo de cambio para flete ' + tramo); return {caja: null, real: r !== null}; } return {caja: v / tc / (cajas || 1), real: r !== null}; }
     return {caja: v / (cajas || 1), real: r !== null};
   };
-  const fMx = flete('MX', cx.rateMxReal, cx.rateMxCot, cx.monedaMx), fUs = flete('USA', cx.rateUsReal, cx.rateUsCot, cx.monedaUs);
+  const vMx = deViajes('MX', vjs.filter(x => x.v.tramo === 'mx' || x.v.tramo === 'directo')), vUs = deViajes('USA', vjs.filter(x => x.v.tramo === 'usa'));
+  const fMx = vMx !== undefined ? vMx : flete('MX', cx.rateMxReal, cx.rateMxCot, cx.monedaMx);
+  const fUs = vUs !== undefined ? vUs : flete('USA', cx.rateUsReal, cx.rateUsCot, cx.monedaUs);
   const porLinea = {};
   let venta = 0, margen = 0, completo = true, sinCalc = 0;
   L.forEach(l => {
@@ -413,6 +447,17 @@ function dinero_(L, cx, ruta, tc) {
   if (sinCalc) nota.push(sinCalc + ' línea(s) sin margen por falta de compra o venta: no suman al margen');
   return {venta: Math.round(venta), margen: Math.round(margen), estado: completo ? 'final' : 'provisional', falta, nota, cajas,
     fleteCaja: {mx: fc(fMx), us: fc(fUs)}, porLinea};
+}
+
+function viajeSalida_(v, cargas) {
+  let ex = []; try { ex = JSON.parse(v.extras || '[]'); } catch (e) {}
+  const ids = String(v.cargas || '').split(',').filter(Boolean);
+  return {id: v.id, cargas: ids, pos: v.pos, clientes: [...new Set(ids.map(id => (cargas[id] || {}).po).filter(Boolean))], tramo: v.tramo, carrier: v.carrier,
+    operador: v.operador, unidad: v.unidad, fecha: v.fecha, rateCot: v.rateCot, rateReal: v.rateReal, moneda: v.moneda, extras: ex, esperado: costoEsperado_(v),
+    factura: {num: v.facturaNum, monto: v.facturaMonto, moneda: v.facturaMoneda, fecha: v.facturaFecha, url: v.facturaUrl},
+    estatus: v.estatus, diferencia: v.diferencia, motivo: v.motivo, capturoFactura: v.capturoFactura, validadoPor: v.validadoPor,
+    autorizadoPor: v.autorizadoPor, pagadoPor: v.pagadoPor, fechaPago: v.fechaPago, refPago: v.refPago, notas: v.notas, cajas: v._cajas || 0,
+    rev: +(v.rev || 0), creado: v.creado, por: v.por};
 }
 
 /* Para probar desde el editor: Ejecutar → probar */

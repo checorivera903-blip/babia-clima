@@ -256,6 +256,14 @@ input[type=date]{color-scheme:dark}
 .prog input{width:100%;min-width:70px;background:var(--fondo);border:1px solid var(--lima);border-radius:6px;padding:4px 6px;color:var(--texto)}
 .conf{background:rgba(255,181,71,.08)}
 .chk{width:18px;height:18px;accent-color:var(--lima)}
+.vest{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap;background:#1f2d27;color:var(--tenue)}
+.vest.recibida,.vest.validada{background:rgba(143,227,255,.12);color:var(--hielo)}
+.vest.autorizada{background:rgba(255,181,71,.14);color:var(--ambar)}
+.vest.pagada{background:rgba(200,241,105,.12);color:var(--lima)}
+.vest.disputa{background:rgba(255,107,94,.14);color:var(--rojo)}
+.vest.cancelado{text-decoration:line-through}
+.extras td{padding:3px}
+.extras input{background:var(--fondo);border:1px solid var(--linea);border-radius:8px;padding:7px;color:var(--texto);width:100%}
 textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--texto);border:1px solid var(--linea);border-radius:10px;padding:12px;font:13.5px/1.5 ui-monospace,Menlo,monospace}
 </style>
 </head>
@@ -267,6 +275,7 @@ textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--t
     <button data-vista="cargas">Cargas</button>
     <button data-vista="excepciones">Excepciones</button>
     <button data-vista="programa">Programa</button>
+    <button data-vista="viajes" id="tabViajes" hidden>Viajes</button>
     <button data-vista="unidades">Unidades</button>
   </nav>
   <div class="der">
@@ -289,7 +298,7 @@ textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--t
 window.onerror = (m, u, l) => { const a = document.getElementById('app'); if (a) a.insertAdjacentHTML('afterbegin', '<div class="error">Error en la pantalla: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ')</div>'); };
 </script>
 <script>
-const S = {datos: null, cat: null, vista: 'tablero', filtro: '', cliente: '', soloSem: '', resp: '', abierta: null};
+const S = {datos: null, cat: null, vista: 'tablero', filtro: '', cliente: '', soloSem: '', resp: '', abierta: null, vEst: '', vQ: '', viaje: null};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -310,7 +319,7 @@ function llamar(fn, ...args) {
     google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args);
   });
 }
-function cerrarModal() { $('#modal').classList.remove('ver'); }
+function cerrarModal() { $('#modal').classList.remove('ver'); S.viaje = null; }
 
 /* ---------- Datos ---------- */
 function cargar(forzar) {
@@ -322,10 +331,11 @@ function recibir(d) {
   S.datos = d;
   $('#yo').textContent = d.usuario.nombre + ' · ' + (ROL[d.usuario.rol] || d.usuario.rol);
   $('#nueva').hidden = !P('capturar');
+  $('#tabViajes').hidden = !d.viajes;
   const s = d.sync || {}, sy = $('#sync');
   if (s.error) { sy.className = 'sync mal'; sy.textContent = 'Falló la lectura del PROGRAMA'; sy.title = s.error + ' (' + s.errorEn + ')'; }
   else { sy.className = 'sync'; sy.textContent = 'PROGRAMA leído ' + (s.ok ? s.ok.slice(11, 16) : '—'); sy.title = s.disparador ? 'Se lee solo cada 5 minutos' : 'Se lee al abrir o actualizar (sin disparador automático)'; }
-  pintar(); if (S.abierta) abrir(S.abierta, true);
+  pintar(); if (S.abierta) abrir(S.abierta, true); if (S.viaje) abrirViaje(S.viaje, true);
 }
 function fallo(e) { $('#app').innerHTML = '<div class="error">No pude leer la operación: ' + esc(e && e.message || e) + '</div>'; $('#sync').textContent = 'Sin datos'; }
 function catalogo() {
@@ -338,7 +348,7 @@ function catalogo() {
 function pintar() {
   if (!S.datos) return;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.vista === S.vista ? 'page' : 'false'));
-  ({tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades}[S.vista] || vistaTablero)();
+  ({tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades, viajes: vistaViajes}[S.vista] || vistaTablero)();
 }
 function filtrar(c) {
   const q = S.filtro.trim().toLowerCase();
@@ -549,6 +559,7 @@ function abrir(id, refresco) {
           <div class="acc">${cap ? `<select data-misma-sel="${esc(l.id)}">${c.lineas.map(x => `<option value="${esc(x.id)}">${esc(x.q)} · ${esc(x.de || x.item)}</option>`).join('')}</select><button class="mini-btn" data-misma="${esc(l.id)}">Es la misma</button><button class="mini-btn" data-distintas="${esc(l.id)}">Son distintas</button>` : ''}</div></div>`).join('')}` : ''}
         ${c.lineasCanceladas ? `<p class="nota">${c.lineasCanceladas} línea(s) cancelada(s) no se cuentan.</p>` : ''}
       </section>
+      ${seccionViajes(c)}
       ${c.dinero ? `<section class="caja"><h3>Dinero ${c.dinero.estado === 'final' ? '<span class="fin">margen final</span>' : '<span class="prov">margen provisional</span>'}</h3>
         <dl class="dl"><dt>Venta</dt><dd>${money(c.dinero.venta)}</dd><dt>Margen</dt><dd class="${c.dinero.margen < 0 ? 'neg' : ''}">${money(c.dinero.margen)}</dd>
         <dt>Flete MX por caja</dt><dd>${c.dinero.fleteCaja.mx !== null ? '$' + c.dinero.fleteCaja.mx + ' USD (rate ÷ ' + c.dinero.cajas + ' cajas)' : 'del PROGRAMA o sin dato'}</dd>
@@ -581,7 +592,7 @@ function abrir(id, refresco) {
           <label class="full">Folio<input name="folio" value="${esc(c.cita.folio)}" placeholder="Número que da el cliente" ${cit ? '' : 'disabled'}></label>
         </div>
       </section>
-      ${c.rates ? `<section class="caja"><h3>Rates del flete</h3>
+      ${c.rates ? `<section class="caja"><h3>Rates del flete</h3>${(c.viajes || []).length ? '<p class="nota">Esta carga tiene viajes: el flete del margen sale de los viajes (factura validada, rate real o cotizado). Estos rates solo cuentan en tramos sin viaje.</p>' : ''}
         <div class="form">
           ${rate('rateMxCot', directa ? 'Flete cotizado' : 'MX cotizado', c.rates.mxCot)}${rate('rateMxReal', directa ? 'Flete real' : 'MX real', c.rates.mxReal)}
           <label class="full">Moneda ${directa ? 'flete' : 'MX'}${mon('monedaMx', c.rates.monedaMx)}</label>
@@ -623,6 +634,7 @@ function abrir(id, refresco) {
     llenar('dlCar', cat.carriers); llenar('dlBod', cat.bodegas); llenar('dlDes', cat.destinos);
   }).catch(() => {});
   historial(c.id);
+  enlazarViajesCarga(c);
   if (g && g.lat && window.L) { const m = L.map('mini', {zoomControl: false, attributionControl: false}).setView([g.lat, g.lon], 7); capas(m); L.marker([g.lat, g.lon], {icon: icono(c)}).addTo(m); }
 }
 const margenTxt = m => !m ? '' : m.caja === null ? `<span class="prov" title="Falta: ${esc(m.falta.join(', '))}">sin calcular</span>` : '$' + m.caja.toFixed(2) + (m.provisional ? ` <span class="prov" title="Falta: ${esc(m.falta.join(', '))}">prov.</span>` : '');
@@ -667,6 +679,170 @@ function historial(id) {
   llamar('detalleExtra', id).then(t => pintarH(JSON.parse(t))).catch(() => pintarH({eventos: [], bitacora: []}));
 }
 function cerrar() { S.abierta = null; document.body.classList.remove('abierto'); }
+
+
+/* ---------- Viajes: quién hizo qué viaje, cuánto cuesta y su factura ---------- */
+const montoTxt = (n, m) => n === '' || n === null || n === undefined ? '—' : '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 0, maximumFractionDigits: 2}) + (m ? ' ' + m : '');
+const vest = v => `<span class="vest ${v.estatus}">${esc(S.datos.estatusViaje[v.estatus] || v.estatus)}</span>`;
+function seccionViajes(c) {
+  const vs = c.viajes || [], puede = P('viajes'), d = S.datos;
+  if (!vs.length && !puede) return '';
+  const sug = !vs.some(v => v.tramo === 'mx' || v.tramo === 'directo') ? (c.ruta === 'directa' ? 'directo' : 'mx') : 'usa';
+  return `<section class="caja"><h3>Viajes</h3>
+    ${vs.length ? vs.map(v => `<div class="hit"><span class="bola" style="background:var(--hielo)"></span><div><b>${esc(v.id)} · ${esc(d.tramos[v.tramo])}</b><small>${esc(v.carrier)}${v.consolidado ? ' · consolidado con otras cargas' : ''}</small></div>
+      <div class="acc">${vest(v)}${d.viajes ? `<button class="mini-btn" data-vabrir="${esc(v.id)}">Abrir</button>` : ''}</div></div>`).join('') : '<p class="nota">Esta carga no tiene viajes registrados.</p>'}
+    ${puede ? `<details style="margin-top:10px"><summary class="btn" style="display:inline-block">+ Crear viaje</summary>
+      <div class="form" style="margin-top:10px" id="nvForm">
+        <label>Tramo<select name="tramo">${Object.keys(d.tramos).map(t => `<option value="${t}" ${t === sug ? 'selected' : ''}>${esc(d.tramos[t])}</option>`).join('')}</select></label>
+        <label>Carrier<input name="carrier" list="dlCar" autocomplete="off" value="${esc(sug === 'usa' ? c.carrierUS : c.carrierMX)}"></label>
+        <label>Operador<input name="operador" autocomplete="off"></label>
+        <label>Unidad (placas / caja)<input name="unidad" autocomplete="off"></label>
+        <label>Fecha del viaje<input type="date" name="fecha" value="${esc(sug === 'usa' ? (c.pu || S.datos.hoy) : (c.ship || S.datos.hoy))}"></label>
+        <label>Rate cotizado<input name="rateCot" inputmode="decimal" placeholder="total del viaje"></label>
+        <label>Moneda<select name="moneda"><option value="">— elegir —</option><option>USD</option><option>MXN</option></select></label>
+        <label>Consolidar con otros PO (opcional)<input name="otros" placeholder="Ej. 6383988041, 1695031"></label>
+      </div><div class="guardar-bar"><button class="btn prim" id="nvOk">Crear viaje</button></div></details>` : ''}
+  </section>`;
+}
+function enlazarViajesCarga(c) {
+  document.querySelectorAll('[data-vabrir]').forEach(b => b.onclick = () => abrirViaje(b.dataset.vabrir));
+  const ok = $('#nvOk'); if (!ok) return;
+  ok.onclick = () => {
+    const f = n => $(`#nvForm [name="${n}"]`).value.trim();
+    const otros = f('otros').split(/[,\s]+/).filter(Boolean), ids = [c.id], faltan = [];
+    otros.forEach(po => { const x = S.datos.cargas.find(y => y.po.toUpperCase() === po.toUpperCase() && y.id !== c.id); if (x) ids.push(x.id); else faltan.push(po); });
+    if (faltan.length) return toast('No encontré estas PO abiertas: ' + faltan.join(', '), 5000);
+    const datos = {tramo: f('tramo'), carrier: f('carrier'), operador: f('operador'), unidad: f('unidad'), fecha: f('fecha'), rateCot: f('rateCot'), moneda: f('moneda')};
+    if (!datos.carrier) return toast('Falta el carrier');
+    if (datos.rateCot && !datos.moneda) return toast('Elige la moneda del rate');
+    llamar('crearViaje', ids, datos).then(t => { const r = JSON.parse(t); toast('Viaje ' + r.id + ' creado'); cargar(false); })
+      .catch(e => toast('No se creó: ' + (e.message || e), 6000));
+  };
+}
+
+function vistaViajes() {
+  const d = S.datos, V = d.viajes || [], q = S.vQ.trim().toLowerCase();
+  const grupos = {pendiente_factura: 'pendientes de factura', recibida: 'por validar', validada: 'por autorizar', autorizada: 'por pagar', disputa: 'en disputa'};
+  const vis = V.filter(v => (!S.vEst || v.estatus === S.vEst) && (!q || [v.id, v.pos, v.carrier, v.factura.num, v.operador, v.unidad].join(' ').toLowerCase().includes(q)));
+  const porCarrier = {};
+  V.filter(v => v.estatus !== 'cancelado').forEach(v => {
+    const x = porCarrier[v.carrier] = porCarrier[v.carrier] || {viajes: 0, facturado: {}, porPagar: {}, sinFactura: 0};
+    x.viajes++;
+    if (v.factura.monto) { const m = v.factura.moneda || '?'; x.facturado[m] = (x.facturado[m] || 0) + Number(v.factura.monto); if (v.estatus !== 'pagada') x.porPagar[m] = (x.porPagar[m] || 0) + Number(v.factura.monto); }
+    else x.sinFactura++;
+  });
+  const sumas = o => Object.keys(o).map(m => montoTxt(o[m], m)).join(' + ') || '—';
+  $('#app').innerHTML = `<section class="dia"><h1>Viajes<small>${V.filter(v => v.estatus !== 'cancelado').length} viajes · factura del carrier ligada a cada número de viaje</small></h1>
+    <div class="cifras">${Object.keys(grupos).map(k => `<button class="cifra ${k === 'disputa' ? 'rojo' : k === 'autorizada' ? 'ambar' : ''}" data-vest="${k}" aria-pressed="${S.vEst === k}"><b>${V.filter(v => v.estatus === k).length}</b><span>${grupos[k]}</span></button>`).join('')}</div></section>
+    <div class="filtros"><label class="buscar"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4"/></svg>
+      <input id="vq" type="search" placeholder="Buscar viaje, PO, carrier, factura, placas" value="${esc(S.vQ)}"></label>
+      <button class="chip" data-vest="" aria-pressed="${!S.vEst}">Todos</button>
+      <button class="btn" id="vCopiar" style="margin-left:auto">Copiar para Excel</button></div>
+    <div class="tabla-w" style="max-height:none;margin-bottom:22px"><table class="prog ex-tabla"><thead><tr><th>Viaje</th><th>Fecha</th><th>Tramo</th><th>Carrier</th><th>PO</th><th>Operador · unidad</th><th class="n">Rate + extras</th><th>Factura</th><th class="n">Diferencia</th><th>Estatus</th></tr></thead><tbody>
+    ${vis.map(v => `<tr class="c" data-viaje="${esc(v.id)}"><td><b>${esc(v.id)}</b></td><td>${fecha(v.fecha)}</td><td>${esc((d.tramos[v.tramo] || v.tramo).split(' ')[0])}</td><td>${esc(v.carrier)}</td><td>${esc(v.pos)}</td>
+      <td>${esc([v.operador, v.unidad].filter(Boolean).join(' · ') || '—')}</td><td class="n">${v.esperado !== null ? montoTxt(v.esperado, v.moneda) : '<span class="falta">sin rate</span>'}</td>
+      <td>${v.factura.num ? esc(v.factura.num) + '<div class="nota">' + montoTxt(v.factura.monto, v.factura.moneda) + '</div>' : '<span class="nota">sin factura</span>'}</td>
+      <td class="n ${v.diferencia && Number(v.diferencia) !== 0 ? 'vencida' : ''}">${v.diferencia === '' ? '' : montoTxt(v.diferencia)}</td><td>${vest(v)}</td></tr>`).join('') || '<tr><td colspan="10" class="vacio">Sin viajes con este filtro. Los viajes se crean desde la carga (sección «Viajes»).</td></tr>'}
+    </tbody></table></div>
+    <h2 class="sec">Por carrier</h2>
+    <div class="tabla-w" style="max-height:none"><table class="prog"><thead><tr><th>Carrier</th><th class="n">Viajes</th><th class="n">Sin factura</th><th>Facturado</th><th>Por pagar</th></tr></thead><tbody>
+    ${Object.keys(porCarrier).sort().map(k => `<tr><td><b>${esc(k)}</b></td><td class="n">${porCarrier[k].viajes}</td><td class="n">${porCarrier[k].sinFactura}</td><td>${sumas(porCarrier[k].facturado)}</td><td>${sumas(porCarrier[k].porPagar)}</td></tr>`).join('') || '<tr><td colspan="5" class="vacio">Sin viajes.</td></tr>'}
+    </tbody></table></div>`;
+  const q2 = $('#vq'); q2.addEventListener('input', e => { S.vQ = e.target.value; const p = q2.selectionStart; vistaViajes(); const n = $('#vq'); n.focus(); n.setSelectionRange(p, p); });
+  document.querySelectorAll('[data-vest]').forEach(b => b.onclick = () => { S.vEst = S.vEst === b.dataset.vest ? '' : b.dataset.vest; vistaViajes(); });
+  document.querySelectorAll('[data-viaje]').forEach(b => b.onclick = () => abrirViaje(b.dataset.viaje));
+  $('#vCopiar').onclick = () => {
+    const H = ['Viaje', 'Fecha', 'Tramo', 'Carrier', 'PO', 'Operador', 'Unidad', 'Rate cotizado', 'Rate real', 'Extras', 'Moneda', 'Factura', 'Monto factura', 'Moneda factura', 'Fecha factura', 'Diferencia', 'Estatus', 'Validó', 'Autorizó', 'Pagó', 'Fecha pago', 'Referencia'];
+    const rows = vis.map(v => [v.id, v.fecha, v.tramo, v.carrier, v.pos, v.operador, v.unidad, v.rateCot, v.rateReal, v.extras.map(x => x.concepto + ' ' + x.monto).join('; '), v.moneda,
+      v.factura.num, v.factura.monto, v.factura.moneda, v.factura.fecha, v.diferencia, d.estatusViaje[v.estatus], v.validadoPor, v.autorizadoPor, v.pagadoPor, v.fechaPago, v.refPago]);
+    const tsv = [H].concat(rows).map(r => r.map(x => String(x == null ? '' : x).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(() => toast(rows.length + ' viajes copiados: pégalos en Excel')).catch(() => toast('No pude copiar; intenta desde la computadora'));
+  };
+}
+
+function abrirViaje(id, refresco) {
+  const d = S.datos, v = (d.viajes || []).find(x => x.id === id); if (!v) return;
+  S.viaje = id;
+  const editable = P('viajes') && ['autorizada', 'pagada', 'cancelado'].indexOf(v.estatus) < 0;
+  const dis = editable ? '' : 'disabled';
+  const acciones = [];
+  if (P('viajes') && ['pendiente_factura', 'recibida', 'disputa'].indexOf(v.estatus) >= 0) acciones.push('factura');
+  if (P('pagos') && ['recibida', 'disputa'].indexOf(v.estatus) >= 0) acciones.push('validar');
+  if (P('pagos') && ['recibida', 'validada'].indexOf(v.estatus) >= 0) acciones.push('disputa');
+  if (P('autorizar') && v.estatus === 'validada') acciones.push('autorizar');
+  if (P('pagos') && v.estatus === 'autorizada') acciones.push('pagar');
+  if (P('viajes') && v.estatus === 'pendiente_factura') acciones.push('cancelar');
+  const cargasTxt = v.cargas.map(cid => { const c = d.cargas.find(x => x.id === cid); return c ? `<button class="lib" data-vcarga="${esc(cid)}">${esc(c.po)} · ${esc(c.cliente)} · ${c.cajas} cajas</button>` : esc(cid); }).join('<br>');
+  $('#modalc').innerHTML = `<h2>${esc(v.id)} ${vest(v)}</h2>
+    <p class="nota">${esc(d.tramos[v.tramo])} · creado por ${esc(v.por)} el ${esc(String(v.creado).slice(0, 16))} · ${v.cajas} cajas</p>
+    <div class="p-cuerpo" style="padding:12px 0 0">
+      <div>
+        <section class="caja"><h3>El viaje</h3>
+          <div class="form" id="vForm">
+            <label>Carrier<input name="carrier" value="${esc(v.carrier)}" list="dlCarV" ${dis}></label>
+            <label>Fecha<input type="date" name="fecha" value="${esc(v.fecha)}" ${dis}></label>
+            <label>Operador<input name="operador" value="${esc(v.operador)}" ${dis}></label>
+            <label>Unidad (placas / caja)<input name="unidad" value="${esc(v.unidad)}" ${dis}></label>
+            <label>Rate cotizado<input name="rateCot" inputmode="decimal" value="${esc(v.rateCot)}" ${dis}></label>
+            <label>Rate real<input name="rateReal" inputmode="decimal" value="${esc(v.rateReal)}" ${dis}></label>
+            <label>Moneda<select name="moneda" ${dis}><option value="" ${!v.moneda ? 'selected' : ''}>— elegir —</option><option ${v.moneda === 'USD' ? 'selected' : ''}>USD</option><option ${v.moneda === 'MXN' ? 'selected' : ''}>MXN</option></select></label>
+            <label class="full">Notas<input name="notas" value="${esc(v.notas)}" ${dis}></label>
+          </div>
+          <h3 style="margin:14px 0 6px">Extras <span class="nota">detention, maniobras, cruce…</span></h3>
+          <table class="extras" style="width:100%"><tbody id="vExtras">${(v.extras.length ? v.extras : [{concepto: '', monto: ''}]).map(x => extraFila(x, dis)).join('')}</tbody></table>
+          ${editable ? '<button class="btn" id="vMasEx" type="button" style="margin-top:6px">+ Extra</button>' : ''}
+          <dl class="dl" style="margin-top:12px"><dt>Rate + extras</dt><dd>${v.esperado !== null ? montoTxt(v.esperado, v.moneda) : '<span class="falta">sin rate</span>'}</dd><dt>Lleva</dt><dd>${cargasTxt}</dd></dl>
+          ${editable ? '<div class="guardar-bar"><button class="btn prim" id="vGuardar">Guardar viaje</button></div>' : ''}
+        </section>
+      </div>
+      <div>
+        <section class="caja"><h3>Factura del carrier</h3>
+          ${v.factura.num ? `<dl class="dl"><dt>Número</dt><dd>${esc(v.factura.num)}</dd><dt>Monto</dt><dd>${montoTxt(v.factura.monto, v.factura.moneda)}</dd><dt>Fecha</dt><dd>${fecha(v.factura.fecha) || '—'}</dd>
+            ${v.factura.url ? `<dt>PDF</dt><dd><a href="${esc(v.factura.url)}" target="_blank" rel="noopener">Abrir factura</a></dd>` : ''}<dt>Diferencia</dt><dd class="${v.diferencia && Number(v.diferencia) !== 0 ? 'vencida' : ''}">${v.diferencia === '' ? 'no se puede comparar (sin rate o moneda distinta)' : montoTxt(v.diferencia, v.moneda)}</dd>
+            <dt>Capturó</dt><dd>${esc(v.capturoFactura || '—')}</dd>${v.validadoPor ? `<dt>Validó</dt><dd>${esc(v.validadoPor)}</dd>` : ''}${v.autorizadoPor ? `<dt>Autorizó</dt><dd>${esc(v.autorizadoPor)}</dd>` : ''}
+            ${v.pagadoPor ? `<dt>Pagó</dt><dd>${esc(v.pagadoPor)} · ${fecha(v.fechaPago)}${v.refPago ? ' · ' + esc(v.refPago) : ''}</dd>` : ''}${v.motivo ? `<dt>Motivo</dt><dd>${esc(v.motivo)}</dd>` : ''}</dl>` : '<p class="nota">Todavía no se liga ninguna factura a este viaje.</p>'}
+          ${acciones.indexOf('factura') >= 0 ? `<div class="form" style="margin-top:12px" id="fForm">
+            <label>Número de factura<input name="num" value="${esc(v.factura.num)}"></label><label>Fecha<input type="date" name="fecha" value="${esc(v.factura.fecha)}"></label>
+            <label>Monto total<input name="monto" inputmode="decimal" value="${esc(v.factura.monto)}"></label>
+            <label>Moneda<select name="moneda"><option value="">— elegir —</option><option ${v.factura.moneda === 'USD' ? 'selected' : ''}>USD</option><option ${v.factura.moneda === 'MXN' ? 'selected' : ''}>MXN</option></select></label>
+            <label class="full">Liga del PDF (Drive)<input name="url" value="${esc(v.factura.url)}" placeholder="https://drive.google.com/…"></label></div>
+            <div class="guardar-bar"><button class="btn prim" data-vacc="factura">${v.factura.num ? 'Actualizar factura' : 'Ligar factura'}</button></div>` : ''}
+          ${acciones.some(a => ['validar', 'disputa', 'autorizar', 'pagar', 'cancelar'].indexOf(a) >= 0) ? `<div class="form" style="margin-top:12px">
+            ${acciones.indexOf('pagar') >= 0 ? `<label>Fecha de pago<input type="date" id="pFecha" value="${S.datos.hoy}"></label><label>Referencia<input id="pRef" placeholder="SPEI, cheque…"></label>` : ''}
+            ${acciones.some(a => ['validar', 'disputa', 'cancelar'].indexOf(a) >= 0) ? '<label class="full">Motivo / comentario<input id="vMotivo" placeholder="Obligatorio si hay diferencia, disputa o cancelación"></label>' : ''}</div>
+            <div class="guardar-bar">${acciones.filter(a => a !== 'factura').map(a => `<button class="btn ${a === 'validar' || a === 'autorizar' || a === 'pagar' ? 'prim' : ''}" data-vacc="${a}">${{validar: 'Validar factura', disputa: 'Poner en disputa', autorizar: 'Autorizar pago', pagar: 'Marcar pagada', cancelar: 'Cancelar viaje'}[a]}</button>`).join('')}</div>` : ''}
+        </section>
+        <section class="caja"><h3>Historial del viaje</h3><ul class="hist" id="vHist"><li class="nota">Cargando…</li></ul></section>
+      </div>
+    </div>
+    <div class="guardar-bar"><button class="btn" id="vCerrar">Cerrar</button></div>
+    <datalist id="dlCarV"></datalist>`;
+  $('#modal').classList.add('ver');
+  $('#vCerrar').onclick = cerrarModal;
+  document.querySelectorAll('[data-vcarga]').forEach(b => b.onclick = () => { cerrarModal(); abrir(b.dataset.vcarga); });
+  if ($('#vMasEx')) $('#vMasEx').onclick = () => $('#vExtras').insertAdjacentHTML('beforeend', extraFila({concepto: '', monto: ''}, ''));
+  if ($('#vGuardar')) $('#vGuardar').onclick = () => {
+    const c = {}; document.querySelectorAll('#vForm [name]').forEach(i => { if (String(i.value) !== String(v[i.name] || '')) c[i.name] = i.value; });
+    const ex = [...document.querySelectorAll('#vExtras tr')].map(tr => ({concepto: tr.querySelector('.ec').value.trim(), monto: tr.querySelector('.em').value.trim()})).filter(x => x.concepto || x.monto);
+    if (JSON.stringify(ex) !== JSON.stringify(v.extras.map(x => ({concepto: x.concepto, monto: String(x.monto)})))) c.extras = ex;
+    if (!Object.keys(c).length) return toast('No hay cambios');
+    llamar('guardarViaje', v.id, c, v.rev).then(t => { toast('Guardado: ' + JSON.parse(t).hechos.join(' · ')); cargar(false); }).catch(e => { toast('No se guardó: ' + (e.message || e), 6000); cargar(false); });
+  };
+  document.querySelectorAll('[data-vacc]').forEach(b => b.onclick = () => {
+    const a = b.dataset.vacc, dd = {};
+    if (a === 'factura') document.querySelectorAll('#fForm [name]').forEach(i => dd[i.name] = i.value.trim());
+    if ($('#vMotivo')) dd.motivo = $('#vMotivo').value.trim();
+    if (a === 'pagar') { dd.fecha = $('#pFecha').value; dd.referencia = $('#pRef').value.trim(); }
+    llamar('accionViaje', v.id, a, dd, v.rev).then(t => { toast(JSON.parse(t).hechos.join(' · ')); cargar(false); }).catch(e => { toast('No se pudo: ' + (e.message || e), 6000); cargar(false); });
+  });
+  catalogo().then(cat => { const e = document.getElementById('dlCarV'); if (e) e.innerHTML = cat.carriers.map(x => `<option value="${esc(x)}">`).join(''); }).catch(() => {});
+  if (window.google && google.script) llamar('detalleExtra', v.id).then(t => {
+    const r = JSON.parse(t), h = $('#vHist'); if (!h) return;
+    const items = r.eventos.map(e => ({f: e.fecha, t: e.texto, a: e.autor})).concat(r.bitacora.map(b => ({f: b.fecha, t: b.campo + ': ' + (b.viejo || '(vacío)') + ' → ' + (b.nuevo || '(vacío)'), a: b.autor}))).sort((x, y) => String(y.f).localeCompare(String(x.f)));
+    h.innerHTML = items.map(i => `<li><b>${esc(i.t)}</b><small>${esc(i.a)} · ${esc(i.f)}</small></li>`).join('') || '<li class="nota">Sin movimientos.</li>';
+  }).catch(() => {}); else $('#vHist').innerHTML = '<li class="nota">Sin movimientos.</li>';
+}
+const extraFila = (x, dis) => `<tr><td style="width:65%"><input class="ec" value="${esc(x.concepto)}" placeholder="Concepto" ${dis}></td><td><input class="em" inputmode="decimal" value="${esc(x.monto)}" placeholder="Monto" ${dis}></td></tr>`;
 
 /* ---------- Corte de la mañana (para WhatsApp) ---------- */
 function corte() {

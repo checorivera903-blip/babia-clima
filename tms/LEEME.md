@@ -27,9 +27,29 @@ App web de Google Apps Script con base en Google Sheets. Lee el PROGRAMA BABIA 2
 - **Entrega.** La confirma el hito «Resultado de entrega» (entregada, parcial o rechazada, con cajas aceptadas y rechazadas). El GPS solo da ubicación y antigüedad de la señal. Rechazos y parciales no desaparecen hasta «Cerrar el caso».
 - **Excepciones.** Cada una con responsable (Logística, Citas, Captura), próxima acción y vencimiento. Las 4 rojas más urgentes salen arriba.
 - **Margen.** Venta − compra − caja/bolsa − I&O − RM − flete MX − flete USA, por caja. Flete por caja = rate de la carga (real si existe; si no, cotizado) ÷ cajas de la carga. Un rate en MXN se convierte con `TIPO_CAMBIO` (propiedad del script). Sin rate en la app se usa el flete por caja del PROGRAMA. Si falta compra o venta, la línea dice «sin calcular»; si falta un flete o se usó el cotizado, el margen es **provisional** y se lista qué falta. Caja/bolsa, I&O y RM vacíos cuentan como 0 (así lo dice la pantalla).
-- **Permisos.** El autor sale de la cuenta de Google en el servidor (`Session.getActiveUser`). Roles en la pestaña `usuarios` de la base: `admin`, `direccion`, `captura`, `logistica`, `citas`, `consulta`. Compra, venta y margen solo viajan a quien tiene permiso de dinero; los rates, a dinero o logística. Cada escritura valida el permiso en el servidor.
+- **Permisos.** El autor sale de la cuenta de Google en el servidor (`Session.getActiveUser`). Roles en la pestaña `usuarios` de la base: `admin`, `direccion`, `captura`, `logistica`, `administracion`, `citas`, `consulta`. Compra, venta y margen solo viajan a quien tiene permiso de dinero; los rates, a dinero o logística. Cada escritura valida el permiso en el servidor.
 - **Dos personas a la vez.** Cada carga y línea tiene un número de versión. Si alguien guardó antes, el segundo guardado se rechaza con quién y a qué hora, y la pantalla se recarga. Las escrituras de la app tocan solo la fila que cambia. La sincronización reescribe la tabla `lineas` completa bajo candado (ver Límites).
 - **Sincronización.** Hoy NO existe disparador: el PROGRAMA se lee al abrir o actualizar (si pasaron 5 min). Con `instalarDisparador()` se lee cada 5 min aunque nadie abra la app. La hora de la última lectura buena y cualquier falla se ven en la barra y en un aviso rojo.
+
+## Viajes y factura del carrier
+
+- **Número de viaje** consecutivo (V-00001), uno por camión y tramo: MX (empaque → INCO), USA (INCO → CD) o Directo. Un viaje puede llevar varias cargas (consolidado) y una carga no puede tener dos viajes vivos en el mismo tramo.
+- **Datos del viaje:** carrier, operador, unidad (placas/caja), fecha, rate cotizado y real, moneda, extras con concepto (detention, maniobras, cruce).
+- **Factura del carrier ligada al viaje:** número, monto, moneda, fecha y liga del PDF en Drive. La misma factura del mismo carrier no se puede ligar a dos viajes. Se compara contra rate (real o cotizado) + extras y se muestra la diferencia.
+- **Flujo y roles (validado en el servidor):**
+
+| Paso | Quién (permiso) | Estatus |
+|---|---|---|
+| Crear viaje, editarlo, ligar factura | Logística (`viajes`) | Pendiente de factura → Factura recibida |
+| Validar contra rate + extras (con motivo si no cuadra) o poner en disputa | Administración (`pagos`) | Validada / En disputa |
+| Autorizar el pago | Michel / Dirección (`autorizar`) | Autorizada para pago |
+| Marcar pagada (fecha y referencia) | Administración (`pagos`) | Pagada |
+
+  Un viaje autorizado o pagado ya no se edita. Si se cambia un viaje validado, regresa a validación. Todo queda en el historial del viaje y en la bitácora.
+- **Margen:** si la carga tiene viajes, el flete sale de ahí: factura validada > rate real > rate cotizado (+ extras), convertido a USD si es MXN y prorrateado por cajas cuando el viaje es consolidado.
+- **Pestaña Viajes:** por estatus (pendientes de factura, por validar, por autorizar, por pagar, en disputa), búsqueda por viaje/PO/carrier/factura/placas, totales por carrier (facturado y por pagar) y «Copiar para Excel».
+- **Rol nuevo** en la pestaña `usuarios`: `administracion` (ve fletes y facturas, valida y paga; no ve compra/venta). `direccion` ahora puede autorizar pagos.
+- La factura en PDF se liga con su liga de Drive; subir el archivo desde la app queda para la fase de documentos.
 
 ## Pasos pendientes en Apps Script (requieren autorización, no se han hecho)
 
@@ -63,5 +83,5 @@ El despliegue actual corre en la cuenta de ARVIA de Sergio (dominio goarvia.com)
 
 ## Probado con datos de prueba vs. pendiente en el despliegue
 
-- **Probado** (simulador de Apps Script, `tms/pruebas/`): los 10 casos pedidos, permisos y autor del servidor, estado de sincronización, migración v1→v2 con respaldo, y una corrida con la exportación real del PROGRAMA (1,240 filas: segunda sincronización sin cambios ni duplicados; 7 POs separadas por camión).
+- **Probado** (simulador de Apps Script, `tms/pruebas/`): los 10 casos pedidos, el control de viajes y facturas (21 verificaciones en total), permisos y autor del servidor, estado de sincronización, migración v1→v2 con respaldo, y una corrida con la exportación real del PROGRAMA (1,240 filas: segunda sincronización sin cambios ni duplicados; 7 POs separadas por camión).
 - **Falta verificar en Apps Script real**: tiempos y cuotas reales, `LockService` con dos personas a la vez, `ss.copy()` del respaldo, el disparador, `Session.getActiveUser()` con cuentas @babia.com.mx, y la pantalla dentro del iframe de Apps Script.

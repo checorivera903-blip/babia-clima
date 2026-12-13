@@ -45,7 +45,7 @@ function db_(sinValidar) {
   return ss;
 }
 function crearHojas_(ss, nueva) {
-  const hojas = {lineas: LCOLS, cargas: CCOLS, eventos: ECOLS, bitacora: BCOLS, usuarios: UCOLS};
+  const hojas = {lineas: LCOLS, cargas: CCOLS, eventos: ECOLS, bitacora: BCOLS, usuarios: UCOLS, viajes: VCOLS};
   Object.keys(hojas).forEach((n, i) => {
     if (ss.getSheetByName(n)) return;
     const primera = ss.getSheets()[0];
@@ -97,7 +97,7 @@ function leerBase_() {
     ship: isoAFecha_(r.ship), pud: isoAFecha_(r.pud), pur: isoAFecha_(r.pur), dv: isoAFecha_(r.dv),
     vs: (r.vs || '').toUpperCase(), whr: (r.whr || '').toUpperCase(), whs: (r.whs || '').toUpperCase(), dl: (r.dl || '').toUpperCase()}));
   const cargas = {}; leer_(ss, 'cargas').rows.forEach(c => cargas[c.id] = c);
-  return {lineas, cargas, eventos: leer_(ss, 'eventos').rows};
+  return {lineas, cargas, eventos: leer_(ss, 'eventos').rows, viajes: hojaViajes_(ss).rows};
 }
 
 /* ---------- Sincronización desde el PROGRAMA ---------- */
@@ -565,4 +565,176 @@ function revertirAV1() {
   const b = prop_('DB_BACKUP_V1'); if (!b) throw new Error('No hay respaldo v1 registrado');
   setProp_('DB_ID', b); setProp_('SCHEMA', '1'); limpiarCache_();
   return 'DB_ID apunta al respaldo v1. Ahora implementa la versión anterior del código (Implementar → Administrar implementaciones → versión 3).';
+}
+
+/* =====================================================================
+   VIAJES: control de embarques por camión y tramo.
+   Número de viaje V-00001 (consecutivo), carrier, operador, unidad, rate cotizado/real, extras,
+   y la FACTURA DEL CARRIER ligada al viaje. Flujo:
+   pendiente_factura → recibida (Logística) → validada (Administración) → autorizada (Michel/Dirección) → pagada (Administración)
+   Si la factura no cuadra con rate + extras, validar exige motivo; también se puede poner en disputa.
+   ===================================================================== */
+const VCOLS = ['id', 'cargas', 'pos', 'tramo', 'carrier', 'operador', 'unidad', 'fecha', 'rateCot', 'rateReal', 'moneda', 'extras',
+  'facturaNum', 'facturaMonto', 'facturaMoneda', 'facturaFecha', 'facturaUrl', 'estatus', 'diferencia', 'motivo',
+  'capturoFactura', 'validadoPor', 'autorizadoPor', 'pagadoPor', 'fechaPago', 'refPago', 'notas', 'rev', 'creado', 'actualizado', 'por'];
+const TRAMOS = {mx: 'MX (empaque → INCO)', usa: 'USA (INCO → CD)', directo: 'Directo (empaque → CD)'};
+const ESTATUS_VIAJE = {pendiente_factura: 'Pendiente de factura', recibida: 'Factura recibida', validada: 'Validada', autorizada: 'Autorizada para pago',
+  pagada: 'Pagada', disputa: 'En disputa', cancelado: 'Cancelado'};
+
+function hojaViajes_(ss) {
+  if (!ss.getSheetByName('viajes')) {
+    const sh = ss.insertSheet('viajes');
+    sh.getRange(1, 1, 1, VCOLS.length).setValues([VCOLS]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('A:BZ').setNumberFormat('@');
+  }
+  return leer_(ss, 'viajes');
+}
+function siguienteViaje_() {
+  const n = +(prop_('VIAJE_SEQ') || 0) + 1; setProp_('VIAJE_SEQ', n);
+  return 'V-' + String(n).padStart(5, '0');
+}
+const montoOk_ = (v, nombre) => { if (v !== '' && v != null && numP_(v) === null) throw new Error(nombre + ' debe ser un número'); return v === '' || v == null ? '' : String(numP_(v)); };
+function evViaje_(ss, v, texto, autor) { agregarFilas_(leer_(ss, 'eventos'), [{fecha: ahora_(), carga: v.id, po: v.pos, tipo: 'viaje', hito: '', cuando: '', texto, autor}]); }
+
+// Crear un viaje para una o varias cargas (consolidado). d = {tramo, carrier, operador, unidad, fecha, rateCot, rateReal, moneda}
+function crearViaje(cargaIds, d) {
+  const u = usuario_(); requiere_(u, 'viajes');
+  d = d || {}; cargaIds = [].concat(cargaIds || []);
+  if (!cargaIds.length) throw new Error('Elige al menos una carga');
+  if (!TRAMOS[d.tramo]) throw new Error('Elige el tramo del viaje');
+  if (!String(d.carrier || '').trim()) throw new Error('Falta el carrier');
+  if (d.moneda && ['MXN', 'USD'].indexOf(d.moneda) < 0) throw new Error('Moneda inválida');
+  const r = enCandado_(() => {
+    const ss = db_(), tv = hojaViajes_(ss), tc = leer_(ss, 'cargas');
+    const cs = cargaIds.map(id => { const c = tc.rows.find(x => x.id === id); if (!c) throw new Error('No encontré la carga ' + id); return c; });
+    const ya = tv.rows.find(v => v.estatus !== 'cancelado' && v.tramo === d.tramo && String(v.cargas).split(',').some(id => cargaIds.indexOf(id) >= 0));
+    if (ya) throw new Error('La carga ya tiene el viaje ' + ya.id + ' en ese tramo. Ábrelo o cancélalo primero.');
+    const v = {}; VCOLS.forEach(k => v[k] = '');
+    Object.assign(v, {id: siguienteViaje_(), cargas: cargaIds.join(','), pos: [...new Set(cs.map(c => c.po))].join(', '), tramo: d.tramo,
+      carrier: String(d.carrier).trim(), operador: String(d.operador || '').trim(), unidad: String(d.unidad || '').trim(),
+      fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
+      rateCot: montoOk_(d.rateCot, 'Rate cotizado'), rateReal: montoOk_(d.rateReal, 'Rate real'), moneda: d.moneda || '', extras: '[]',
+      estatus: 'pendiente_factura', rev: '0', creado: ahora_(), actualizado: ahora_(), por: u.nombre});
+    agregarFilas_(tv, [v]);
+    evViaje_(ss, v, 'Viaje creado · ' + TRAMOS[v.tramo] + ' · ' + v.carrier + ' · ' + v.pos, u.nombre);
+    agregarFilas_(leer_(ss, 'eventos'), cs.map(c => ({fecha: ahora_(), carga: c.id, po: c.po, tipo: 'viaje', hito: '', cuando: '', texto: 'Asignada al viaje ' + v.id + ' · ' + v.carrier + ' · tramo ' + TRAMOS[v.tramo], autor: u.nombre})));
+    return {ok: true, hechos: ['Viaje ' + v.id + ' creado'], id: v.id};
+  });
+  limpiarCache_();
+  return JSON.stringify(r);
+}
+
+// Cambios del viaje: datos del viaje (Logística), cargas que lleva, extras
+function guardarViaje(id, cambios, rev) {
+  const u = usuario_(); requiere_(u, 'viajes');
+  const r = enCandado_(() => {
+    const ss = db_(), tv = hojaViajes_(ss), v = tv.rows.find(x => x.id === id);
+    if (!v) throw new Error('No encontré el viaje ' + id);
+    choque_(v, rev, 'este viaje');
+    if (['autorizada', 'pagada', 'cancelado'].indexOf(v.estatus) >= 0) throw new Error('El viaje está en «' + ESTATUS_VIAJE[v.estatus] + '»: ya no se puede cambiar.');
+    const hechos = [], log = [];
+    const set = (k, val, nombre) => { val = String(val == null ? '' : val).trim(); if (v[k] === val) return; log.push({fecha: ahora_(), carga: v.id, linea: '', campo: k, viejo: v[k], nuevo: val, autor: u.nombre}); hechos.push(nombre + ': ' + (val || '(vacío)')); v[k] = val; };
+    const N = {carrier: 'Carrier', operador: 'Operador', unidad: 'Unidad', fecha: 'Fecha', rateCot: 'Rate cotizado', rateReal: 'Rate real', moneda: 'Moneda', notas: 'Notas'};
+    Object.keys(cambios || {}).forEach(k => {
+      if (k === 'extras' || k === 'cargas') return;
+      if (!N[k]) throw new Error('Campo no editable en el viaje: ' + k);
+      let val = cambios[k];
+      if (k === 'rateCot' || k === 'rateReal') val = montoOk_(val, N[k]);
+      if (k === 'moneda' && val && ['MXN', 'USD'].indexOf(val) < 0) throw new Error('Moneda inválida');
+      if (k === 'fecha' && val && !/^\d{4}-\d{2}-\d{2}$/.test(val)) throw new Error('Fecha inválida');
+      if (k === 'carrier' && !String(val).trim()) throw new Error('El carrier no puede quedar vacío');
+      set(k, val, N[k]);
+    });
+    if (cambios && cambios.extras) {
+      const ex = [].concat(cambios.extras).filter(x => x && (x.concepto || x.monto)).map(x => {
+        if (!String(x.concepto || '').trim()) throw new Error('Cada extra necesita concepto (detention, maniobras, cruce…)');
+        return {concepto: String(x.concepto).trim(), monto: montoOk_(x.monto, 'Monto del extra') || '0'};
+      });
+      set('extras', JSON.stringify(ex), 'Extras');
+    }
+    if (cambios && cambios.cargas) {
+      const ids = [].concat(cambios.cargas).filter(Boolean); if (!ids.length) throw new Error('El viaje debe llevar al menos una carga');
+      const tc = leer_(ss, 'cargas'), cs = ids.map(x => { const c = tc.rows.find(y => y.id === x); if (!c) throw new Error('No encontré la carga ' + x); return c; });
+      set('cargas', ids.join(','), 'Cargas'); v.pos = [...new Set(cs.map(c => c.po))].join(', ');
+    }
+    if (!log.length) return {ok: true, hechos: [], rev: v.rev};
+    if (v.estatus === 'validada') { v.estatus = 'recibida'; v.validadoPor = ''; hechos.push('vuelve a validación'); }
+    recalcularDif_(v);
+    subirRev_(v, u); actualizarFila_(tv, v);
+    agregarFilas_(leer_(ss, 'bitacora'), log);
+    evViaje_(ss, v, hechos.join(' · '), u.nombre);
+    return {ok: true, hechos, rev: v.rev};
+  });
+  limpiarCache_();
+  return JSON.stringify(r);
+}
+function costoEsperado_(v) {
+  const base = numP_(v.rateReal) !== null ? numP_(v.rateReal) : numP_(v.rateCot);
+  if (base === null) return null;
+  let ex = []; try { ex = JSON.parse(v.extras || '[]'); } catch (e) {}
+  return base + ex.reduce((s, x) => s + (numP_(x.monto) || 0), 0);
+}
+function recalcularDif_(v) {
+  const esp = costoEsperado_(v), f = numP_(v.facturaMonto);
+  v.diferencia = esp === null || f === null || (v.facturaMoneda && v.moneda && v.facturaMoneda !== v.moneda) ? '' : String(Math.round((f - esp) * 100) / 100);
+}
+
+// Acciones del flujo de la factura. d según la acción:
+//  factura:    {num, monto, moneda, fecha, url}         (Logística)       → recibida
+//  validar:    {motivo} (obligatorio si hay diferencia)   (Administración)  → validada
+//  disputa:    {motivo}                                   (Administración)  → disputa
+//  autorizar:  {}                                         (Dirección)       → autorizada
+//  pagar:      {fecha, referencia}                        (Administración)  → pagada
+//  cancelar:   {motivo}                                   (Logística, sin factura)
+function accionViaje(id, accion, d, rev) {
+  const u = usuario_(); requiere_(u);
+  d = d || {};
+  const PERM = {factura: 'viajes', validar: 'pagos', disputa: 'pagos', autorizar: 'autorizar', pagar: 'pagos', cancelar: 'viajes'};
+  if (!PERM[accion]) throw new Error('Acción desconocida');
+  requiere_(u, PERM[accion]);
+  const r = enCandado_(() => {
+    const ss = db_(), tv = hojaViajes_(ss), v = tv.rows.find(x => x.id === id);
+    if (!v) throw new Error('No encontré el viaje ' + id);
+    choque_(v, rev, 'este viaje');
+    const de = (...ok) => { if (ok.indexOf(v.estatus) < 0) throw new Error('No se puede «' + accion + '» un viaje en estatus «' + ESTATUS_VIAJE[v.estatus] + '».'); };
+    let texto;
+    if (accion === 'factura') {
+      de('pendiente_factura', 'recibida', 'disputa');
+      if (!String(d.num || '').trim()) throw new Error('Falta el número de factura');
+      if (numP_(d.monto) === null) throw new Error('Falta el monto de la factura');
+      if (!d.moneda || ['MXN', 'USD'].indexOf(d.moneda) < 0) throw new Error('Indica la moneda de la factura');
+      const otra = tv.rows.find(x => x.id !== v.id && x.estatus !== 'cancelado' && norm_(x.facturaNum) === norm_(d.num) && norm_(x.carrier) === norm_(v.carrier));
+      if (otra) throw new Error('La factura ' + d.num + ' de ' + v.carrier + ' ya está ligada al viaje ' + otra.id + '.');
+      Object.assign(v, {facturaNum: String(d.num).trim(), facturaMonto: String(numP_(d.monto)), facturaMoneda: d.moneda,
+        facturaFecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : '', facturaUrl: String(d.url || '').trim(), estatus: 'recibida', capturoFactura: u.nombre, motivo: ''});
+      recalcularDif_(v);
+      texto = 'Factura ' + v.facturaNum + ' por ' + v.facturaMonto + ' ' + v.facturaMoneda + (v.diferencia && +v.diferencia !== 0 ? ' · diferencia ' + v.diferencia : '');
+    } else if (accion === 'validar') {
+      de('recibida', 'disputa');
+      recalcularDif_(v);
+      if (v.facturaMoneda && v.moneda && v.facturaMoneda !== v.moneda && !String(d.motivo || '').trim()) throw new Error('La factura viene en ' + v.facturaMoneda + ' y el rate en ' + v.moneda + ': escribe el motivo para validarla.');
+      if (v.diferencia === '' && costoEsperado_(v) === null && !String(d.motivo || '').trim()) throw new Error('El viaje no tiene rate: escribe el motivo para validar la factura sin comparar.');
+      if (v.diferencia && Math.abs(+v.diferencia) >= 0.01 && !String(d.motivo || '').trim()) throw new Error('La factura no cuadra con rate + extras (diferencia ' + v.diferencia + '): escribe el motivo para validarla o ponla en disputa.');
+      v.estatus = 'validada'; v.validadoPor = u.nombre; v.motivo = String(d.motivo || '').trim();
+      texto = 'Factura validada' + (v.motivo ? ' · ' + v.motivo : '');
+    } else if (accion === 'disputa') {
+      de('recibida', 'validada');
+      if (!String(d.motivo || '').trim()) throw new Error('Escribe por qué está en disputa');
+      v.estatus = 'disputa'; v.motivo = String(d.motivo).trim(); texto = 'En disputa · ' + v.motivo;
+    } else if (accion === 'autorizar') {
+      de('validada'); v.estatus = 'autorizada'; v.autorizadoPor = u.nombre; texto = 'Pago autorizado';
+    } else if (accion === 'pagar') {
+      de('autorizada');
+      v.estatus = 'pagada'; v.pagadoPor = u.nombre; v.fechaPago = /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+      v.refPago = String(d.referencia || '').trim(); texto = 'Pagado ' + v.fechaPago + (v.refPago ? ' · ref. ' + v.refPago : '');
+    } else if (accion === 'cancelar') {
+      de('pendiente_factura');
+      if (!String(d.motivo || '').trim()) throw new Error('Escribe por qué se cancela el viaje');
+      v.estatus = 'cancelado'; v.motivo = String(d.motivo).trim(); texto = 'Viaje cancelado · ' + v.motivo;
+    }
+    subirRev_(v, u); actualizarFila_(tv, v);
+    evViaje_(ss, v, texto, u.nombre);
+    return {ok: true, hechos: [texto], rev: v.rev};
+  });
+  limpiarCache_();
+  return JSON.stringify(r);
 }

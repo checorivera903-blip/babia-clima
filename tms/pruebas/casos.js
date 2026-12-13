@@ -37,7 +37,7 @@ filas.forEach(f => P.d.push(fila(Object.assign({}, base, f))));
 // Usuarios (en la base, no en el código)
 const d0 = datos();
 const db = MUNDO.libros[MUNDO.props.DB_ID];
-db.getSheetByName('usuarios').d.push(['jorge@babia.test', 'Jorge', 'logistica'], ['ivan@babia.test', 'Iván', 'logistica'], ['ale@babia.test', 'Alejandra', 'captura'], ['ricardo@babia.test', 'Ricardo', 'consulta']);
+db.getSheetByName('usuarios').d.push(['pagos@babia.test', 'Administración', 'administracion'], ['michel@babia.test', 'Michel', 'direccion'], ['jorge@babia.test', 'Jorge', 'logistica'], ['ivan@babia.test', 'Iván', 'logistica'], ['ale@babia.test', 'Alejandra', 'captura'], ['ricardo@babia.test', 'Ricardo', 'consulta']);
 const idA = carga(d0, 'A100')[0].lineas[0].id;
 
 // 1. Cantidad corregida 900 → 850, y la fila se mueve
@@ -145,6 +145,44 @@ ok('Estado de la sincronización visible', d11.sync.ok && !d11.sync.error, `últ
 const orig = prog.hojas[0].n; prog.hojas[0].n = 'renombrada';
 const d12 = datos(); prog.hojas[0].n = orig;
 ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mostrado: «${d12.sync.error}»`);
+
+// ---------- Viajes y factura del carrier ----------
+{
+  const dv = datos(), cA = carga(dv, 'A100')[0], cB = carga(dv, 'B100')[0];
+  como('jorge@babia.test');
+  const v1 = JSON.parse(ctx.crearViaje([cA.id, cB.id], {tramo: 'usa', carrier: 'WEL', operador: 'Juan Pérez', unidad: 'Caja 5321', rateCot: '3000', moneda: 'USD', fecha: '2026-12-12'}));
+  let dup = ''; try { ctx.crearViaje([cA.id], {tramo: 'usa', carrier: 'JEAR', moneda: 'USD'}); } catch (e) { dup = e.message; }
+  ok('Viaje con número consecutivo, consolidado y sin duplicar tramo', v1.id === 'V-00001' && /ya tiene el viaje V-00001/.test(dup), `creado ${v1.id} con A100 + B100; intento de otro viaje USA para A100: «${dup}»`);
+  const vj = () => datos().viajes.find(v => v.id === 'V-00001');
+  ctx.accionViaje('V-00001', 'factura', {num: 'WEL-8812', monto: '3200', moneda: 'USD', fecha: '2026-12-13', url: 'https://drive.google.com/x'}, vj().rev);
+  let sinMotivo = '', permLog = '';
+  try { ctx.accionViaje('V-00001', 'validar', {}, vj().rev); } catch (e) { permLog = e.message; }
+  como('pagos@babia.test');
+  try { ctx.accionViaje('V-00001', 'validar', {}, vj().rev); } catch (e) { sinMotivo = e.message; }
+  const difAntes = vj().diferencia;
+  como('jorge@babia.test'); ctx.guardarViaje('V-00001', {extras: [{concepto: 'Detention 4 h', monto: '200'}]}, vj().rev);
+  const difDespues = vj().diferencia;
+  como('pagos@babia.test'); ctx.accionViaje('V-00001', 'validar', {}, vj().rev);
+  ok('Factura ligada al viaje y validada contra rate + extras', difAntes === '200' && /diferencia 200/.test(sinMotivo) && /no puede/.test(permLog) && difDespues === '0' && vj().estatus === 'validada' && vj().validadoPor === 'Administración',
+    `factura WEL-8812 por 3200 vs rate 3000 → diferencia ${difAntes}; validar sin motivo: «${sinMotivo}»; logística no valida («${permLog}»); con detention 200 la diferencia queda en ${difDespues} y Administración la valida`);
+  let noAut = ''; try { ctx.accionViaje('V-00001', 'autorizar', {}, vj().rev); } catch (e) { noAut = e.message; }
+  como('michel@babia.test'); ctx.accionViaje('V-00001', 'autorizar', {}, vj().rev);
+  como('pagos@babia.test'); ctx.accionViaje('V-00001', 'pagar', {fecha: '2026-12-18', referencia: 'SPEI 99812'}, vj().rev);
+  let cerrado = ''; como('jorge@babia.test'); try { ctx.guardarViaje('V-00001', {rateCot: '1'}, vj().rev); } catch (e) { cerrado = e.message; }
+  const fin = vj();
+  ok('Flujo de pago: autoriza Dirección, paga Administración, ya no se edita', /no puede/.test(noAut) && fin.estatus === 'pagada' && fin.autorizadoPor === 'Michel' && fin.pagadoPor === 'Administración' && /ya no se puede cambiar/.test(cerrado),
+    `Administración no autoriza («${noAut}»); autorizó ${fin.autorizadoPor}; pagó ${fin.pagadoPor} el ${fin.fechaPago} (${fin.refPago}); editar después: «${cerrado}»`);
+  const v2 = JSON.parse(ctx.crearViaje([carga(datos(), 'C100')[0].id], {tramo: 'mx', carrier: 'WEL', rateCot: '20000', moneda: 'MXN'}));
+  let facDup = ''; try { ctx.accionViaje(v2.id, 'factura', {num: 'WEL-8812', monto: '20000', moneda: 'MXN'}, datos().viajes.find(v => v.id === v2.id).rev); } catch (e) { facDup = e.message; }
+  ok('Una factura no se liga a dos viajes', /ya está ligada al viaje V-00001/.test(facDup), `«${facDup}»`);
+  como('dueno@test');
+  const dm = datos(), cA3 = carga(dm, 'A100')[0], vA = dm.viajes.find(v => v.id === 'V-00001');
+  const esperado = Math.round(3200 * (cA3.cajas / vA.cajas) / cA3.cajas * 100) / 100;
+  ok('El costo del viaje (factura validada) pasa al margen, prorrateado por cajas', cA3.dinero.fleteCaja.us === esperado && cA3.viajes.some(v => v.id === 'V-00001' && v.consolidado),
+    `viaje de ${vA.cajas} cajas; A100 (${cA3.cajas} cajas) carga ${cA3.dinero.fleteCaja.us} USD/caja de flete USA (esperado ${esperado})`);
+  como('ricardo@babia.test'); const dr = datos(); como('dueno@test');
+  ok('Consulta no ve viajes ni facturas', !dr.viajes, `viajes en datos de consulta: ${dr.viajes ? 'sí' : 'no'}`);
+}
 
 res.forEach((r, i) => console.log((r.ok ? 'OK  ' : 'FALLA ') + (i + 1) + '. ' + r.caso + ' — ' + r.detalle));
 console.log(res.every(r => r.ok) ? '\nTodos los casos pasan.' : '\nHay casos que fallan.');
