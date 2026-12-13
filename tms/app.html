@@ -97,6 +97,16 @@ h2.sec em{font-style:normal;color:var(--tenue);font-weight:500}
 .fila:hover{background:var(--panel2)}
 .pt{width:11px;height:11px;border-radius:50%;background:#4a5a53;display:inline-block;flex:none}
 .pt.rojo{background:var(--rojo)} .pt.ambar{background:var(--ambar)} .pt.verde{background:var(--verde)}
+.pt.apagado{background:transparent;border:2px solid #4a5a53}
+.tline{font-size:13px;color:var(--tenue);margin-top:4px;line-height:1.35}
+.tline b{color:var(--hielo);font-weight:700}
+.tline.rojo b{color:var(--rojo)} .tline.ambar b{color:var(--ambar)}
+.tline .sem{font-weight:700;margin-right:6px} .tline.rojo .sem{color:var(--rojo)} .tline.ambar .sem{color:var(--ambar)} .tline.verde .sem{color:var(--verde)}
+.grafica{width:100%;height:auto;display:block;margin:8px 0 4px}
+.grafica text{fill:var(--tenue);font:11px 'Hanken Grotesk',sans-serif}
+.lect{max-height:220px;overflow:auto;margin-top:8px}
+.lect table{width:100%;border-collapse:collapse;font-size:12.5px} .lect td,.lect th{padding:4px 6px;border-bottom:1px solid var(--linea);text-align:left}
+.lect th{color:var(--tenue);font-weight:600;position:sticky;top:0;background:var(--panel)}
 .f-po b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f-po span{font-size:13px;color:var(--tenue);display:block}
 .f-ruta b{font-weight:600}
@@ -390,6 +400,12 @@ function enlazar(rehacer) {
 }
 const ruta = c => `${esc(c.productor || 'Productor sin dato')} → ${esc(c.destino || c.clienteNombre)}`;
 const pide = (c, k) => c[k] && !c.cerrada;
+const SEM_TXT = {rojo: 'Atender', ambar: 'Vigilar', verde: 'Bien', gris: 'Sin alerta', apagado: 'Sin evaluar'};
+function tempLinea(c, corta) {
+  const t = c.temp; if (!t || (!t.linea1 && !t.linea2)) return '';
+  if (t.estado === 'sin_captura' && (c.cerrada || c.vieja || c.etapa < 2 || c.etapa > 5)) return '';
+  return `<div class="tline ${t.sem}"><span class="sem">${SEM_TXT[t.sem] || ''}</span><b>${esc(t.linea1)}</b>${!corta && t.linea2 ? '<br>' + esc(t.linea2) : ''}</div>`;
+}
 function carrierTxt(v, pidelo) { return v ? esc(v) : (pidelo ? '<span class="falta">falta</span>' : '—'); }
 function atencion(vis) {
   const urg = vis.filter(c => c.sem === 'rojo' && !c.cerrada && !c.vieja).slice(0, 4);
@@ -417,7 +433,9 @@ function vistaTablero() {
 }
 function kard(c) {
   const car = (v, p, t) => v ? `<span class="pill ok">${t} ${esc(v)}</span>` : (p ? `<span class="pill falta">${t} falta</span>` : '');
-  const extra = c.enIncoHoras !== null && c.enIncoHoras !== undefined ? `<span class="pill">${Math.round(c.enIncoHoras)} h en INCO</span>` : '';
+  const extra = (c.enIncoHoras !== null && c.enIncoHoras !== undefined ? `<span class="pill">${Math.round(c.enIncoHoras)} h en INCO</span>` : '')
+    + (c.temp && c.temp.actual !== null && c.temp.actual !== undefined && !c.cerrada ? `<span class="pill ${c.temp.sem === 'rojo' || c.temp.sem === 'ambar' ? 'falta' : ''}">${c.temp.actual} °F</span>` : '')
+    + (c.temp && c.temp.sinRecorder && !c.cerrada ? '<span class="pill">sin recorder</span>' : '');
   return `<button class="k ${c.sem}" data-id="${esc(c.id)}">
     <div class="t">${esc(c.po)}<small>${esc(c.cliente)}${c.ruta === 'directa' ? ' · directa' : ''}</small></div>
     <div class="s">${ruta(c)}</div>
@@ -454,7 +472,7 @@ function fila(c) {
   return `<button class="fila" data-id="${esc(c.id)}">
     <i class="pt ${c.sem}" aria-hidden="true"></i>
     <div class="f-po"><b>${esc(c.po)}</b><span>${esc(c.cliente)} · ${esc(c.productor || 'sin productor')}</span></div>
-    <div class="f-ruta"><b>${ruta(c)}</b><div class="motivo ${c.sem}">${esc(c.motivo)}</div></div>
+    <div class="f-ruta"><b>${ruta(c)}</b><div class="motivo ${c.sem}">${esc(c.motivo)}</div>${tempLinea(c)}</div>
     <div class="f-c"><div><span>MX</span><b>${carrierTxt(c.carrierMX, pide(c, 'pideMX'))}</b></div><div><span>USA</span><b>${carrierTxt(c.carrierUS, pide(c, 'pideUS'))}</b></div></div>
     <div class="f-f"><div><span>Sale</span><b>${c.ship ? relativo(c.ship) : '<span class="falta">sin fecha</span>'}</b></div><div><span>Entrega</span><b>${c.entrega ? relativo(c.entrega) : '—'}</b></div></div>
     <div class="f-e"><span class="estado e${Math.min(c.etapa, 5)}">${S.datos.etapas[c.etapa]}</span></div>
@@ -476,9 +494,27 @@ function vistaExcepciones() {
     ${L.map(({c, x}) => `<tr class="c" data-id="${esc(c.id)}"><td><i class="pt ${x.nivel}"></i></td><td><b>${esc(c.po)}</b><div class="nota">${esc(c.cliente)} · ${esc(S.datos.etapas[c.etapa])}</div></td>
       <td>${esc(x.texto)}</td><td>${esc(x.resp)}${c.responsable ? '<div class="nota">' + esc(c.responsable) + '</div>' : ''}</td><td>${esc(x.accion)}</td>
       <td class="n ${x.vence && dDias(x.vence) < 0 ? 'vencida' : ''}">${x.vence ? relativo(x.vence) : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="vacio">Sin excepciones con este filtro.</td></tr>'}
-    </tbody></table></div>`;
+    </tbody></table></div>${bandejaSinPO()}`;
   enlazar(vistaExcepciones);
+  enlazarSinPO();
   document.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { S.resp = b.dataset.resp; vistaExcepciones(); });
+}
+
+// Viajes de DeltaTrak que llegaron por correo sin PO: Logística los liga una vez al día
+function bandejaSinPO() {
+  const V = S.datos.sinPO || []; if (!V.length) return '';
+  const log = P('logistica'), abiertas = S.datos.cargas.filter(c => !c.cerrada);
+  return `<section class="dia" style="margin-top:26px"><h2 class="sec">Viajes de recorder sin PO <em>${V.length}</em></h2>
+    <p class="nota">Llegaron por correo de DeltaTrak y no están ligados a ninguna carga. No se descartan: se quedan aquí hasta ligarlos o cerrarlos.</p>
+    <div class="tabla-w"><table class="prog ex-tabla"><thead><tr><th>Viaje</th><th>Qué dice</th><th>Primer aviso</th><th>Último</th>${log ? '<th>Ligar a</th><th></th>' : ''}</tr></thead><tbody>
+    ${V.map(v => `<tr><td><b>${esc(v.ref)}</b>${v.alertas ? `<div class="nota">${v.alertas} alerta(s)</div>` : ''}</td><td>${esc(v.texto)}</td><td>${esc(v.primera)}</td><td>${esc(v.ultima)}</td>
+      ${log ? `<td><select data-sp="${esc(v.ref)}"><option value="">— carga —</option>${abiertas.map(c => `<option value="${esc(c.id)}">${esc(c.po)} · ${esc(c.cliente)} · ${esc(c.destino || '')}</option>`).join('')}</select></td>
+      <td><button class="mini-btn" data-spok="${esc(v.ref)}">Ligar</button> <input data-spm="${esc(v.ref)}" placeholder="motivo para cerrar" style="width:140px"> <button class="mini-btn" data-spx="${esc(v.ref)}">Cerrar</button></td>` : ''}</tr>`).join('')}
+    </tbody></table></div></section>`;
+}
+function enlazarSinPO() {
+  document.querySelectorAll('[data-spok]').forEach(b => b.onclick = () => { const id = document.querySelector(`[data-sp="${b.dataset.spok}"]`).value; if (!id) return toast('Elige la carga'); enviar('ligarViajeSinPO', [b.dataset.spok, id]); });
+  document.querySelectorAll('[data-spx]').forEach(b => b.onclick = () => { const m = document.querySelector(`[data-spm="${b.dataset.spx}"]`).value.trim(); if (!m) return toast('Escribe por qué se cierra'); enviar('cerrarViajeSinPO', [b.dataset.spx, m]); });
 }
 
 /* Programa: una fila por producto; producto, cajas, compra y venta se corrigen aquí */
@@ -580,7 +616,7 @@ function abrir(id, refresco) {
           ${directa ? '' : campo('tu', 'Carrier USA (INCO → CD)', '', log, c.carrierUS, 'dlCar')}
           ${campo('pw', 'Bodega', '', log || cap, c.bodega, 'dlBod')}${campo('ds', 'Destino (CD)', '', log || cap, c.destino, 'dlDes')}
           ${campo('ship', 'Salida del empaque', 'date', log || cap, c.ship)}${directa ? '' : campo('pud', 'Recolección en INCO', 'date', log || cap, c.pu)}
-          ${campo('dv', 'Entrega', 'date', log || cap, c.entrega)}<label>Recorder (serie)<input name="recorder" value="${esc(c.recorder)}" ${log ? '' : 'disabled'} placeholder="Ej. QG2CAMJ9S4"></label>
+          ${campo('dv', 'Entrega', 'date', log || cap, c.entrega)}
           <label class="full">Responsable de la carga<input name="responsable" value="${esc(c.responsable)}" ${log ? '' : 'disabled'} placeholder="Ej. Jorge"></label>
         </div>
         <datalist id="dlCar"></datalist><datalist id="dlBod"></datalist><datalist id="dlDes"></datalist>
@@ -599,6 +635,8 @@ function abrir(id, refresco) {
           ${directa ? '' : rate('rateUsCot', 'USA cotizado', c.rates.usCot) + rate('rateUsReal', 'USA real', c.rates.usReal) + `<label class="full">Moneda USA${mon('monedaUs', c.rates.monedaUs)}</label>`}
         </div></section>` : ''}
       <div class="guardar-bar" style="margin:-6px 0 18px"><span class="nota" id="sinGuardar"></span><button class="btn prim" id="guardar">Guardar cambios</button></div>
+      <section class="caja" id="tempCaja"><h3>Temperatura <span class="nota">${esc(c.temp ? c.temp.regla : '')}</span></h3>
+        ${tempLinea(c)}<div id="tempDet"><p class="nota">Cargando lecturas…</p></div></section>
       <section class="caja"><h3>La unidad (GPS)</h3>
         <dl class="dl"><dt>Dónde va</dt><dd>${g ? (g.donde ? esc(g.donde) : 'Registrado, sin posición todavía') : '<span class="nota">No está en la hoja de GPS. Para rastrearla, pega el PO y la liga en «Babia · GPS de cargas».</span>'}</dd>
         ${g ? `<dt>Estado</dt><dd>${esc(g.estado || '—')}</dd><dt>Señal</dt><dd>${esc(g.ultimo || '—')}${g.edadMin !== null ? ' · hace ' + edad(g.edadMin) : ''}</dd>${g.alerta ? `<dt>Alerta</dt><dd>${esc(g.alerta)}</dd>` : ''}` : ''}</dl>
@@ -634,6 +672,7 @@ function abrir(id, refresco) {
     llenar('dlCar', cat.carriers); llenar('dlBod', cat.bodegas); llenar('dlDes', cat.destinos);
   }).catch(() => {});
   historial(c.id);
+  temperatura(c);
   enlazarViajesCarga(c);
   if (g && g.lat && window.L) { const m = L.map('mini', {zoomControl: false, attributionControl: false}).setView([g.lat, g.lon], 7); capas(m); L.marker([g.lat, g.lon], {icon: icono(c)}).addTo(m); }
 }
@@ -677,6 +716,62 @@ function historial(id) {
   };
   if (!(window.google && google.script)) return pintarH({eventos: [], bitacora: []});
   llamar('detalleExtra', id).then(t => pintarH(JSON.parse(t))).catch(() => pintarH({eventos: [], bitacora: []}));
+}
+/* Temperatura: captura del recorder, gráfica con límites, lecturas y caso */
+function temperatura(c) {
+  const log = P('logistica');
+  llamar('detalleTemp', c.id).then(t => {
+    if (S.abierta !== c.id) return;
+    const d = JSON.parse(t), r = d.rec || {}, sin = r.sinRecorder === '1';
+    const opt = (o, v) => Object.keys(o).map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(typeof o[k] === 'string' ? o[k] : o[k].nombre + ' ' + o[k].min + '–' + o[k].max + ' °F' + (o[k].porDefinir ? ' (rango por definir)' : ''))}</option>`).join('');
+    const dis = log ? '' : 'disabled';
+    $('#tempDet').innerHTML = `
+      ${d.puntos.length ? grafica(d.puntos, d.regla, r.llegada) : '<p class="nota">Sin lecturas todavía.</p>'}
+      ${r.heredado ? `<p class="nota">Serie tomada de ${esc(r.heredado)}. Guárdala aquí para fijar la plataforma y la regla.</p>` : ''}
+      <div class="form" id="recForm">
+        <label class="full" style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" id="rSin" style="width:18px;height:18px;flex:none" ${sin ? 'checked' : ''} ${dis}> Va sin recorder</label>
+        <label class="full" id="rMotivoL" ${sin ? '' : 'hidden'}>Motivo<input id="rMotivo" value="${esc(r.motivo || '')}" placeholder="Ej. el carrier no trae recorder" ${dis}></label>
+        <label>Plataforma<select id="rPlat" ${dis}><option value="">No sé (el sistema prueba)</option>${opt(d.plataformas, r.plataforma)}</select></label>
+        <label>Regla<select id="rRegla" ${dis}>${opt(d.reglas, r.regla || 'general')}</select></label>
+        <label>Serie del recorder<input id="rSerie" value="${esc(r.serie || '')}" placeholder="Ej. QG2CAMJ9S4" ${dis}></label>
+        <label>Número de viaje<input id="rViaje" value="${esc(r.viaje || '')}" placeholder="Ej. 150060033021" ${dis}></label>
+        <label class="full">Liga de invitado (se guarda solo en el TMS)<input id="rLiga" value="${esc(r.liga || '')}" placeholder="https://app.ubq.network/guestUser/shipment/…" ${dis}></label>
+      </div>
+      ${log ? '<div class="guardar-bar"><button class="btn prim" id="rOk">Guardar recorder</button></div>' : ''}
+      ${r.liga && /^https:/.test(r.liga) ? `<p><a class="lib" href="${esc(r.liga)}" target="_blank" rel="noopener">Abrir en la plataforma</a></p>` : ''}
+      ${d.eventos.length ? `<h3 style="margin-top:14px">Avisos de la plataforma</h3><ul class="hist">${d.eventos.slice(-8).reverse().map(e => `<li><b>${esc(e.hora)}</b> · ${esc(e.texto)}</li>`).join('')}</ul>` : ''}
+      <h3 style="margin-top:14px">Caso</h3>
+      ${log ? `<div class="form"><label>A quién le hablaste<input id="kQuien" placeholder="Operador, despacho del carrier…"></label><label>Hora<input id="kHora" type="time"></label>
+        <label class="full">Qué contestó<input id="kResp" placeholder="Ej. set point 34, supply 33, return 36"></label><label class="full">Foto del panel (liga)<input id="kFoto" placeholder="Liga a la foto"></label>
+        <label class="full">Es<select id="kTipo"><option value="carga">El reefer o la carga</option><option value="equipo">El recorder o la plataforma</option><option value="">No se sabe</option></select></label></div>
+        <div class="guardar-bar"><button class="btn" id="kOk">Registrar caso</button></div>` : ''}
+      <ul class="hist">${d.casos.map(k => `<li><b>${esc(k.fecha)}</b> · ${esc(k.texto)} <span class="nota">${esc(k.autor)}</span></li>`).join('') || '<li class="nota">Sin casos registrados.</li>'}</ul>
+      ${d.tabla.length ? `<details style="margin-top:10px"><summary class="nota">Lecturas (${d.tabla.length})</summary><div class="lect"><table><tr><th>Hora plataforma</th><th>Leída por el sistema</th><th>°F</th><th>Sensor</th><th>Fuente</th></tr>
+        ${d.tabla.map(x => `<tr><td>${esc(x.plat)}</td><td>${esc(x.leida)}</td><td>${esc(x.f)}</td><td>${esc(x.sensor)}</td><td>${esc(x.fuente)}</td></tr>`).join('')}</table></div></details>` : ''}
+      <p class="nota">El recorder mide aire, no pulpa: la pulpa se mide con termómetro de punta al recibir.</p>`;
+    if (!log) return;
+    $('#rSin').onchange = () => { $('#rMotivoL').hidden = !$('#rSin').checked; };
+    $('#rOk').onclick = () => enviar('guardarRecorder', [c.id, {sinRecorder: $('#rSin').checked, motivo: $('#rMotivo').value, plataforma: $('#rPlat').value, regla: $('#rRegla').value,
+      serie: $('#rSerie').value, viaje: $('#rViaje').value, liga: $('#rLiga').value}, r.rev || 0]);
+    $('#kOk').onclick = () => enviar('registrarCasoTemp', [c.id, {quien: $('#kQuien').value, hora: $('#kHora').value, respuesta: $('#kResp').value, foto: $('#kFoto').value, tipo: $('#kTipo').value}]);
+  }).catch(e => { if ($('#tempDet')) $('#tempDet').innerHTML = '<p class="nota">No pude leer la temperatura: ' + esc(e.message || e) + '</p>'; });
+}
+// Gráfica del viaje: líneas de límite y hora de llegada marcada
+function grafica(P, regla, llegada) {
+  const W = 520, H = 170, m = {l: 34, r: 8, t: 8, b: 20};
+  const t = P.map(p => new Date(p.t.replace(' ', 'T')).getTime()), t0 = Math.min(...t), t1 = Math.max(...t) || t0 + 1;
+  const vs = P.map(p => p.f).concat([regla.min, regla.max]), y0 = Math.floor(Math.min(...vs) - 2), y1 = Math.ceil(Math.max(...vs) + 2);
+  const X = v => m.l + (v - t0) / ((t1 - t0) || 1) * (W - m.l - m.r), Y = v => m.t + (y1 - v) / ((y1 - y0) || 1) * (H - m.t - m.b);
+  const sens = [...new Set(P.map(p => p.s))], col = ['var(--hielo)', 'var(--lima)', '#c9a7ff'];
+  const lineas = sens.map((s, i) => `<polyline fill="none" stroke="${col[i % 3]}" stroke-width="1.8" points="${P.map((p, j) => [p, t[j]]).filter(([p]) => p.s === s).map(([p, tt]) => X(tt).toFixed(1) + ',' + Y(p.f).toFixed(1)).join(' ')}"/>`).join('');
+  const lim = v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ambar)" stroke-dasharray="4 4"/><text x="2" y="${Y(v) + 4}">${v}°</text>`;
+  const ll = llegada ? new Date(llegada.replace(' ', 'T')).getTime() : null;
+  const fmt = v => { const d = new Date(v); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  return `<svg class="grafica" viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatura del viaje en °F con límites ${regla.min} y ${regla.max}">
+    ${lim(regla.min)}${lim(regla.max)}${lineas}
+    ${ll && ll >= t0 && ll <= t1 ? `<line x1="${X(ll)}" x2="${X(ll)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--tenue)"/><text x="${X(ll) + 3}" y="${m.t + 10}">llegada</text>` : ''}
+    <text x="${m.l}" y="${H - 4}">${fmt(t0)}</text><text x="${W - m.r}" y="${H - 4}" text-anchor="end">${fmt(t1)}</text></svg>
+    ${sens.length > 1 ? `<p class="nota">${sens.map((s, i) => `<span style="color:${col[i % 3]}">■</span> ${esc(s)}`).join(' · ')}</p>` : ''}`;
 }
 function cerrar() { S.abierta = null; document.body.classList.remove('abierto'); }
 
@@ -975,12 +1070,13 @@ function colorU(c) { const s = (c.gps && c.gps.sem || '').toLowerCase(); return 
 function icono(c) { return L.divIcon({className: '', html: `<div class="marca-u"><i style="background:${colorU(c)}"></i>${esc(c.po)}</div>`, iconSize: [140, 18], iconAnchor: [9, 9]}); }
 const DESTINOS = [['COLTON',34.07,-117.31],['ROCKY HILL',41.66,-72.66],['ELKTON',39.61,-75.83],['TEMPLE',31.1,-97.34],['SAN ANTONIO',29.42,-98.49],['MONTERREY',25.67,-100.31,1],['PHARR',26.19,-98.18],['LAREDO',27.53,-99.48,1],['DANVILLE',40.12,-87.63],['CD. HIDALGO',14.68,-92.15]];
 function vistaUnidades() {
-  const U = S.datos.cargas.filter(c => c.gps && !c.cerrada);
-  $('#app').innerHTML = `<section class="dia"><h1>Unidades en ruta<small>${U.filter(c => c.gps.lat).length} con posición · ${U.length} registradas en la hoja de GPS</small></h1></section>
+  const conRec = c => c.temp && (c.temp.ref || c.temp.sinRecorder) && c.etapa >= 2 && c.etapa <= 5 && !c.vieja;
+  const U = S.datos.cargas.filter(c => !c.cerrada && (c.gps || conRec(c))).map(c => c.gps ? c : Object.assign({}, c, {gps: {donde: '', estado: 'sin GPS en la hoja', ultimo: '', edadMin: null}}));
+  $('#app').innerHTML = `<section class="dia"><h1>Unidades en ruta<small>${U.filter(c => c.gps.lat).length} con posición · ${U.length} con GPS o recorder</small></h1></section>
   <div class="u-grid"><div id="mapa"></div><div class="u-lista">
     ${U.length ? U.map(c => `<button class="u-item" data-id="${esc(c.id)}"><b><i class="pt ${c.sem}" style="margin-right:6px"></i>${esc(c.po)}</b>
       <span>${esc(c.gps.donde || 'sin posición')} · ${esc(c.gps.estado || '')}</span>
-      <span>${esc(c.carrierMX || c.carrierUS || 'carrier sin dato')} · señal ${c.gps.edadMin !== null ? 'hace ' + edad(c.gps.edadMin) : esc(c.gps.ultimo || '—')}</span></button>`).join('')
+      <span>${esc(c.carrierMX || c.carrierUS || 'carrier sin dato')} · señal ${c.gps.edadMin !== null ? 'hace ' + edad(c.gps.edadMin) : esc(c.gps.ultimo || '—')}</span>${tempLinea(c, true)}</button>`).join('')
       : '<div class="vacio">Ninguna carga abierta tiene GPS. Pega el PO y la liga en la hoja «Babia · GPS de cargas».</div>'}
   </div></div>
   <p class="nota">Verde: en movimiento · ámbar: parada, cargando o sin reportar · rojo: atender. Teselas: Esri, HERE, Garmin, © OpenStreetMap.</p>`;

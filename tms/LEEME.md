@@ -8,6 +8,7 @@ App web de Google Apps Script con base en Google Sheets. Lee el PROGRAMA BABIA 2
 |---|---|
 | `Code.gs` | Acceso y permisos (servidor), lectura del PROGRAMA y del GPS, fechas (incluye las interpretadas e inválidas), armado de cargas, etapas e hitos, excepciones y margen. |
 | `Base.gs` | Base propia: esquema v2, sincronización e importación con IDs persistentes, conflictos y líneas retiradas, escrituras (carga, hitos, líneas, orden nueva, dividir, resolver conflicto), disparador, migración v1→v2 y reversión. |
+| `Temp.gs` | Temperatura y recorders: recorder ligado a cada carga, lecturas (hoja de GPS y correos de DeltaTrak), reglas de alerta, falla del equipo contra problema de la carga, bandeja de viajes sin PO. |
 | `app.html` | Pantalla (fuente). Tablero por etapa, Cargas, Excepciones, Programa editable, Unidades, detalle de carga, orden nueva, corte de la mañana. |
 | `Index.html` | **Se genera**: `python3 tms/build.py`. Es lo que se pega en Apps Script (el JS va en base64 porque Apps Script rompía el script en texto plano). |
 | `pruebas/` | Simulador de Apps Script y casos de prueba con datos de prueba (`node tms/pruebas/casos.js`, `node tms/pruebas/migracion.js`). |
@@ -51,13 +52,25 @@ App web de Google Apps Script con base en Google Sheets. Lee el PROGRAMA BABIA 2
 - **Rol nuevo** en la pestaña `usuarios`: `administracion` (ve fletes y facturas, valida y paga; no ve compra/venta). `direccion` ahora puede autorizar pagos.
 - La factura en PDF se liga con su liga de Drive; subir el archivo desde la app queda para la fase de documentos.
 
+## Temperatura y recorders (brief del 13 dic 2026)
+
+- **Captura, una vez por camión, al asignar la unidad** (carga → «Temperatura»): serie del recorder o número de viaje (uno es obligatorio), plataforma si se sabe, liga de invitado y regla (General 34–38 °F; Iceberg con meta 36 °F, rango por definir). Si no hay recorder: «Va sin recorder» con motivo; esa carga no se evalúa por temperatura y se pide el panel al carrier.
+- La liga de invitado vive solo en la base privada del TMS y solo la ve Logística. No va a la hoja de GPS ni al repo.
+- Si la carga no tiene recorder capturado pero la hoja de GPS trae una serie de SensiWatch, se usa esa (así funciona hoy, sin capturar dos veces).
+- **Fuentes** (`leerTemperaturas`, cada 10 min): (1) temperatura que el robot de GitHub deja en la hoja de GPS (SensiWatch); (2) correos de `noreply@ubq.network` (activación, alerta, llegada y cierre). La consulta de Gmail se cambia con `guardarConfig({correoTemp: '…'})`. Ojo: el script lee el Gmail **de la cuenta que lo ejecuta**; si los correos llegan al buzón de logística, el TMS tiene que correr desde esa cuenta o esa cuenta reenviar los correos.
+- **Alertas** (`evaluarTemp_`): la primera hora después de activar no cuenta; una lectura sola no dispara (mínimo 2 seguidas); calor ≥ 3 °F arriba del límite por más de 30 min → Atender; frío ≥ 2 °F abajo por más de 30 min → Atender; fuera de rango con menos desvío → Vigilar; sin lectura más de 60 min en tránsito → Vigilar (revisar batería y señal antes de llamar); lecturas idénticas 3 h → falla del equipo (no se le pide nada al carrier); luz alta con temperatura subiendo → posible puerta (inferencia); correo de alerta de DeltaTrak → abrir caso. Después de la llegada se apagan.
+- **Caso**: a quién se le habló, hora, qué contestó, foto del panel y si fue el reefer o el equipo. El aviso dice «sin respuesta del carrier» hasta que hay caso.
+- **Bandeja de viajes sin PO** (Excepciones): viajes de DeltaTrak sin carga ligada; se ligan o se cierran con motivo, nunca se descartan solos.
+- Las lecturas se guardan 21 días (pestaña `lecturas`); alertas y cierres se quedan.
+- **Pendiente**: leer la liga de invitado de DeltaTrak y Copeland (requieren navegador automatizado en el robot y probar con un viaje real); SensiWatch por serie capturada solo en el TMS (el robot hoy lee las series de la hoja de GPS); la tele (`index.html`) con mínima y máxima del viaje.
+
 ## Pasos pendientes en Apps Script (requieren autorización, no se han hecho)
 
-1. **Respaldo y código.** En el proyecto «TMS Babia · Operación»: pegar `Code.gs`, `Base.gs` e `Index.html` (generado), guardar.
+1. **Respaldo y código.** En el proyecto «TMS Babia · Operación»: pegar `Code.gs`, `Base.gs`, `Temp.gs` (archivo nuevo) e `Index.html` (generado), guardar.
 2. **Migración de la base actual** (v1 → v2): Ejecutar → `migrarV2`. Hace copia de respaldo, renombra las hojas viejas a `*_v1` y crea las v2 conservando ediciones, eventos y bitácora. Mientras no se migre, la app muestra el aviso y no trabaja con la base v1.
 3. **Usuarios.** En la base, pestaña `usuarios`: correo, nombre y rol de cada persona. El dueño del script siempre es admin.
 4. **Tipo de cambio** (si hay rates en MXN): propiedad del script `TIPO_CAMBIO` (Configuración del proyecto → Propiedades del script) o `guardarConfig({tipoCambio: '17.2'})`.
-5. **Disparador**: Ejecutar → `instalarDisparador` (pide permiso para administrar disparadores).
+5. **Disparadores**: Ejecutar → `instalarDisparador` (PROGRAMA cada 5 min y temperatura cada 10). Pide permiso para administrar disparadores y para **leer Gmail** (correos de DeltaTrak).
 6. **Implementar**: Administrar implementaciones → lápiz → Versión nueva. La liga no cambia.
 
 ### Acceso con cuentas @babia.com.mx

@@ -199,9 +199,20 @@ function leerGPS_() {
       out[po] = {donde: limpio_(r[c('Dónde va')]), estado: limpio_(r[c('Estado')]), ultimo: limpio_(r[c('Último GPS')]),
         sem: limpio_(r[c('Semáforo')]), alerta: limpio_(r[c('Alerta')]), lat: parseFloat(r[c('_lat')]) || null, lon: parseFloat(r[c('_lon')]) || null,
         tieneLiga: !!limpio_(r[c('Link GPS')])};
+      // Temperatura que deja el robot (recorder SensiWatch): «… · 35.2 °F»; la serie se toma de la liga, que no sale de aquí
+      const tm = String(r[c('Estado')] || '').match(/(-?\d+(?:\.\d+)?)\s*°F/), ser = String(r[c('Link GPS')] || '').split(/\s*[|\n]\s*|\s\+\s/).map(x => x.trim())
+        .map(x => (x.match(/^(?:sensiwatch\s*[:#]?\s*)?([A-Z0-9]{8,12})$/i) || x.match(/sensiwatch\.com\/trips\/public-details\/[^/]+\/([A-Z0-9]{8,12})/i) || [])[1]).find(Boolean);
+      out[po].temp = tm ? +tm[1] : null; out[po].recorder = ser ? ser.toUpperCase() : ''; out[po].horaIso = horaGPS_(out[po].ultimo);
     }
   });
   return out;
+}
+// «13/12 09:50» → «2026-12-13 09:50:00» (si cae en el futuro, es del año pasado)
+function horaGPS_(txt) {
+  const m = String(txt || '').match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/); if (!m) return '';
+  const a = new Date(); let d = new Date(a.getFullYear(), +m[2] - 1, +m[1], +m[3], +m[4]);
+  if (d - a > 864e5) d = new Date(a.getFullYear() - 1, +m[2] - 1, +m[1], +m[3], +m[4]);
+  return Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm:ss');
 }
 function gpsDe_(gps, po) {
   const k = norm_(po); if (!k) return null;
@@ -219,6 +230,9 @@ function edadGPS_(txt) {
 /* ---------------- Armado de cargas ---------------- */
 function armar_() {
   const hoy = hoy0_(), base = leerBase_(), gps = (() => { try { return leerGPS_(); } catch (e) { return {}; } })();
+  const TT = (() => { try { return leerTemp_(db_()); } catch (e) { return {recs: {}, lects: []}; } })(), reglas = reglasTemp_();
+  const casosTemp = {}; base.eventos.forEach(e => { if (e.tipo === 'temp') (casosTemp[e.carga] = casosTemp[e.carga] || []).push(e); });
+  TEMP_CTX_ = {TT, reglas, casosTemp};
   const porCarga = {};
   base.lineas.forEach(l => { if (l.estado !== 'retirada') (porCarga[l.carga] = porCarga[l.carga] || []).push(l); });
   const evPorCarga = {};
@@ -256,7 +270,9 @@ function armar_() {
       canceladas, ocultasEntregadas, dinero: {venta: Math.round(tv), margen: Math.round(tm), provisionales: prov}},
     cargas,
     viajes: (base.viajes || []).map(v => viajeSalida_(v, base.cargas)).sort((a, b) => b.id.localeCompare(a.id)),
-    tramos: TRAMOS, estatusViaje: ESTATUS_VIAJE
+    tramos: TRAMOS, estatusViaje: ESTATUS_VIAJE,
+    sinPO: viajesSinPO_(TT.recs, TT.lects),
+    temp: {ts: prop_('TEMP_TS') || '', error: prop_('TEMP_ERROR') || '', reglas}
   };
 }
 
@@ -320,6 +336,11 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
   const entregaDia = hit.entrega && hit.entrega.cuando ? new Date(hit.entrega.cuando) : dv;
   const visibleEntregada = !cerrada || problema || (entregaDia && dias_(entregaDia, hoy) >= -DIAS_ENTREGADA_VISIBLE);
   const g = gpsDe_(gpsMap, po), gEdad = g ? edadGPS_(g.ultimo) : null;
+  // Temperatura (Temp.gs): recorder capturado en el TMS o, si no, el de la hoja de GPS
+  const TC = TEMP_CTX_ || {TT: {recs: {}, lects: []}, reglas: REGLAS_TEMP_DEF, casosTemp: {}};
+  const rec = recorderDe_(cx, TC.TT.recs, g), regla = TC.reglas[(rec && rec.regla) || 'general'] || TC.reglas.general;
+  const enTransito = !cerrada && etapa >= 2 && etapa <= 5;
+  const tmp = evaluarTemp_(rec, lecturasDe_(rec, cx.id, TC.TT.lects), regla, new Date(), enTransito, TC.casosTemp[cx.id] || []);
 
   // Excepciones: cada una con nivel, responsable, próxima acción y vencimiento
   const ex = [], add = (nivel, texto, resp, accion, vence) => ex.push({nivel, texto, resp, accion, vence: vence ? (typeof vence === 'string' ? vence : iso_(vence)) : iso_(hoy)});
@@ -343,6 +364,9 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
     if (g && /vigilar/i.test(g.sem)) add('ambar', g.alerta || 'El GPS marca «Vigilar»', 'Logística', 'Revisar con el carrier');
     if (etapa >= 2 && etapa <= 4 && !g && pideMX) add('ambar', 'En tránsito y sin GPS registrado', 'Logística', 'Pedir liga de GPS y pegarla en la hoja de GPS');
     if (!po) add('ambar', 'Fila sin PO# en el PROGRAMA', 'Captura', 'Capturar el PO');
+    tmp.avisos.forEach(a => add(a.nivel, 'Temperatura: ' + a.texto, a.resp, a.accion));
+    if (!rec && !vieja && (val.tm || val.tu) && ((etapa >= 2 && etapa <= 5) || (dS !== null && dS <= 1)))
+      add('ambar', 'Falta ligar el recorder (serie o número de viaje) o marcar «sin recorder»', 'Logística', 'Capturarlo en la carga, en «Temperatura»', ship);
     if (ve.some(v => /\?/.test(v)) || !ve.length) add('ambar', 'Productor sin confirmar', 'Captura', 'Confirmar productor');
   }
   Object.keys(interp).forEach(k => add('ambar', 'Fecha ' + NOMBRE_FECHA[k] + ' «' + interp[k].raw + '» interpretada como ' + interp[k].leida + ' (podría ser ' + interp[k].otra + ')', 'Captura', 'Confirmar la fecha en la carga'));
@@ -374,6 +398,9 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
     tramos, enIncoHoras, cerrada, problema, vieja, sinFecha, visibleEntregada,
     sem, motivo, excepciones: ex,
     cita: {fecha: cx.citaFecha || '', hora: cx.citaHora || '', folio: cx.folio || ''}, recorder: cx.recorder || '', responsable: cx.responsable || '',
+    temp: {sem: cerrada ? 'apagado' : tmp.sem, estado: tmp.estado, linea1: tmp.linea1, linea2: tmp.linea2, actual: tmp.actual, min: tmp.min, max: tmp.max, fueraMin: tmp.fueraMin,
+      regla: tmp.regla, plataforma: rec ? rec.plataforma || '' : '', ref: rec ? rec.serie || rec.viaje || '' : '', sinRecorder: !!(rec && rec.sinRecorder === '1'), tieneLiga: !!(rec && rec.liga),
+      diag: (tmp.avisos[0] || {}).diag || ''},
     rates: {mxCot: cx.rateMxCot || '', mxReal: cx.rateMxReal || '', usCot: cx.rateUsCot || '', usReal: cx.rateUsReal || '', monedaMx: cx.monedaMx || '', monedaUs: cx.monedaUs || ''},
     cajas, dinero,
     lineas, lineasCanceladas: nCancel,
@@ -385,6 +412,7 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
     filas: L.map(l => l.fila).filter(Boolean)
   };
 }
+let TEMP_CTX_ = null;
 const NOMBRE_FECHA = {ship: 'de salida', pud: 'de recolección', pur: 'de recolección real', dv: 'de entrega'};
 
 /* ---------------- Margen ----------------

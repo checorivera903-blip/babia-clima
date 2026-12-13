@@ -35,7 +35,7 @@ function cargar(ctx) {
     Session: {getActiveUser: () => ({getEmail: () => MUNDO.usuario}), getEffectiveUser: () => ({getEmail: () => MUNDO.dueno})},
     CacheService: {getScriptCache: () => ({get: k => MUNDO.cache[k], put: (k, v) => { MUNDO.cache[k] = v; }, remove: k => { delete MUNDO.cache[k]; }})},
     ScriptApp: {getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({timeBased: () => ({everyMinutes: () => ({create: () => ({})})})})},
-    HtmlService: {}, console: {log() {}, warn() {}, error() {}},
+    HtmlService: {}, GmailApp: {search: () => (MUNDO.correos || []).map(m => ({getMessages: () => [{getId: () => m.id, getSubject: () => m.asunto, getPlainBody: () => m.cuerpo, getDate: () => m.fecha}]}))}, console: {log() {}, warn() {}, error() {}},
     Utilities: {
       formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'), y = d.getFullYear(), M = p(d.getMonth() + 1), D = p(d.getDate()), h = p(d.getHours()), m = p(d.getMinutes()), s = p(d.getSeconds());
         return f.replace("'T'", 'T').replace('yyyy', y).replace('MM', M).replace('dd', D).replace('HH', h).replace('mm', m).replace('ss', s); },
@@ -45,7 +45,7 @@ function cargar(ctx) {
   });
   const Real = Date;
   ctx.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(MUNDO.ahora.getTime()); } static now() { return MUNDO.ahora.getTime(); } };
-  const src = ['Code.gs', 'Base.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+  const src = ['Code.gs', 'Base.gs', 'Temp.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
   const vm = require('vm'); vm.createContext(ctx); vm.runInContext(src, ctx);
   return ctx;
 }

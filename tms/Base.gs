@@ -125,11 +125,13 @@ function sincronizarProgramado() { sincronizar_(true); }
 function instalarDisparador() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizarProgramado').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('sincronizarProgramado').timeBased().everyMinutes(5).create();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'leerTemperaturas').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('leerTemperaturas').timeBased().everyMinutes(10).create();
   setProp_('DISPARADOR', '1');
-  return 'Disparador instalado: lee el PROGRAMA cada 5 minutos.';
+  return 'Disparadores instalados: lee el PROGRAMA cada 5 minutos y la temperatura cada 10.';
 }
 function quitarDisparador() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizarProgramado').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers().filter(t => ['sincronizarProgramado', 'leerTemperaturas'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
   setProp_('DISPARADOR', '0');
 }
 
@@ -503,6 +505,11 @@ function detalleExtra(cargaId) {
 }
 function guardarConfig(cfg) {
   const u = usuario_(); requiere_(u, 'admin');
+  if (cfg && cfg.reglasTemp) {
+    const R = cfg.reglasTemp; Object.keys(R).forEach(k => { const x = R[k]; if (!(+x.min < +x.max)) throw new Error('Regla ' + k + ': el mínimo debe ser menor que el máximo'); });
+    setProp_('REGLAS_TEMP', JSON.stringify(R));
+  }
+  if (cfg && 'correoTemp' in cfg) setProp_('TEMP_CORREO', String(cfg.correoTemp || ''));
   if (cfg && 'tipoCambio' in cfg) { const n = numP_(cfg.tipoCambio); if (cfg.tipoCambio && (n === null || n <= 0)) throw new Error('Tipo de cambio inválido'); setProp_('TIPO_CAMBIO', cfg.tipoCambio ? String(n) : ''); }
   limpiarCache_();
   return JSON.stringify({ok: true});

@@ -184,6 +184,72 @@ ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mo
   ok('Consulta no ve viajes ni facturas', !dr.viajes, `viajes en datos de consulta: ${dr.viajes ? 'sí' : 'no'}`);
 }
 
+
+// ---------- Temperatura y recorders (brief del 13 dic) ----------
+{
+  const A = new Date(2026, 11, 13, 10, 0), R = ctx.REGLAS_TEMP_DEF || {general: {nombre: 'General', min: 34, max: 38}};
+  const reg = {nombre: 'General', min: 34, max: 38};
+  const p2 = n => String(n).padStart(2, '0'), hora = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:00`;
+  // serie de lecturas cada 5 min terminando «ahora - finHace» min
+  const serie = (valores, finHace, sensor) => valores.map((f, i) => ({tipo: 'lectura', f: String(f), sensor: sensor || 'aire', horaPlat: hora(new Date(A - ((valores.length - 1 - i) * 5 + (finHace || 0)) * 6e4)), lux: '', bateria: ''}));
+  const rec = {plataforma: 'deltatrak', viaje: '150060033021', regla: 'general'};
+  const ev = (L, extra, trans) => ctx.evaluarTemp_(Object.assign({}, rec, extra || {}), L, reg, A, trans !== false, []);
+  const rep = (v, n) => Array(n).fill(v);
+
+  // La primera hora después de activar no cuenta (puerta abierta, producto caliente)
+  const t1 = ev(serie(rep(74, 12).concat(rep(36, 10))), {activacion: hora(new Date(A - 21 * 5 * 6e4))});
+  // Un pico aislado no dispara
+  const t2 = ev(serie(rep(36, 8).concat([45, 36])));
+  ok('Temperatura: primera hora y pico aislado no alarman', t1.sem === 'verde' && t1.max === 36 && t2.sem === 'verde',
+    `arranque a 74 °F ignorado (máx que cuenta ${t1.max} °F, ${t1.sem}); un pico de 45 °F con la siguiente normal → ${t2.sem}`);
+
+  const t3 = ev(serie(rep(36, 20).concat(rep(41.5, 8))));
+  const t4 = ev(serie(rep(36, 20).concat(rep(31.5, 8)))), t4b = ev(serie(rep(36, 20).concat(rep(32.5, 8))));
+  ok('Temperatura: calor 3 °F y frío 2 °F sostenidos → Atender; frío menor → Vigilar', t3.sem === 'rojo' && /arriba del límite/.test(t3.avisos[0].texto) && /panel/.test(t3.avisos[0].accion)
+    && t4.sem === 'rojo' && /abajo del límite/.test(t4.avisos[0].texto) && t4b.sem === 'ambar',
+    `41.5 °F 35 min → ${t3.sem}: «${t3.avisos[0].texto}» · 31.5 °F → ${t4.sem} · 32.5 °F → ${t4b.sem}`);
+
+  const t5 = ev(serie(rep(36, 10).concat(rep(66, 10))), {llegada: hora(new Date(A - 50 * 6e4))});
+  ok('Temperatura: después de la llegada se apagan las alertas', t5.sem === 'gris' && !t5.avisos.length && t5.max <= 38, `${t5.linea2} · avisos: ${t5.avisos.length}`);
+
+  const t6 = ev(serie(rep(45, 44)));
+  const L7 = serie(rep(36, 10), 95); L7[L7.length - 1].bateria = '12';
+  const t7 = ev(L7);
+  ok('Temperatura: falla del equipo no se le cobra al carrier', t6.avisos.length === 1 && t6.avisos[0].diag === 'equipo' && !/carrier:/.test(t6.avisos[0].accion)
+    && t7.avisos.some(a => a.diag === 'equipo' && /batería 12/.test(a.texto) && /antes de llamar/.test(a.accion)),
+    `45 °F idénticos 3.5 h → «${t6.avisos[0] && t6.avisos[0].texto}» · sin lectura: «${(t7.avisos[0] || {}).texto}»`);
+
+  const t8 = ctx.evaluarTemp_({sinRecorder: '1', motivo: 'carrier sin recorder'}, [], reg, A, true, []);
+  ok('Sin recorder: semáforo de temperatura apagado (no verde) y se pide panel', t8.sem === 'apagado' && /panel/.test(t8.avisos[0].accion), `${t8.linea1} · ${t8.sem}`);
+
+  // Correo real de DeltaTrak (7 dic): °C → °F una sola vez
+  const c = ctx.parsearCorreoUBQ_('High Critical Triggered', 'Shipment Number: 150060033021\nTemperature 1 has been above 3.3 °C for more than 0 minutes. Current reading is 23.9 °C', new Date(2026, 11, 7, 16, 0));
+  ok('Correo de alerta de DeltaTrak se lee y convierte a °F', c.tipo === 'alerta' && c.ref === '150060033021' && c.f === 75 && /arriba de 37.9 °F/.test(c.texto), `${c.tipo} · viaje ${c.ref} · ${c.texto}`);
+
+  // De punta a punta: correo de activación sin PO → bandeja → ligar → lecturas en la carga
+  MUNDO.correos = [
+    {id: 'm1', asunto: 'Device Activation', cuerpo: 'Shipment Number: 150060033021\nShipper: Empaque de prueba\nReceiver: Cliente de prueba', fecha: new Date(2026, 11, 13, 7, 0)},
+    {id: 'm2', asunto: 'High Critical Triggered', cuerpo: 'Shipment Number: 150060033021\nTemperature 1 has been above 3.3 °C for more than 0 minutes. Current reading is 6.1 °C', fecha: new Date(2026, 11, 13, 9, 40)}];
+  como('jorge@babia.test');
+  ctx.leerTemperaturas();
+  let dt = datos();
+  const enBandeja = dt.sinPO.some(v => v.ref === '150060033021');
+  const cA = carga(dt, 'A100')[0];
+  let err1 = ''; try { ctx.guardarRecorder(cA.id, {plataforma: 'sensiwatch', serie: ''}, 0); } catch (e) { err1 = e.message; }
+  let err2 = ''; try { ctx.guardarRecorder(cA.id, {sinRecorder: true}, 0); } catch (e) { err2 = e.message; }
+  ctx.ligarViajeSinPO('150060033021', cA.id);
+  ctx.leerTemperaturas();   // no duplica
+  dt = datos();
+  const cA2 = carga(dt, 'A100')[0];
+  const lects = MUNDO.libros[MUNDO.props.DB_ID].getSheetByName('lecturas').d.length - 1;
+  como('ricardo@babia.test');
+  let err3 = ''; try { ctx.guardarRecorder(cA.id, {serie: 'X'}, 0); } catch (e) { err3 = e.message; }
+  como('dueno@test');
+  ok('Viaje sin PO: bandeja, ligar a la carga y permisos', enBandeja && !dt.sinPO.length && cA2.temp.ref === '150060033021' && lects === 3 && /serie|viaje/.test(err1) && /por qué/.test(err2) && /no puede/.test(err3),
+    `en bandeja: ${enBandeja}; ligado a A100 (${cA2.temp.linea2}); lecturas guardadas: ${lects} (sin duplicar); errores: «${err1}» / «${err2}» / consulta: «${err3}»`);
+  MUNDO.correos = [];
+}
+
 res.forEach((r, i) => console.log((r.ok ? 'OK  ' : 'FALLA ') + (i + 1) + '. ' + r.caso + ' — ' + r.detalle));
 console.log(res.every(r => r.ok) ? '\nTodos los casos pasan.' : '\nHay casos que fallan.');
 process.exit(res.every(r => r.ok) ? 0 : 1);
