@@ -292,7 +292,7 @@ input[type=date]{color-scheme:dark}
 .bloque > header h2{font:800 22px var(--disp);letter-spacing:-.02em;margin:0}
 .bloque > header em{font-style:normal;color:var(--tenue);font-weight:600}
 .bloque > header .lib{margin-left:auto}
-.mazo{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.mazo{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
 .carta{background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px;position:relative;min-width:0}
 .carta.rojo{border-color:rgba(255,95,87,.45);background:linear-gradient(180deg,rgba(255,95,87,.09),var(--panel) 60%)}
 .carta.ambar{border-color:rgba(255,178,63,.32)}
@@ -305,6 +305,18 @@ input[type=date]{color-scheme:dark}
 .carta .que.rojo{color:#ffd6d3} .carta .que.ambar{color:#ffe3b8}
 .carta .hacer{font-size:13.5px;color:var(--tenue)} .carta .hacer b{color:var(--texto);font-weight:600}
 .carta .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--tenue)} .carta .meta b{color:var(--texto);font-weight:600}
+.carta .cuerpo{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
+.carta .info{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ruta-v{list-style:none;margin:0;padding:0;position:relative}
+.ruta-v li{display:flex;gap:9px;align-items:flex-start;position:relative;padding-bottom:12px;color:#5d6d74;font-size:12.5px;font-weight:700;line-height:1.15}
+.ruta-v li:last-child{padding-bottom:0}
+.ruta-v li::before{content:'';position:absolute;left:10px;top:20px;bottom:-1px;width:2px;background:var(--linea)}
+.ruta-v li:last-child::before{display:none}
+.ruta-v li.hecho::before{background:var(--hielo)}
+.ruta-v i{width:22px;height:22px;border-radius:50%;border:2px solid var(--linea);background:var(--fondo);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--fondo);position:relative;z-index:1}
+.ruta-v li.hecho{color:var(--texto)} .ruta-v li.hecho i{background:var(--hielo);border-color:var(--hielo)}
+.ruta-v li.aqui{color:var(--lima)} .ruta-v li.aqui i{border-color:var(--lima);color:var(--lima);box-shadow:0 0 0 4px rgba(210,250,92,.14)}
+.ruta-v span{padding-top:3px} .ruta-v small{display:block;font-weight:500;color:var(--tenue);font-size:11px;margin-top:1px}
 .carta .pie{display:flex;gap:8px;margin-top:auto;padding-top:4px}
 .carta .pie .btn{flex:1;padding:10px 12px;border-radius:11px;font-size:14px}
 .btn.paso{background:var(--lima);color:#0d1606;border-color:var(--lima)}
@@ -527,17 +539,28 @@ function termo(c) {
       <span class="dot" style="left:${x(t.actual)}%"></span></div>
     <div class="nota2"><span>mín ${t.min} · máx ${t.max}</span><span>${t.fueraMin ? t.fueraMin + ' min fuera' : 'en rango ' + lo + '–' + hi}</span></div></div>`;
 }
+const PASO_CORTO = {salio_empaque: 'Empaque', recibido_inco: 'INCO', salio_inco: 'Salió INCO', cruce: 'Cruce', llego_cd: 'CD', entrega: 'Entrega'};
+// Ruta vertical: cada paso del viaje como una parada; el camión va en el paso que sigue
+function rutaV(c) {
+  const L = (S.datos.hitosRuta || {})[c.ruta] || [], h = c.hitos || {}, sig = L.find(k => !h[k]);
+  return `<ol class="ruta-v" aria-label="Avance del viaje">${L.map(k => {
+    const hecho = !!h[k], aqui = k === sig && c.etapa >= 1;
+    const hora = hecho && h[k].cuando ? String(h[k].cuando).slice(5, 16).replace('T', ' ').replace(/^(\d\d)-(\d\d)/, '$2/$1') : '';
+    return `<li class="${hecho ? 'hecho' : ''} ${aqui ? 'aqui' : ''}"><i>${hecho ? '✓' : aqui ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="17" cy="17" r="2" fill="currentColor"/></svg>' : ''}</i><span>${PASO_CORTO[k]}${hora ? `<small>${hora}</small>` : ''}</span></li>`;
+  }).join('')}</ol>`;
+}
 function carta(c, conAccion) {
   const x = c.excepciones[0], paso = siguientePaso(c), log = P('logistica');
   const dondeTxt = c.gps && c.gps.donde ? c.gps.donde + (c.gps.edadMin !== null && c.gps.edadMin !== undefined ? ' · hace ' + edad(c.gps.edadMin) : '') : '';
   return `<article class="carta ${c.sem}">
     <div class="arriba"><button class="po" data-id="${esc(c.id)}">${esc(c.po)}<small>${esc(c.clienteNombre || c.cliente)} · ${ruta(c)}</small></button>
       <span class="sello ${c.sem}">${SEM_TXT[c.sem] || ''}</span></div>
+    <div class="cuerpo">${rutaV(c)}<div class="info">
     ${conAccion && x ? `<div class="que ${x.nivel}">${esc(x.texto)}</div><div class="hacer">${esc(x.resp)}: <b>${esc(x.accion)}</b></div>` : ''}
     ${termo(c)}
     <div class="meta">${dondeTxt ? `<span>📍 <b>${esc(dondeTxt)}</b></span>` : ''}<span>${esc(S.datos.etapas[c.etapa])}</span>
       ${c.carrierMX || c.carrierUS ? `<span>Carrier <b>${esc([c.carrierMX, c.carrierUS].filter(Boolean).join(' / '))}</b></span>` : ''}
-      ${c.entrega ? `<span>Entrega <b>${relativo(c.entrega)}</b></span>` : ''}</div>
+      ${c.entrega ? `<span>Entrega <b>${relativo(c.entrega)}</b></span>` : ''}</div></div></div>
     <div class="pie">${log && paso && c.etapa >= 1 && !c.problema && !c.resultado ? `<button class="btn paso" data-paso="${paso}" data-c="${esc(c.id)}">${PASO_TXT[paso]}</button>` : ''}
       <button class="btn" data-id="${esc(c.id)}">Abrir</button></div>
   </article>`;
