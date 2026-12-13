@@ -492,7 +492,7 @@ function catalogos() {
   const pos = [], vistos = {};
   L.slice().sort((a, b) => String(b.ship).localeCompare(String(a.ship))).forEach(l => { const k = norm_(l.po); if (k && !vistos[k] && pos.length < 300) { vistos[k] = 1; pos.push(l.po + ' · ' + l.cu); } });
   return JSON.stringify({clientes: uniq('cu'), productores: uniq('ve'), carriers: [...new Set(uniq('tm').concat(uniq('tu')))].sort(),
-    destinos: uniq('ds'), bodegas: uniq('pw'), items, precios, pos, tipoCambio: prop_('TIPO_CAMBIO') || ''});
+    destinos: uniq('ds'), bodegas: uniq('pw'), items, precios, pos, tipoCambio: tipoCambio_() ? String(tipoCambio_()) : ''});
 }
 function detalleExtra(cargaId) {
   const u = usuario_(); requiere_(u);
@@ -502,6 +502,17 @@ function detalleExtra(cargaId) {
     .filter(b => u.p.dinero || ['compra', 'venta'].indexOf(b.campo) < 0).filter(b => u.p.rates || u.p.dinero || !/^rate|^moneda/.test(b.campo))
     .map(b => ({fecha: b.fecha, campo: NOMBRE_CAMPO[b.campo] || b.campo, viejo: b.viejo, nuevo: b.nuevo, autor: b.autor}));
   return JSON.stringify({eventos, bitacora: bit});
+}
+/* Tipo de cambio del día: GOOGLEFINANCE("CURRENCY:USDMXN") en la pestaña «config» de la base.
+   Si un admin fija TIPO_CAMBIO a mano (guardarConfig), manda ese. */
+function tipoCambio_() {
+  const fijo = numP_(prop_('TIPO_CAMBIO')); if (fijo) return fijo;
+  try {
+    const ss = db_(true); let sh = ss.getSheetByName('config');
+    if (!sh) { sh = ss.insertSheet('config'); sh.getRange(1, 1, 1, 2).setValues([['Tipo de cambio USD→MXN (del día)', '']]); sh.getRange('B1').setFormula('=GOOGLEFINANCE("CURRENCY:USDMXN")'); SpreadsheetApp.flush(); }
+    const v = numP_(String(sh.getRange('B1').getValue()));
+    return v && v > 5 && v < 60 ? Math.round(v * 10000) / 10000 : null;
+  } catch (e) { return null; }
 }
 function guardarConfig(cfg) {
   const u = usuario_(); requiere_(u, 'admin');

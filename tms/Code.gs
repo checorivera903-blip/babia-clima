@@ -237,7 +237,7 @@ function armar_() {
   base.lineas.forEach(l => { if (l.estado !== 'retirada') (porCarga[l.carga] = porCarga[l.carga] || []).push(l); });
   const evPorCarga = {};
   base.eventos.forEach(e => { if (e.carga) (evPorCarga[e.carga] = evPorCarga[e.carga] || []).push(e); });
-  const tc = numP_(prop_('TIPO_CAMBIO'));
+  const tc = tipoCambio_();
   // Viajes: cajas por carga para prorratear el costo de un viaje consolidado
   const cajasCarga = {};
   Object.keys(porCarga).forEach(id => cajasCarga[id] = porCarga[id].filter(l => l.estado !== 'conflicto' && l.cancel !== '1').reduce((s, l) => s + (numP_(l.q) || 0), 0));

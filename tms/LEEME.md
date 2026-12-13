@@ -69,7 +69,7 @@ App web de Google Apps Script con base en Google Sheets. Lee el PROGRAMA BABIA 2
 1. **Respaldo y código.** En el proyecto «TMS Babia · Operación»: pegar `Code.gs`, `Base.gs`, `Temp.gs` (archivo nuevo) e `Index.html` (generado), guardar.
 2. **Migración de la base actual** (v1 → v2): Ejecutar → `migrarV2`. Hace copia de respaldo, renombra las hojas viejas a `*_v1` y crea las v2 conservando ediciones, eventos y bitácora. Mientras no se migre, la app muestra el aviso y no trabaja con la base v1.
 3. **Usuarios.** En la base, pestaña `usuarios`: correo, nombre y rol de cada persona. El dueño del script siempre es admin.
-4. **Tipo de cambio** (si hay rates en MXN): propiedad del script `TIPO_CAMBIO` (Configuración del proyecto → Propiedades del script) o `guardarConfig({tipoCambio: '17.2'})`.
+4. **Tipo de cambio**: se toma solo, del día, con GOOGLEFINANCE en la pestaña `config` de la base. Para fijarlo a mano: `guardarConfig({tipoCambio: "17.2"})`; para volver al del día: `guardarConfig({tipoCambio: ""})`.
 5. **Disparadores**: Ejecutar → `instalarDisparador` (PROGRAMA cada 5 min y temperatura cada 10). Pide permiso para administrar disparadores y para **leer Gmail** (correos de DeltaTrak).
 6. **Implementar**: Administrar implementaciones → lápiz → Versión nueva. La liga no cambia.
 
