@@ -211,7 +211,7 @@ input[type=date]{color-scheme:dark}
 
 @media (max-width:900px){
   .barra{padding:0 12px;gap:8px;height:auto;min-height:56px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
-  .marca span,.der .txt{display:none}
+  .marca>span:last-child,.der .txt{display:none}
   .der{flex-wrap:wrap;gap:6px;justify-content:flex-end}
   .tabs{order:3;width:100%;overflow-x:auto;margin:0}
   main{padding:18px 12px 70px}
@@ -567,6 +567,9 @@ body{background:#f2f4f1}
 /* Cifras pequeñas de encabezado (Tablero, Cargas, Programa) */
 .cifra{border-radius:16px!important;border:1px solid #e6ebe7!important}
 .cifra b{font-variant-numeric:tabular-nums}
+.marca{gap:12px}.marca .logo{display:inline-flex;align-items:center;height:38px;padding:0 12px;background:#fff;border-radius:11px;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 4px 14px rgba(0,0,0,.3)}
+.marca .logo img{height:25px;width:auto;display:block}.marca .logo b{display:none;color:#435464;font:800 20px var(--disp)}.marca .logo.sin img{display:none}.marca .logo.sin b{display:inline}
+.marca>span:last-child{font-weight:700;color:var(--ten-d)}
 h2.sec em .lib,h2.sec .lib{color:var(--neon2);text-decoration:none;font-weight:700}h2.sec .lib{color:#2f6b17}
 @media (max-width:760px){.barra{background:var(--tinta)!important}.barra .tabs{background:rgba(15,23,29,.97)!important}.hero{padding:22px 18px;border-radius:20px}.hero .marcador{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.barra .sync::before{animation:none}.carta,.hero .marcador button{transition:none}}
@@ -574,7 +577,7 @@ h2.sec em .lib,h2.sec .lib{color:var(--neon2);text-decoration:none;font-weight:7
 </head>
 <body>
 <header class="barra">
-  <div class="marca"><i aria-hidden="true"></i>Babia <span>Operación</span></div>
+  <div class="marca"><span class="logo"><img src="https://static.wixstatic.com/media/5d9c4f_1d53be684ed24eca80fc9c590e925c37~mv2.png" alt="Babia" onerror="this.parentNode.classList.add('sin')"><b>Babia</b></span><span>Operación</span></div>
   <nav class="tabs" aria-label="Secciones">
     <button data-vista="hoy" aria-current="page">Hoy</button>
     <button data-vista="seguimiento">Seguimiento</button>
