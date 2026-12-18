@@ -402,28 +402,69 @@ html,body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoo
 .red-cab p{margin:8px 0 0;color:var(--tenue)}
 .red-cifras{display:flex;gap:10px}.red-cifras div{background:var(--panel);box-shadow:var(--sombra);border-radius:14px;padding:10px 16px;min-width:120px}
 .red-cifras b{display:block;font:800 30px/1 var(--disp);color:#3f7a22}.red-cifras span{font-size:12.5px;color:var(--tenue);font-weight:600}
-.red{position:relative;margin-bottom:22px}
-.red #mapa{height:min(68vh,680px);border:0;box-shadow:var(--sombra);background:#dfeaf0}
-.red-ley{position:absolute;left:14px;bottom:14px;z-index:500;background:rgba(255,255,255,.94);border-radius:12px;box-shadow:var(--sombra);padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:600;color:var(--tenue);max-width:calc(100% - 28px)}
+.red{position:relative;margin:0 0 22px;border-radius:22px;overflow:hidden;background:#0e151b;box-shadow:0 18px 50px rgba(14,21,27,.28)}
+.red #mapa{height:min(76vh,760px);min-height:520px;border:0;border-radius:0;background:radial-gradient(ellipse at 40% 45%,#17222b,#0b1116 70%)}
+.red .leaflet-tile-pane{filter:saturate(.6) brightness(.95)}
+.red .leaflet-control-zoom{border:0!important;margin:0 18px 18px 0!important}
+.red .leaflet-control-zoom a{background:rgba(20,30,38,.85)!important;color:#dfe8ee!important;border-color:rgba(255,255,255,.08)!important}
+.red::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(6,10,14,.55));}
+.vidrio{background:rgba(16,24,31,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.08);border-radius:18px;color:#e9f0f3}
+.hud{position:absolute;left:18px;top:18px;z-index:600;padding:18px 20px 16px;width:min(360px,calc(100% - 36px))}
+.hud .vivo{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#a9e27d}
+.hud .vivo i{width:8px;height:8px;border-radius:50%;background:#8ee05a;box-shadow:0 0 0 0 rgba(142,224,90,.7);animation:latido 1.8s infinite}
+.hud h1{font:800 clamp(30px,3.4vw,44px)/.95 var(--disp);letter-spacing:-.04em;margin:10px 0 4px;color:#fff}
+.hud p{margin:0;color:#9fb0bb;font-size:13.5px}
+.hud-n{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:16px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+.hud-n b{display:block;font:800 30px/1 var(--disp);color:#fff;font-variant-numeric:tabular-nums}
+.hud-n span{display:block;margin-top:4px;font-size:11.5px;color:#9fb0bb;font-weight:600;line-height:1.2}
+.hud-n .r b{color:#ff7a5c}.hud-n .g b{color:#9be15d}
+.rank{position:absolute;right:18px;top:18px;z-index:600;padding:14px 14px 10px;width:250px;max-height:calc(100% - 100px);overflow:auto}
+.rank h3{margin:0 0 8px 4px;font:700 12.5px var(--cuerpo,inherit);color:#9fb0bb}
+.rank button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:3px 10px;width:100%;padding:7px 6px;border-radius:10px}
+.rank button:hover,.rank button.on{background:rgba(155,225,93,.12)}
+.rank button:focus-visible{outline:2px solid #9be15d}
+.rank .nm{font-weight:700;font-size:13px;color:#e9f0f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .ct{font:800 14px var(--disp);color:#fff;text-align:right}.rank .ct em{font-style:normal;color:#ff7a5c;font-size:11px;margin-left:5px}
+.rank .bar{grid-column:1/-1;height:4px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.rank .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#4f8f2c,#b8f07a);transform-origin:left;animation:crece .9s cubic-bezier(.2,.8,.2,1) both}
+.red-cli{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.red-cli button{all:unset;cursor:pointer;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:999px;background:var(--panel);box-shadow:var(--sombra);color:var(--tenue)}
+.red-cli button[aria-pressed=true]{background:#17222b;color:#b8f07a}
+.red-cli button:focus-visible{outline:2px solid #4f8f2c}
+.red-ley{position:absolute;left:18px;bottom:18px;z-index:600;display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 14px;font-size:12px;font-weight:600;color:#9fb0bb;border-radius:12px}
 .red-ley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.red-ley .l-o{background:#f26b21}.red-ley .l-c{background:#22303d}.red-ley .l-d{background:#79c050}.red-ley .l-r{width:22px;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,#4f8f2c 0 6px,transparent 6px 10px)}
-.nodo{position:absolute;transform:translate(-11px,-11px);display:flex;align-items:center;gap:7px;white-space:nowrap;pointer-events:auto;cursor:default}
-.nodo i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--disp);font-style:normal;color:#fff;box-shadow:0 0 0 3px #fff,0 3px 10px rgba(20,30,40,.3)}
-.nodo div{background:rgba(255,255,255,.95);border-radius:9px;padding:3px 8px 4px;box-shadow:0 2px 8px rgba(20,30,40,.14);line-height:1.15}
-.nodo b{display:block;font:800 12.5px var(--disp);color:var(--texto)}.nodo small{font-size:10.5px;color:var(--tenue);font-weight:600}
-.nodo.origen i{background:#f26b21;width:26px;height:26px;transform:translate(-2px,-2px)}
-.nodo.cruce i{background:#22303d;width:16px;height:16px;transform:translate(3px,3px)}
-.nodo.destino{cursor:pointer}.nodo.destino i{background:#4f8f2c;width:28px;height:28px;font-size:12.5px;transform:translate(-3px,-3px)}
-.nodo small em{font-style:normal;color:var(--rojo)}
-.nodo.abajo{flex-direction:column;align-items:flex-start;gap:4px}.nodo.abajo div{margin-left:-6px}
-.nodo.izq{flex-direction:row-reverse;transform:translate(calc(-100% + 11px),-11px)}
-.nodo.destino:hover div{box-shadow:0 0 0 2px #79c050,0 2px 8px rgba(20,30,40,.14)}
-.flujo{stroke-dasharray:1 11;animation:flujo 1.4s linear infinite}
-@keyframes flujo{to{stroke-dashoffset:-28}}
-@media (prefers-reduced-motion:reduce){.flujo{animation:none}}
-.camion{display:flex;align-items:center;gap:5px;color:var(--c);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
-.camion svg{background:#fff;border-radius:50%;padding:4px;width:26px;height:26px;box-shadow:0 0 0 2px var(--c)}
-.camion b{font:800 11px var(--disp);color:var(--texto);background:rgba(255,255,255,.92);padding:1px 6px;border-radius:6px}
+.red-ley .l-o{background:#ff7a2f;box-shadow:0 0 8px #ff7a2f}.red-ley .l-c{background:#fff}.red-ley .l-d{background:#9be15d;box-shadow:0 0 8px #9be15d}.red-ley .l-r{width:22px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#d9ff9e)}
+.ruta-glow{filter:blur(5px)}
+.ruta{filter:drop-shadow(0 0 3px rgba(155,225,93,.55))}
+.dibuja{stroke-dasharray:100;stroke-dashoffset:100;animation:dibuja 1.6s cubic-bezier(.6,.1,.2,1) forwards}
+.cometa{stroke-dasharray:1.2 23.8;animation:cometa 2.6s linear infinite;filter:drop-shadow(0 0 4px #e8ffc9)}
+@keyframes dibuja{to{stroke-dashoffset:0}}
+@keyframes cometa{from{stroke-dashoffset:25}to{stroke-dashoffset:0}}
+@keyframes latido{0%{box-shadow:0 0 0 0 rgba(142,224,90,.7)}70%{box-shadow:0 0 0 9px rgba(142,224,90,0)}100%{box-shadow:0 0 0 0 rgba(142,224,90,0)}}
+@keyframes onda{from{transform:scale(.6);opacity:.9}to{transform:scale(3.2);opacity:0}}
+@keyframes crece{from{transform:scaleX(0)}}
+.nodo{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:default}
+.nodo .pt{position:relative;display:grid;place-items:center;border-radius:50%;font:800 12px var(--disp);color:#0d1a06}
+.nodo .et{position:absolute;top:50%;left:calc(100% + 8px);transform:translateY(-50%);white-space:nowrap;background:rgba(14,21,27,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:4px 9px 5px;line-height:1.15}
+.nodo.izq .et{left:auto;right:calc(100% + 8px)}
+.nodo.abajo .et{top:calc(100% + 6px);left:50%;transform:translateX(-30%)}
+.nodo b{display:block;font:800 12.5px var(--disp);color:#fff}.nodo small{font-size:10.5px;color:#9fb0bb;font-weight:600}
+.nodo small em{font-style:normal;color:#ff7a5c}
+.nodo.origen .pt{width:22px;height:22px;background:#ff7a2f;box-shadow:0 0 0 4px rgba(255,122,47,.25),0 0 24px #ff7a2f}
+.nodo.origen .pt::before,.nodo.origen .pt::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ff7a2f;animation:onda 2.4s ease-out infinite}
+.nodo.origen .pt::after{animation-delay:1.2s}
+.nodo.origen b{font-size:14px}
+.nodo.cruce .pt{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 12px rgba(255,255,255,.6)}
+.nodo.destino{cursor:pointer}
+.nodo.destino .pt{width:var(--s);height:var(--s);background:radial-gradient(circle at 35% 30%,#e2ffb9,#9be15d 45%,#5aa52f);box-shadow:0 0 0 3px rgba(155,225,93,.18),0 0 22px rgba(155,225,93,.65)}
+.nodo.destino.alerta .pt::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #ff7a5c;animation:onda2 2.2s ease-out infinite}
+@keyframes onda2{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
+.nodo.destino:hover .et,.nodo.destino.on .et{border-color:#9be15d;box-shadow:0 0 0 1px #9be15d}
+.nodo.destino.on .pt{box-shadow:0 0 0 4px #fff,0 0 30px #9be15d}
+.camion{position:relative;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px rgba(14,21,27,.9),0 0 14px var(--c)}
+.camion::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);animation:onda 2s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.dibuja{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.cometa{display:none}.nodo .pt::before,.nodo .pt::after,.camion::after,.hud .vivo i{animation:none}.rank .bar i{animation:none}}
+@media (max-width:900px){.rank{display:none}.hud{padding:14px}.hud-n b{font-size:24px}.red #mapa{height:78vh}}
 .red-bajo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
 .red-bajo .u-lista{max-height:560px;box-shadow:var(--sombra);border:0}
 .dest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
@@ -1388,13 +1429,13 @@ function capas(m) {
 // La red de Babia: de dónde salen las cargas, por dónde cruzan y a dónde llegan
 const NODOS = {
   bajio: {n: 'Empaques del Bajío', sub: 'Don Gu · Milagro · Nieto · KIA · Bajío', ll: [20.52, -100.81], t: 'origen'},
-  pharr: {n: 'Pharr / INCO', sub: 'Cruce y bodega', ll: [26.19, -98.18], t: 'cruce', abajo: 1},
+  pharr: {n: 'Pharr / INCO', sub: 'Cruce y bodega', ll: [26.19, -98.18], t: 'cruce'},
   hidalgo: {n: 'Cd. Hidalgo', sub: 'Cruce a Centroamérica', ll: [14.68, -92.15], t: 'cruce', izq: 1},
-  colton: {n: 'Colton, CA', ll: [34.07, -117.31], k: /COLTON/, izq: 1}, elkton: {n: 'Elkton, MD', ll: [39.61, -75.83], k: /ELKTON/},
+  colton: {n: 'Colton, CA', ll: [34.07, -117.31], k: /COLTON/, izq: 1}, elkton: {n: 'Elkton, MD', ll: [39.61, -75.83], k: /ELKTON/, izq: 1},
   rocky: {n: 'Rocky Hill, CT', ll: [41.66, -72.66], k: /ROCKY/}, temple: {n: 'Temple, TX', ll: [31.1, -97.34], k: /TEMPLE/},
   sanant: {n: 'San Antonio, TX', ll: [29.42, -98.49], k: /SAN ANTONIO/, izq: 1}, jax: {n: 'Jacksonville, FL', ll: [30.33, -81.66], k: /JACKSONVILLE/},
   danville: {n: 'Danville, IL', ll: [40.12, -87.63], k: /DANVILLE/}, montreal: {n: 'Montreal, QC', ll: [45.5, -73.57], k: /MONTREAL|MONTRÉAL/},
-  toronto: {n: 'Toronto, ON', ll: [43.65, -79.38], k: /TORONTO/}, mty: {n: 'Monterrey, NL', ll: [25.67, -100.31], k: /MONTERREY/, directo: 1, izq: 1},
+  toronto: {n: 'Toronto, ON', ll: [43.65, -79.38], k: /TORONTO/, izq: 1}, mty: {n: 'Monterrey, NL', ll: [25.67, -100.31], k: /MONTERREY/, directo: 1, izq: 1},
   cr: {n: 'Costa Rica', ll: [9.93, -84.08], k: /COSTA RICA/, cam: 1}, hn: {n: 'Honduras', ll: [15.5, -88.03], k: /HONDURAS/, cam: 1},
   gt: {n: 'Guatemala', ll: [14.63, -90.51], k: /GUATEMALA/, cam: 1, abajo: 1}, sv: {n: 'El Salvador', ll: [13.69, -89.22], k: /SALVADOR/, cam: 1},
   ni: {n: 'Nicaragua', ll: [12.13, -86.25], k: /NICARAGUA/, cam: 1}, pa: {n: 'Panamá', ll: [8.98, -79.52], k: /PANAM/, cam: 1}
@@ -1407,7 +1448,12 @@ function arco(a, b, curva) {
   for (let i = 0; i <= 32; i++) { const t = i / 32, u = 1 - t; P.push([u * u * y1 + 2 * u * t * cy + t * t * y2, u * u * x1 + 2 * u * t * cx + t * t * x2]); }
   return P;
 }
+function capasNoche(m) {
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16}).addTo(m);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16, opacity: .55}).addTo(m);
+}
 function colorU(c) { const s = (c.gps && c.gps.sem || '').toLowerCase(); return /atender/.test(s) ? '#e0452f' : /vigilar|carga/.test(s) ? '#d98a00' : '#1f9d55'; }
+function iconoNoche(c) { return L.divIcon({className: '', html: `<div class="camion" style="--c:${colorU(c)}" title="${esc(c.po + ' · ' + (c.gps.donde || ''))}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7]}); }
 function icono(c) { return L.divIcon({className: '', html: `<div class="camion" style="--c:${colorU(c)}" title="${esc(c.po + ' · ' + (c.gps.donde || ''))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2 6h12v9H2zM14 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2" fill="currentColor"/><circle cx="17" cy="17" r="2" fill="currentColor"/></svg></div>`, iconSize: [26, 26], iconAnchor: [13, 13]}); }
 function vistaUnidades() {
   const d = S.datos;
@@ -1418,13 +1464,18 @@ function vistaUnidades() {
   abiertas.forEach(c => { const k = destinoDe(c); if (!k) { sinUbicar++; return; } const x = por[k] = por[k] || {k, total: 0, ruta: 0, rojo: 0, prox: null}; x.total++; if (enRuta(c)) x.ruta++; if (c.sem === 'rojo') x.rojo++; if (c.entrega && dDias(c.entrega) >= -1 && (!x.prox || c.entrega < x.prox)) x.prox = c.entrega; });
   const dest = Object.values(por).sort((a, b) => b.total - a.total);
   const conGps = abiertas.filter(c => c.gps && c.gps.lat);
+  const nRuta = abiertas.filter(enRuta).length, nRojo = abiertas.filter(c => c.sem === 'rojo').length;
   const lista = S.uDest ? abiertas.filter(c => destinoDe(c) === S.uDest) : abiertas.filter(c => c.gps || enRuta(c));
-  $('#app').innerHTML = `<section class="red-cab"><div><h1>La red de Babia</h1>
-      <p>Del Bajío a ${dest.length} destinos · ${abiertas.filter(enRuta).length} camiones en ruta · ${conGps.length} con GPS en vivo</p></div>
-    <div class="red-cifras">${dest.slice(0, 3).map(x => `<div><b>${x.total}</b><span>${esc(NODOS[x.k].n)}</span></div>`).join('')}</div></section>
-  <div class="filtros"><button class="chip" data-ucli="" aria-pressed="${!S.uCli}">Todos los clientes</button>${clientesU.map(k => `<button class="chip" data-ucli="${esc(k)}" aria-pressed="${S.uCli === k}">${esc(k)}</button>`).join('')}</div>
-  <div class="red"><div id="mapa"></div>
-    <div class="red-ley"><span><i class="l-o"></i>Origen</span><span><i class="l-c"></i>Cruce</span><span><i class="l-d"></i>Destino (cargas abiertas)</span><span><i class="l-r"></i>Ruta con camiones en camino</span></div></div>
+  const max = Math.max(1, ...dest.map(x => x.total));
+  const s = d.sync || {}, hora = s.ok ? s.ok.slice(11, 16) : '';
+  $('#app').innerHTML = `<div class="red-cli"><button data-ucli="" aria-pressed="${!S.uCli}">Todos</button>${clientesU.map(k => `<button data-ucli="${esc(k)}" aria-pressed="${S.uCli === k}">${esc(k)}</button>`).join('')}</div>
+  <div class="red"><div id="mapa" aria-label="Mapa de la red de Babia"></div>
+    <div class="hud vidrio"><span class="vivo"><i></i>En vivo${hora ? ' · PROGRAMA leído ' + hora : ''}</span>
+      <h1>La red de Babia</h1><p>${S.uCli ? esc(S.uCli) + ' · ' : ''}Del Bajío a ${dest.length} destino${dest.length === 1 ? '' : 's'} en ${new Set(dest.map(x => NODOS[x.k].cam ? 'CAM' : /, (QC|ON)$/.test(NODOS[x.k].n) ? 'CA' : /, [A-Z]{2}$/.test(NODOS[x.k].n) && !/NL$/.test(NODOS[x.k].n) ? 'US' : 'MX')).size} países</p>
+      <div class="hud-n"><div class="g"><b>${nRuta}</b><span>camiones en ruta</span></div><div class="${nRojo ? 'r' : ''}"><b>${nRojo}</b><span>por atender</span></div><div><b>${conGps.length}</b><span>con GPS en vivo</span></div></div></div>
+    <div class="rank vidrio"><h3>Cargas abiertas por destino</h3>${dest.map(x => `<button data-dest="${x.k}" class="${S.uDest === x.k ? 'on' : ''}" aria-pressed="${S.uDest === x.k}"><span class="nm">${esc(NODOS[x.k].n)}</span><span class="ct">${x.total}${x.rojo ? `<em>${x.rojo}!</em>` : ''}</span><span class="bar"><i style="width:${Math.round(100 * x.total / max)}%"></i></span></button>`).join('')}
+      ${sinUbicar ? `<h3 style="margin:10px 0 4px 6px;font-weight:600">${sinUbicar} sin destino en el mapa</h3>` : ''}</div>
+    <div class="red-ley vidrio"><span><i class="l-o"></i>Empaques</span><span><i class="l-c"></i>Cruce</span><span><i class="l-d"></i>Destino · tamaño = cargas</span><span><i class="l-r"></i>Camiones en camino</span></div></div>
   <div class="red-bajo">
     <section><h2 class="sec">Destinos ${S.uDest ? `<button class="lib" id="uTodos">ver todos</button>` : ''}</h2>
       <div class="dest-grid">${dest.map(x => `<button class="dest ${S.uDest === x.k ? 'on' : ''} ${x.rojo ? 'rojo' : ''}" data-dest="${x.k}"><b>${x.total}</b><span class="n">${esc(NODOS[x.k].n)}</span>
@@ -1435,39 +1486,51 @@ function vistaUnidades() {
         <span>${c.gps && c.gps.donde ? '📍 ' + esc(c.gps.donde) + (c.gps.edadMin !== null && c.gps.edadMin !== undefined ? ' · hace ' + edad(c.gps.edadMin) : '') : 'Sin GPS'}${c.entrega ? ' · entrega ' + relativo(c.entrega) : ''}</span>${tempLinea(c, true)}</button>`).join('') : '<div class="vacio">Nada en ruta con este filtro.</div>'}</div></section>
   </div>`;
   document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrir(b.dataset.id));
-  document.querySelectorAll('[data-ucli]').forEach(b => b.onclick = () => { S.uCli = b.dataset.ucli; S.uDest = ''; vistaUnidades(); });
-  document.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => { S.uDest = S.uDest === b.dataset.dest ? '' : b.dataset.dest; vistaUnidades(); });
+  document.querySelectorAll('[data-ucli]').forEach(b => b.onclick = () => { S.uCli = b.dataset.ucli; S.uDest = ''; S.uAnim = 0; vistaUnidades(); });
+  document.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => { S.uDest = S.uDest === b.dataset.dest ? '' : b.dataset.dest; S.uAnim = 0; vistaUnidades(); });
   if ($('#uTodos')) $('#uTodos').onclick = () => { S.uDest = ''; vistaUnidades(); };
   if (!window.L) return;
-  const mapa = L.map('mapa', {attributionControl: false, zoomSnap: .25, scrollWheelZoom: false}).setView([29, -95], 3.75);
-  capas(mapa);
-  const max = Math.max(1, ...dest.map(x => x.total)), ancho = n => 2 + 8 * Math.sqrt(n / max);
-  // Rutas: Bajío → cruce → destino
-  const tramo = (a, b, x, curva) => {
-    L.polyline(arco(a, b, curva), {color: '#22303d', weight: ancho(x.total) + 3, opacity: .08, interactive: false}).addTo(mapa);
-    L.polyline(arco(a, b, curva), {color: '#4f8f2c', weight: ancho(x.total), opacity: .55, lineCap: 'round', interactive: false, className: x.ruta ? 'flujo' : ''}).addTo(mapa);
+  const mapa = L.map('mapa', {attributionControl: false, zoomControl: false, zoomSnap: .25, scrollWheelZoom: false}).setView([29, -95], 3.75);
+  L.control.zoom({position: 'bottomright'}).addTo(mapa);
+  capasNoche(mapa);
+  const ancho = n => 1.5 + 6 * Math.sqrt(n / max);
+  const animar = !S.uAnim; S.uAnim = 1;   // el trazo inicial solo la primera vez (no en cada recarga de 5 min)
+  const conLargo = (capa, cls) => { const el = capa.getElement && capa.getElement(); if (el) { el.setAttribute('pathLength', '100'); if (cls) el.classList.add(...cls.split(' ')); } return capa; };
+  // Rutas: Bajío → cruce → destino (brillo + línea + cometas si hay camiones en camino)
+  const tramo = (a, b, x, curva, retraso) => {
+    const P = arco(a, b, curva), apagada = S.uDest && S.uDest !== x.k;
+    if (apagada) { L.polyline(P, {color: '#9be15d', weight: 1.2, opacity: .15, interactive: false}).addTo(mapa); return; }
+    conLargo(L.polyline(P, {color: '#9be15d', weight: ancho(x.total) + 6, opacity: .22, interactive: false}).addTo(mapa), 'ruta-glow' + (animar ? ' dibuja' : ''));
+    const l = conLargo(L.polyline(P, {color: '#b8f07a', weight: ancho(x.total), opacity: .9, lineCap: 'round', interactive: false}).addTo(mapa), 'ruta' + (animar ? ' dibuja' : ''));
+    if (animar) [l].forEach(c => c.getElement().style.animationDelay = retraso + 's');
+    if (x.ruta) { const c = conLargo(L.polyline(P, {color: '#f4ffe6', weight: ancho(x.total) + 1.5, opacity: 1, lineCap: 'round', interactive: false}).addTo(mapa), 'cometa'); c.getElement().style.animationDelay = (animar ? 1.6 + retraso : 0) - Math.random() * 2.6 + 's'; c.getElement().style.animationDuration = (2 + 3 * Math.random()).toFixed(2) + 's'; }
   };
-  const usados = new Set();
+  const usados = new Set(), hechos = new Set();
   dest.forEach((x, i) => {
-    const N = NODOS[x.k], cruce = N.cam ? 'hidalgo' : N.directo ? null : 'pharr', curva = (i % 2 ? .18 : -.18);
-    if (cruce) { usados.add(cruce); tramo(NODOS.bajio.ll, NODOS[cruce].ll, x, 0); tramo(NODOS[cruce].ll, N.ll, x, curva); } else tramo(NODOS.bajio.ll, N.ll, x, curva);
+    const N = NODOS[x.k], cruce = N.cam ? 'hidalgo' : N.directo ? null : 'pharr', curva = (i % 2 ? .2 : -.2);
+    if (cruce) { usados.add(cruce); if (!hechos.has(cruce)) { hechos.add(cruce); const tot = dest.filter(y => (NODOS[y.k].cam ? 'hidalgo' : NODOS[y.k].directo ? null : 'pharr') === cruce); tramo(NODOS.bajio.ll, NODOS[cruce].ll, {k: S.uDest && tot.some(y => y.k === S.uDest) ? S.uDest : cruce, total: tot.reduce((n, y) => n + y.total, 0), ruta: tot.reduce((n, y) => n + y.ruta, 0)}, 0, 0); } tramo(NODOS[cruce].ll, N.ll, x, curva, .7 + i * .06); }
+    else tramo(NODOS.bajio.ll, N.ll, x, curva, .2);
   });
   // Nodos
-  const etiqueta = (ll, html, cls, z, izq) => L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="nodo ${cls}${izq === 'abajo' ? ' abajo' : izq ? ' izq' : ''}">${html}</div>`, iconSize: [0, 0], iconAnchor: [0, 0]}), zIndexOffset: z || 0}).addTo(mapa);
-  etiqueta(NODOS.bajio.ll, `<i></i><div><b>${NODOS.bajio.n}</b><small>${NODOS.bajio.sub}</small></div>`, 'origen', 500, 0);
-  usados.forEach(k => etiqueta(NODOS[k].ll, `<i></i><div><b>${NODOS[k].n}</b><small>${NODOS[k].sub}</small></div>`, 'cruce', 400, NODOS[k].abajo ? 'abajo' : NODOS[k].izq));
-  dest.forEach(x => etiqueta(NODOS[x.k].ll, `<i>${x.total}</i><div><b>${esc(NODOS[x.k].n)}</b><small>${x.ruta ? x.ruta + ' en ruta' : 'programadas'}${x.rojo ? ` · <em>${x.rojo} por atender</em>` : ''}</small></div>`, 'destino', 600, NODOS[x.k].abajo ? 'abajo' : NODOS[x.k].izq)
-    .on('click', () => { S.uDest = x.k; vistaUnidades(); }));
+  const lado = N => N.abajo ? ' abajo' : N.izq ? ' izq' : '';
+  const nodo = (ll, html, cls, z) => L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="nodo ${cls}">${html}</div>`, iconSize: [0, 0], iconAnchor: [0, 0]}), zIndexOffset: z || 0, keyboard: false}).addTo(mapa);
+  nodo(NODOS.bajio.ll, `<span class="pt"></span><div class="et"><b>${NODOS.bajio.n}</b><small>${NODOS.bajio.sub}</small></div>`, 'origen izq', 500);
+  usados.forEach(k => nodo(NODOS[k].ll, `<span class="pt"></span><div class="et"><b>${NODOS[k].n}</b><small>${NODOS[k].sub}</small></div>`, 'cruce' + lado(NODOS[k]), 400));
+  dest.forEach(x => nodo(NODOS[x.k].ll, `<span class="pt" style="--s:${Math.round(18 + 18 * Math.sqrt(x.total / max))}px">${x.total}</span><div class="et"><b>${esc(NODOS[x.k].n)}</b><small>${x.ruta ? x.ruta + ' en ruta' : 'programadas'}${x.rojo ? ` · <em>${x.rojo} por atender</em>` : ''}</small></div>`,
+    'destino' + lado(NODOS[x.k]) + (x.rojo ? ' alerta' : '') + (S.uDest === x.k ? ' on' : ''), 600 + x.total)
+    .on('click', () => { S.uDest = S.uDest === x.k ? '' : x.k; S.uAnim = 0; vistaUnidades(); }));
   // Camiones con GPS
-  conGps.forEach(c => L.marker([c.gps.lat, c.gps.lon], {icon: icono(c), zIndexOffset: 1000}).addTo(mapa).on('click', () => abrir(c.id)));
+  conGps.forEach(c => L.marker([c.gps.lat, c.gps.lon], {icon: iconoNoche(c), zIndexOffset: 1000}).addTo(mapa).on('click', () => abrir(c.id)));
   const pts = [NODOS.bajio.ll].concat(dest.map(x => NODOS[x.k].ll), conGps.map(c => [c.gps.lat, c.gps.lon]));
-  if (S.uDest) mapa.fitBounds([NODOS.bajio.ll, NODOS[S.uDest].ll].concat(lista.filter(c => c.gps && c.gps.lat).map(c => [c.gps.lat, c.gps.lon])), {padding: [70, 70], maxZoom: 6});
-  else if (pts.length > 1) mapa.fitBounds(pts, {padding: [50, 50], maxZoom: 5});
+  const ancho2 = $('#mapa').clientWidth > 900;
+  const pad = ancho2 ? {paddingTopLeft: [400, 50], paddingBottomRight: [430, 70]} : {padding: [40, 40]};
+  if (S.uDest) mapa.fitBounds([NODOS.bajio.ll, NODOS[S.uDest].ll].concat(lista.filter(c => c.gps && c.gps.lat).map(c => [c.gps.lat, c.gps.lon])), Object.assign({maxZoom: 6}, pad));
+  else if (pts.length > 1) mapa.fitBounds(pts, Object.assign({maxZoom: 5}, pad));
   mapa.on('click', () => mapa.scrollWheelZoom.enable());
 }
 
 /* ---------- Eventos ---------- */
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.vista = b.dataset.vista; cerrar(); pintar(); });
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.vista = b.dataset.vista; S.uAnim = 0; cerrar(); pintar(); });
 $('#recargar').onclick = () => { S.cat = null; cargar(true); };
 $('#nueva').onclick = ordenNueva;
 $('#corteBtn').onclick = () => S.datos && corte();
