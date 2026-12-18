@@ -14,6 +14,7 @@ const PLATAFORMAS = {sensiwatch: 'SensiWatch', copeland: 'Copeland Oversight', d
 const REGLAS_TEMP_DEF = {general: {nombre: 'General', min: 34, max: 38, meta: 34}, iceberg: {nombre: 'Iceberg', min: 34, max: 38, meta: 36, porDefinir: true}};
 const UMBRAL = {graciaMin: 60, calorF: 3, frioF: 2, sostenidoMin: 30, sinLecturaMin: 60, bateriaBaja: 20, pegadoHoras: 3, luxAlta: 10, diasLecturas: 21};
 const CORREO_UBQ_DEF = 'from:noreply@ubq.network newer_than:10d';
+const CORREO_SEG_DEF = 'subject:"seguimiento y temperatura" newer_than:4d';
 
 const cAF_ = c => Math.round((c * 9 / 5 + 32) * 10) / 10;
 const r1_ = n => n === null || n === undefined ? null : Math.round(n * 10) / 10;
@@ -252,6 +253,8 @@ function leerTemperaturas() {
     } catch (e) { res.errores.push('Hoja de GPS: ' + e.message); }
     // 2) Correos de DeltaTrak / UBQ (requiere permiso de Gmail y que la cuenta del script reciba esos correos)
     try { leerCorreosUBQ_(add, res); } catch (e) { res.errores.push('Correos DeltaTrak: ' + e.message); }
+    // 3) Correos «seguimiento y temperatura» que manda el robot de Instinct desde logistics@ (Copeland, SensiWatch…)
+    try { leerCorreosSeguimiento_(ss, add, res); } catch (e) { res.errores.push('Correos de seguimiento: ' + e.message); }
     if (nuevas.length) agregarFilas_(t, nuevas);
     // Limpieza: lecturas de más de 21 días (las alertas y cierres se quedan)
     const corte = Utilities.formatDate(new Date(Date.now() - UMBRAL.diasLecturas * 864e5), TZ, 'yyyy-MM-dd');
@@ -276,6 +279,38 @@ function leerCorreosUBQ_(add, res) {
     res.correos++;
   }));
 }
+// Correo «Babia | PO 6383988041 | seguimiento y temperatura»: «PO 6383988041 · 31.9 · El Paso, TX», set point del BOL y tracker
+function parsearCorreoSeguimiento_(asunto, cuerpo, fecha) {
+  const t = String(asunto || '') + '\n' + String(cuerpo || '');
+  const po = (String(asunto).match(/PO\s+([A-Z0-9-]+)/i) || t.match(/PO\s+([A-Z0-9-]+)/i) || [])[1];
+  if (!po) return null;
+  const pre = t.match(/PO\s+[A-Z0-9-]+\s*·\s*(-?\d+(?:\.\d+)?)\s*·\s*([^·\n]+?)(?:\s+Babia\b|\n|$)/i);
+  const temp = pre ? +pre[1] : (t.match(/TEMPERATURA\s*(-?\d+(?:\.\d+)?)\s*°?\s*F/i) || [])[1];
+  const sp = (t.match(/set point\s*(-?\d+(?:\.\d+)?)\s*°?\s*F/i) || [])[1];
+  const trk = (t.match(/tracker\s+([A-Z0-9-]{6,})/i) || [])[1] || '';
+  const plat = /copeland/i.test(t) ? 'copeland' : /sensiwatch|sensitech/i.test(t) ? 'sensiwatch' : /deltatrak|ubq/i.test(t) ? 'deltatrak' : '';
+  return {po, f: temp === undefined || temp === null || temp === '' ? null : +temp, lugar: pre ? pre[2].trim() : '', setPoint: sp ? +sp : null, tracker: trk.toUpperCase(), plataforma: plat, cuando: fecha || new Date()};
+}
+function leerCorreosSeguimiento_(ss, add, res) {
+  if (typeof GmailApp === 'undefined') throw new Error('Gmail no disponible');
+  const porPO = {}; leer_(ss, 'cargas').rows.forEach(c => { const k = norm_(c.po); if (k) porPO[k] = c; });
+  const tr = hojaTemp_(ss, 'recorders'), conRec = new Set(tr.rows.map(r => r.carga)), nuevosRec = [];
+  GmailApp.search(prop_('SEG_CORREO') || CORREO_SEG_DEF, 0, 100).forEach(h => h.getMessages().forEach(m => {
+    const o = parsearCorreoSeguimiento_(m.getSubject(), m.getPlainBody(), m.getDate());
+    if (!o || o.f === null) return;
+    const c = porPO[norm_(o.po)];
+    add({clave: 'seg:' + m.getId(), carga: c ? c.id : '', ref: o.tracker || o.po, fuente: 'Robot de seguimiento (correo)', tipo: 'lectura', sensor: 'aire', f: String(o.f),
+      horaPlat: fhTxt_(o.cuando), horaLeida: ahora_(), texto: [o.lugar, o.setPoint !== null ? 'set point ' + o.setPoint + ' °F (BOL)' : '', o.tracker ? 'tracker ' + o.tracker : ''].filter(Boolean).join(' · ')});
+    // Si la carga aún no tiene recorder en el TMS, se toma el del correo (plataforma y tracker)
+    if (c && o.tracker && !conRec.has(c.id)) {
+      conRec.add(c.id);
+      nuevosRec.push({carga: c.id, po: c.po, plataforma: o.plataforma, serie: o.tracker, regla: 'general', rev: '1', actualizado: ahora_(), por: 'robot de seguimiento'});
+    }
+    res.seguimiento = (res.seguimiento || 0) + 1;
+  }));
+  if (nuevosRec.length) agregarFilas_(tr, nuevosRec);
+}
+
 // Asuntos de UBQ: «Device Activation», «High Critical Triggered», «Shipment Arrived», «Shipment Completed | Alarm Status: …»
 function parsearCorreoUBQ_(asunto, cuerpo, fecha) {
   const s = String(asunto || ''), b = String(cuerpo || '').replace(/\r/g, ''), todo = s + '\n' + b;

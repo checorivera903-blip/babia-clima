@@ -186,6 +186,45 @@ ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mo
 }
 
 
+// ---------- Correos «seguimiento y temperatura» del robot de Instinct ----------
+{
+  const o = ctx.parsearCorreoSeguimiento_('Babia | PO 6383988041 | seguimiento y temperatura', 'PO 6383988041 · 31.9 · El Paso, TX Babia · Seguimiento por camión 6383988041 Walmart · ENGLAND\nTEMPERATURA\n32.3 °F\nset point\n33 °F (BOL)\nÚltima lectura 11:03 AM, 18 dic (Monterrey) · Copeland Oversight, tracker 9400138518', new Date(2026, 11, 18, 11, 3));
+  MUNDO.correos = [{id: 's1', asunto: 'Babia | PO B100 | seguimiento y temperatura', cuerpo: 'PO B100 · 35.1 · Pharr, TX Babia · Seguimiento\nset point 34 °F (BOL)\nCopeland Oversight, tracker 9400138518', fecha: new Date(2026, 11, 13, 9, 0)}];
+  como('dueno@test'); ctx.leerTemperaturas(); MUNDO.correos = [];
+  const cA = carga(datos(), 'B100')[0];
+  ok('Lee el correo de seguimiento del robot (Copeland) y lo pone en la carga', o.f === 31.9 && o.setPoint === 33 && o.tracker === '9400138518' && o.plataforma === 'copeland' && cA.temp.ref === '9400138518' && cA.temp.plataforma === 'copeland',
+    `PO 6383988041: ${o.f} °F en ${o.lugar}, set point ${o.setPoint} °F, tracker ${o.tracker}; B100 quedó con ${cA.temp.plataforma} ${cA.temp.ref} · ${cA.temp.linea1}`);
+}
+
+// ---------- Robot de facturas (correo a logistics@) y prueba de entrega ----------
+{
+  como('jorge@babia.test');
+  const cC = carga(datos(), 'C100')[0];
+  const v3 = JSON.parse(ctx.crearViaje([cC.id], {tramo: 'usa', carrier: 'ALS', rateCot: '2500', moneda: 'USD'}));
+  const cfdi = (uuid, total, tipo) => `<?xml version="1.0"?><cfdi:Comprobante Serie="A" Folio="7781" Total="${total}" Moneda="USD" Fecha="2026-12-17T10:00:00" TipoDeComprobante="${tipo || 'I'}"><cfdi:Emisor Rfc="ALS120101AB1" Nombre="ALS LOGISTICS SA DE CV"/><cfdi:Conceptos><cfdi:Concepto Descripcion="Flete Pharr - Colton"/></cfdi:Conceptos><cfdi:Complemento><tfd:TimbreFiscalDigital UUID="${uuid}"/></cfdi:Complemento></cfdi:Comprobante>`;
+  MUNDO.correos = [
+    {id: 'f1', asunto: 'Factura flete', cuerpo: 'Adjunto factura', de: 'facturas@als.test', fecha: new Date(2026, 11, 17, 11), adjuntos: [{nombre: 'A7781.xml', texto: cfdi('UUID-1', '2500.00')}, {nombre: 'A7781.pdf'}]},
+    {id: 'f2', asunto: 'Factura viaje V-00002', cuerpo: '', de: 'cobranza@wel.test', fecha: new Date(2026, 11, 17, 12), adjuntos: [{nombre: 'WEL-9001.pdf'}]},
+    {id: 'f3', asunto: 'Reenvío factura', cuerpo: '', de: 'facturas@als.test', fecha: new Date(2026, 11, 17, 13), adjuntos: [{nombre: 'A7781.xml', texto: cfdi('UUID-1', '2500.00')}]},
+    {id: 'f4', asunto: 'Complemento de pago', cuerpo: '', de: 'facturas@als.test', fecha: new Date(2026, 11, 17, 14), adjuntos: [{nombre: 'P1.xml', texto: cfdi('UUID-9', '0', 'P')}]}];
+  const r = JSON.parse(ctx.leerFacturas());
+  JSON.parse(ctx.leerFacturas());   // segunda vuelta: no repite
+  let d = datos();
+  const v3d = d.viajes.find(v => v.id === v3.id), pend = d.facturas.find(f => /wel/i.test(f.emisor + f.asunto));
+  const tf = MUNDO.libros[MUNDO.props.DB_ID].getSheetByName('facturas').d.slice(1), estados = tf.map(x => x[14]);
+  ok('Robot de facturas: liga sola por transportista y monto, sin duplicar', v3d.estatus === 'recibida' && v3d.factura.num === 'A-7781' && /^https:\/\/drive/.test(v3d.factura.url) && estados.filter(e => e === 'duplicada').length === 1 && tf.length === 3 && r.ligadas === 1,
+    `ALS A-7781 por 2500 USD → ${v3.id} (${v3d.estatus}); la misma factura reenviada queda «duplicada»; el complemento de pago se ignora; ${tf.length} correos registrados`);
+  let sinMonto = ''; try { ctx.ligarFactura(pend.id, 'V-00002'); } catch (e) { sinMonto = e.message; }
+  ctx.ligarFactura(pend.id, 'V-00002', '20000');
+  d = datos();
+  ok('Factura sin XML: queda en la bandeja con sugerencia y se liga a mano', /V-00002 \(trae la referencia/.test(pend.sugerencias) && /monto/.test(sinMonto) && d.viajes.find(v => v.id === 'V-00002').estatus === 'recibida' && !d.facturas.length,
+    `sugerencia: «${pend.sugerencias}»; sin monto: «${sinMonto}»; ligada a V-00002 por Logística`);
+  const pod = JSON.parse(ctx.subirDocumento(cC.id, 'pod', 'POD C100.jpg', Buffer.from('foto').toString('base64'), 'image/jpeg'));
+  const docs = carga(datos(), 'C100')[0].docs;
+  ok('Prueba de entrega se guarda en Drive y queda en la carga', pod.ok && docs.length === 1 && docs[0].tipo === 'pod' && /^https:\/\/drive/.test(docs[0].url), `${docs[0].texto} → ${docs[0].url}`);
+  MUNDO.correos = []; como('dueno@test');
+}
+
 // ---------- Temperatura y recorders (brief del 13 dic) ----------
 {
   const A = new Date(2026, 11, 13, 10, 0), R = ctx.REGLAS_TEMP_DEF || {general: {nombre: 'General', min: 34, max: 38}};
@@ -242,7 +281,7 @@ ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mo
   ctx.leerTemperaturas();   // no duplica
   dt = datos();
   const cA2 = carga(dt, 'A100')[0];
-  const lects = MUNDO.libros[MUNDO.props.DB_ID].getSheetByName('lecturas').d.length - 1;
+  const lects = MUNDO.libros[MUNDO.props.DB_ID].getSheetByName('lecturas').d.slice(1).filter(r => r[3] === 'DeltaTrak correo').length;
   como('ricardo@babia.test');
   let err3 = ''; try { ctx.guardarRecorder(cA.id, {serie: 'X'}, 0); } catch (e) { err3 = e.message; }
   como('dueno@test');

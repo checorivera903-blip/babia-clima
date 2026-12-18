@@ -97,7 +97,7 @@ function filtrarPorRol_(d, u) {
     if (!u.p.rates) delete c.rates;
   });
   delete d.resumen.dinero;
-  if (!(u.p.rates || u.p.pagos || u.p.autorizar || u.p.viajes)) delete d.viajes;
+  if (!(u.p.rates || u.p.pagos || u.p.autorizar || u.p.viajes)) { delete d.viajes; delete d.facturas; }
   return d;
 }
 
@@ -276,6 +276,8 @@ function armar_() {
     viajes: (base.viajes || []).map(v => viajeSalida_(v, base.cargas)).sort((a, b) => b.id.localeCompare(a.id)),
     tramos: TRAMOS, estatusViaje: ESTATUS_VIAJE,
     sinPO: viajesSinPO_(TT.recs, TT.lects),
+    facturas: (() => { try { return facturasSinLigar_(db_()); } catch (e) { return []; } })(),
+    robotFacturas: {ts: prop_('FACT_TS') || '', error: prop_('FACT_ERROR') || ''},
     temp: {ts: prop_('TEMP_TS') || '', error: prop_('TEMP_ERROR') || '', reglas}
   };
 }
@@ -402,6 +404,8 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
     tramos, enIncoHoras, cerrada, problema, vieja, sinFecha, visibleEntregada,
     sem, motivo, excepciones: ex,
     cita: {fecha: cx.citaFecha || '', hora: cx.citaHora || '', folio: cx.folio || ''}, recorder: cx.recorder || '', responsable: cx.responsable || '',
+    proximo: (() => { const n = eventos.filter(e => e.tipo === 'nota').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0]; return n ? {texto: n.texto, autor: n.autor, fecha: n.fecha} : null; })(),
+    docs: eventos.filter(e => e.tipo === 'doc').map(e => { const m = String(e.texto).match(/(https:\/\/\S+)\s*$/); return {tipo: e.hito, texto: String(e.texto).replace(/\s*·\s*https:\/\/\S+\s*$/, ''), url: m ? m[1] : '', fecha: e.fecha, autor: e.autor}; }),
     temp: {sem: cerrada ? 'apagado' : tmp.sem, estado: tmp.estado, linea1: tmp.linea1, linea2: tmp.linea2, actual: tmp.actual, min: tmp.min, max: tmp.max, fueraMin: tmp.fueraMin,
       regla: tmp.regla, plataforma: rec ? rec.plataforma || '' : '', ref: rec ? rec.serie || rec.viaje || '' : '', sinRecorder: !!(rec && rec.sinRecorder === '1'), tieneLiga: !!(rec && rec.liga),
       diag: (tmp.avisos[0] || {}).diag || ''},

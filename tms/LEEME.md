@@ -8,6 +8,7 @@ App web de Google Apps Script con base en Google Sheets. Lee el PROGRAMA BABIA 2
 |---|---|
 | `Code.gs` | Acceso y permisos (servidor), lectura del PROGRAMA y del GPS, fechas (incluye las interpretadas e inválidas), armado de cargas, etapas e hitos, excepciones y margen. |
 | `Base.gs` | Base propia: esquema v2, sincronización e importación con IDs persistentes, conflictos y líneas retiradas, escrituras (carga, hitos, líneas, orden nueva, dividir, resolver conflicto), disparador, migración v1→v2 y reversión. |
+| `Facturas.gs` | Robot de facturas: lee las facturas (XML/PDF) que llegan a logistics@, las guarda en Drive y las liga a su viaje; documentos de la carga (POD, BOL). |
 | `Temp.gs` | Temperatura y recorders: recorder ligado a cada carga, lecturas (hoja de GPS y correos de DeltaTrak), reglas de alerta, falla del equipo contra problema de la carga, bandeja de viajes sin PO. |
 | `app.html` | Pantalla (fuente). Tablero por etapa, Cargas, Excepciones, Programa editable, Unidades, detalle de carga, orden nueva, corte de la mañana. |
 | `Index.html` | **Se genera**: `python3 tms/build.py`. Es lo que se pega en Apps Script (el JS va en base64 porque Apps Script rompía el script en texto plano). |

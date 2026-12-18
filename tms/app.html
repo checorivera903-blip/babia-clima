@@ -305,6 +305,13 @@ input[type=date]{color-scheme:dark}
 .carta .que.rojo{color:#ffd6d3} .carta .que.ambar{color:#ffe3b8}
 .carta .hacer{font-size:13.5px;color:var(--tenue)} .carta .hacer b{color:var(--texto);font-weight:600}
 .carta .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--tenue)} .carta .meta b{color:var(--texto);font-weight:600}
+.seg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.seg-tabs button{background:var(--panel);border:1px solid var(--linea);border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px}
+.seg-tabs button[aria-pressed="true"]{background:var(--lima);color:#0d1606;border-color:var(--lima)}
+.seg-tabs b{margin-left:6px;font-family:var(--disp)}
+.seg-dia{margin:20px 0 8px;font:800 16px var(--disp);color:var(--hielo)}
+.seg td input{width:100%;min-width:150px;background:var(--fondo);border:1px solid var(--linea);border-radius:8px;padding:6px 8px;color:var(--texto);font-size:13px}
+.seg .falta{font-weight:700}
 .carta .cuerpo{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
 .carta .info{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ruta-v{list-style:none;margin:0;padding:0;position:relative}
@@ -357,6 +364,7 @@ textarea.corte{width:100%;min-height:340px;background:var(--fondo);color:var(--t
   <div class="marca"><i aria-hidden="true"></i>Babia <span>Operación</span></div>
   <nav class="tabs" aria-label="Secciones">
     <button data-vista="hoy" aria-current="page">Hoy</button>
+    <button data-vista="seguimiento">Seguimiento</button>
     <button data-vista="tablero">Tablero</button>
     <button data-vista="programa">Programa</button>
     <button data-vista="unidades">Unidades</button>
@@ -433,7 +441,7 @@ function catalogo() {
 function pintar() {
   if (!S.datos) return;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.vista === S.vista ? 'page' : 'false'));
-  ({hoy: vistaHoy, tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades, viajes: vistaViajes}[S.vista] || vistaTablero)();
+  ({hoy: vistaHoy, seguimiento: vistaSeguimiento, tablero: vistaTablero, cargas: vistaCargas, excepciones: vistaExcepciones, programa: vistaPrograma, unidades: vistaUnidades, viajes: vistaViajes}[S.vista] || vistaTablero)();
 }
 function filtrar(c) {
   const q = S.filtro.trim().toLowerCase();
@@ -603,6 +611,42 @@ function vistaHoy() {
     enviar('registrarHito', [c.id, p, '', {}, c.rev]);
   });
   enlazarSinPO();
+}
+
+/* ===== Seguimiento: el flujo del equipo (Por asignar → Asignadas → En tránsito → Entregados) ===== */
+function grupoSeg(c) {
+  if (c.cerrada || c.etapa >= 6 || c.resultado) return 'entregados';
+  if (c.etapa >= 2) return 'transito';
+  const faltaMX = c.pideMX && !c.carrierMX, faltaUS = c.pideUS && !c.carrierUS;
+  return faltaMX || faltaUS ? 'asignar' : 'asignadas';
+}
+const SEG_TXT = {asignar: 'Por asignar', asignadas: 'Asignadas', transito: 'En tránsito', entregados: 'Entregados'};
+function vistaSeguimiento() {
+  const d = S.datos, f = S.segF || 'asignar', log = P('logistica') || P('citas');
+  const todas = d.cargas.filter(c => !c.vieja || c.cerrada);
+  const por = {asignar: [], asignadas: [], transito: [], entregados: []};
+  todas.forEach(c => por[grupoSeg(c)].push(c));
+  por.entregados = por.entregados.filter(c => !c.entrega || dDias(c.entrega) >= -15);
+  const L = por[f].slice().sort((a, b) => String(f === 'entregados' ? b.entrega : a.ship).localeCompare(String(f === 'entregados' ? a.entrega : b.ship)));
+  const car = (v, falta) => v ? esc(v) : (falta ? '<span class="falta">FALTA ASIGNAR</span>' : '<span class="nota">No aplica</span>');
+  const dias = {}; L.forEach(c => { const k = f === 'entregados' ? (c.entrega || '') : (c.ship || ''); (dias[k] = dias[k] || []).push(c); });
+  const fila = c => `<tr class="c" data-id="${esc(c.id)}"><td><i class="pt ${c.sem}"></i></td><td>${esc(c.cliente)}</td><td><b>${esc(c.po)}</b></td><td>${esc(c.destino || '—')}</td><td>${fecha(c.entrega)}</td><td>${esc(c.productor || '—')}</td>
+    <td>${car(c.carrierMX, c.pideMX)}</td><td>${car(c.carrierUS, c.pideUS)}</td><td>${fecha(c.pu)}</td>
+    <td>${c.cita && (c.cita.hora || c.cita.folio) ? esc([c.cita.hora, c.cita.folio].filter(Boolean).join(' · ')) : '<span class="nota">Pendiente</span>'}</td>
+    <td class="sp" ${log ? '' : 'style="min-width:220px"'}>${log ? `<input data-prox="${esc(c.id)}" data-rev="${c.rev}" value="${esc(c.proximo ? c.proximo.texto : '')}" placeholder="${esc(c.motivo || 'Próximo paso…')}">` : esc(c.proximo ? c.proximo.texto : c.motivo)}</td>
+    ${f === 'entregados' ? `<td>${(c.docs || []).some(x => x.tipo === 'pod') ? '<span class="pill">POD</span>' : '<span class="falta">sin POD</span>'}</td>` : ''}</tr>`;
+  $('#app').innerHTML = `<section class="dia"><h1>Seguimiento<small>El mismo flujo de la hoja de cargas, armado solo con el PROGRAMA</small></h1></section>
+    <div class="seg-tabs" role="group">${Object.keys(SEG_TXT).map(k => `<button data-segf="${k}" aria-pressed="${f === k}">${SEG_TXT[k]}<b>${por[k].length}</b></button>`).join('')}</div>
+    ${L.length ? Object.keys(dias).map(k => `<div class="seg-dia">${k ? (f === 'entregados' ? 'Entrega ' : 'Pickup MX ') + fecha(k) + ' · ' + relativo(k) : 'Sin fecha'}</div>
+      <div class="tabla-w seg" style="max-height:none"><table class="prog ex-tabla"><thead><tr><th></th><th>Cliente</th><th>PO</th><th>Destino</th><th>Entrega</th><th>Origen</th><th>Carrier MX</th><th>Carrier USA</th><th>PU USA</th><th>Cita</th><th>Próximo paso</th>${f === 'entregados' ? '<th>POD</th>' : ''}</tr></thead>
+      <tbody>${dias[k].map(fila).join('')}</tbody></table></div>`).join('') : '<div class="tranquilo">Nada aquí por ahora.</div>'}`;
+  document.querySelectorAll('[data-segf]').forEach(b => b.onclick = () => { S.segF = b.dataset.segf; vistaSeguimiento(); });
+  document.querySelectorAll('tr[data-id]').forEach(r => r.onclick = e => { if (e.target.closest('input')) return; abrir(r.dataset.id); });
+  document.querySelectorAll('[data-prox]').forEach(i => {
+    const guardar = () => { const c = S.datos.cargas.find(x => x.id === i.dataset.prox), v = i.value.trim(); if (!v || v === (c.proximo ? c.proximo.texto : '')) return; enviar('guardarCarga', [c.id, {nota: v}, c.rev]); };
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } });
+    i.addEventListener('change', guardar);
+  });
 }
 
 /* Cargas: lista por momento */
@@ -794,6 +838,10 @@ function abrir(id, refresco) {
           ${directa ? '' : rate('rateUsCot', 'USA cotizado', c.rates.usCot) + rate('rateUsReal', 'USA real', c.rates.usReal) + `<label class="full">Moneda USA${mon('monedaUs', c.rates.monedaUs)}</label>`}
         </div></section>` : ''}
       <div class="guardar-bar" style="margin:-6px 0 18px"><span class="nota" id="sinGuardar"></span><button class="btn prim" id="guardar">Guardar cambios</button></div>
+      <section class="caja"><h3>Documentos <span class="nota">prueba de entrega, BOL, facturas</span></h3>
+        <ul class="hist">${(c.docs || []).map(x => `<li><b>${x.url ? `<a class="lib" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texto)}</a>` : esc(x.texto)}</b><small>${esc(x.autor)} · ${esc(x.fecha)}</small></li>`).join('') || '<li class="nota">Sin documentos todavía.</li>'}</ul>
+        ${P('logistica') ? `<div class="form" style="margin-top:10px"><label>Qué es<select id="docTipo"><option value="pod">Prueba de entrega (POD)</option><option value="bol">BOL / carta porte</option><option value="factura_proveedor">Factura del proveedor</option><option value="foto">Foto</option><option value="otro">Otro</option></select></label>
+          <label>Archivo<input id="docArch" type="file" accept="image/*,application/pdf,.xml"></label></div><div class="guardar-bar"><button class="btn" id="docOk">Subir documento</button></div>` : ''}</section>
       <section class="caja" id="tempCaja"><h3>Temperatura <span class="nota">${esc(c.temp ? c.temp.regla : '')}</span></h3>
         ${tempLinea(c)}<div id="tempDet"><p class="nota">Cargando lecturas…</p></div></section>
       <section class="caja"><h3>La unidad (GPS)</h3>
@@ -832,6 +880,13 @@ function abrir(id, refresco) {
   }).catch(() => {});
   historial(c.id);
   temperatura(c);
+  if ($('#docOk')) $('#docOk').onclick = () => {
+    const f = $('#docArch').files[0]; if (!f) return toast('Elige el archivo');
+    if (f.size > 10e6) return toast('El archivo pesa más de 10 MB');
+    const r = new FileReader(); $('#docOk').disabled = true; $('#docOk').textContent = 'Subiendo…';
+    r.onload = () => enviar('subirDocumento', [c.id, $('#docTipo').value, f.name, String(r.result).split(',')[1], f.type]);
+    r.readAsDataURL(f);
+  };
   enlazarViajesCarga(c);
   if (g && g.lat && window.L) { const m = L.map('mini', {zoomControl: false, attributionControl: false}).setView([g.lat, g.lon], 7); capas(m); L.marker([g.lat, g.lon], {icon: icono(c)}).addTo(m); }
 }
@@ -988,6 +1043,7 @@ function vistaViajes() {
   const sumas = o => Object.keys(o).map(m => montoTxt(o[m], m)).join(' + ') || '—';
   $('#app').innerHTML = `<section class="dia"><h1>Viajes<small>${V.filter(v => v.estatus !== 'cancelado').length} viajes · factura del carrier ligada a cada número de viaje</small></h1>
     <div class="cifras">${Object.keys(grupos).map(k => `<button class="cifra ${k === 'disputa' ? 'rojo' : k === 'autorizada' ? 'ambar' : ''}" data-vest="${k}" aria-pressed="${S.vEst === k}"><b>${V.filter(v => v.estatus === k).length}</b><span>${grupos[k]}</span></button>`).join('')}</div></section>
+    ${bandejaFacturas()}
     <div class="filtros"><label class="buscar"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4"/></svg>
       <input id="vq" type="search" placeholder="Buscar viaje, PO, carrier, factura, placas" value="${esc(S.vQ)}"></label>
       <button class="chip" data-vest="" aria-pressed="${!S.vEst}">Todos</button>
@@ -1005,6 +1061,7 @@ function vistaViajes() {
   const q2 = $('#vq'); q2.addEventListener('input', e => { S.vQ = e.target.value; const p = q2.selectionStart; vistaViajes(); const n = $('#vq'); n.focus(); n.setSelectionRange(p, p); });
   document.querySelectorAll('[data-vest]').forEach(b => b.onclick = () => { S.vEst = S.vEst === b.dataset.vest ? '' : b.dataset.vest; vistaViajes(); });
   document.querySelectorAll('[data-viaje]').forEach(b => b.onclick = () => abrirViaje(b.dataset.viaje));
+  enlazarFacturas();
   $('#vCopiar').onclick = () => {
     const H = ['Viaje', 'Fecha', 'Tramo', 'Carrier', 'PO', 'Operador', 'Unidad', 'Rate cotizado', 'Rate real', 'Extras', 'Moneda', 'Factura', 'Monto factura', 'Moneda factura', 'Fecha factura', 'Diferencia', 'Estatus', 'Validó', 'Autorizó', 'Pagó', 'Fecha pago', 'Referencia'];
     const rows = vis.map(v => [v.id, v.fecha, v.tramo, v.carrier, v.pos, v.operador, v.unidad, v.rateCot, v.rateReal, v.extras.map(x => x.concepto + ' ' + x.monto).join('; '), v.moneda,
@@ -1012,6 +1069,33 @@ function vistaViajes() {
     const tsv = [H].concat(rows).map(r => r.map(x => String(x == null ? '' : x).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(() => toast(rows.length + ' viajes copiados: pégalos en Excel')).catch(() => toast('No pude copiar; intenta desde la computadora'));
   };
+}
+
+// Facturas que el robot leyó del correo de logistics@ y no pudo ligar solo
+function bandejaFacturas() {
+  const F = S.datos.facturas || [], rf = S.datos.robotFacturas || {};
+  if (!F.length) return `<p class="nota" style="margin:0 0 14px">Robot de facturas: ${rf.ts ? 'revisó el correo de logistics@ ' + esc(rf.ts) : 'todavía no corre'}${rf.error ? ' · <span class="falta">' + esc(rf.error) + '</span>' : ''}. Las facturas que llegan con XML y cuadran se ligan solas a su viaje.</p>`;
+  const abiertos = (S.datos.viajes || []).filter(v => ['pendiente_factura', 'recibida', 'disputa'].indexOf(v.estatus) >= 0 && !(v.estatus !== 'pendiente_factura' && v.factura.num));
+  const log = P('viajes');
+  return `<section class="bloque"><header><h2>Facturas que llegaron por correo</h2><em>${F.length} sin ligar</em></header>
+    <div class="tabla-w" style="max-height:none;margin-bottom:22px"><table class="prog ex-tabla"><thead><tr><th>Llegó</th><th>Transportista</th><th>Factura</th><th class="n">Monto</th><th>Sugerencia</th>${log ? '<th>Ligar a</th><th></th>' : ''}</tr></thead><tbody>
+    ${F.map(f => `<tr><td>${esc(f.recibido.slice(5, 16))}</td><td><b>${esc(f.emisor)}</b><div class="nota">${esc(f.asunto)}</div></td>
+      <td>${f.archivo ? `<a class="lib" href="${esc(f.archivo)}" target="_blank" rel="noopener">${esc(f.folio || 'ver archivo')}</a>` : esc(f.folio || '—')}</td>
+      <td class="n">${f.total ? montoTxt(f.total, f.moneda) : '<span class="falta">sin XML</span>'}</td><td class="nota">${esc(f.sugerencias || (f.refs ? 'Referencias: ' + f.refs : 'Sin pistas'))}</td>
+      ${log ? `<td><select data-fv="${esc(f.id)}"><option value="">— viaje —</option>${abiertos.map(v => `<option value="${esc(v.id)}" ${String(f.sugerencias || '').indexOf(v.id) === 0 ? 'selected' : ''}>${esc(v.id)} · ${esc(v.carrier)} · ${esc(v.pos)}</option>`).join('')}</select>
+        ${f.total ? '' : `<input data-fm="${esc(f.id)}" inputmode="decimal" placeholder="Monto" style="width:90px">`}</td>
+      <td><button class="mini-btn" data-fok="${esc(f.id)}">Ligar</button> <button class="mini-btn" data-fx="${esc(f.id)}">Descartar</button></td>` : ''}</tr>`).join('')}
+    </tbody></table></div></section>`;
+}
+function enlazarFacturas() {
+  document.querySelectorAll('[data-fok]').forEach(b => b.onclick = () => {
+    const id = b.dataset.fok, v = document.querySelector(`[data-fv="${id}"]`).value, m = document.querySelector(`[data-fm="${id}"]`);
+    if (!v) return toast('Elige el viaje'); enviar('ligarFactura', [id, v, m ? m.value : '']);
+  });
+  document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => {
+    if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = '¿Seguro? No es factura de flete'; return; }
+    enviar('descartarFactura', [b.dataset.fx, 'No es factura de flete']);
+  });
 }
 
 function abrirViaje(id, refresco) {

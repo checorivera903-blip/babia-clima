@@ -127,11 +127,13 @@ function instalarDisparador() {
   ScriptApp.newTrigger('sincronizarProgramado').timeBased().everyMinutes(5).create();
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'leerTemperaturas').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('leerTemperaturas').timeBased().everyMinutes(10).create();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'leerFacturas').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('leerFacturas').timeBased().everyHours(1).create();
   setProp_('DISPARADOR', '1');
-  return 'Disparadores instalados: lee el PROGRAMA cada 5 minutos y la temperatura cada 10.';
+  return 'Disparadores instalados: PROGRAMA cada 5 min, temperatura cada 10 y facturas cada hora.';
 }
 function quitarDisparador() {
-  ScriptApp.getProjectTriggers().filter(t => ['sincronizarProgramado', 'leerTemperaturas'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers().filter(t => ['sincronizarProgramado', 'leerTemperaturas', 'leerFacturas'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
   setProp_('DISPARADOR', '0');
 }
 
