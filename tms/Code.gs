@@ -346,7 +346,12 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
   const TC = TEMP_CTX_ || {TT: {recs: {}, lects: []}, reglas: REGLAS_TEMP_DEF, casosTemp: {}};
   const rec = recorderDe_(cx, TC.TT.recs, g), regla = TC.reglas[(rec && rec.regla) || 'general'] || TC.reglas.general;
   const enTransito = !cerrada && etapa >= 2 && etapa <= 5;
-  const tmp = evaluarTemp_(rec, lecturasDe_(rec, cx.id, TC.TT.lects), regla, new Date(), enTransito, TC.casosTemp[cx.id] || []);
+  const lecsC = lecturasDe_(rec, cx.id, TC.TT.lects);
+  const tmp = evaluarTemp_(rec, lecsC, regla, new Date(), enTransito, TC.casosTemp[cx.id] || []);
+  // Última ubicación conocida por el recorder / robot de seguimiento (para poner el camión en el mapa)
+  const uL = lecsC.filter(x => x.lat && x.lon && !isNaN(+x.lat)).sort((a, b) => String(a.horaPlat).localeCompare(String(b.horaPlat))).pop();
+  const ubic = uL ? {lat: +uL.lat, lon: +uL.lon, lugar: String(uL.texto || '').split(' · ')[0].replace(/^Recorder .*/, ''), hora: uL.horaPlat, fuente: uL.fuente,
+    edadMin: (() => { const t = fh_(uL.horaPlat); return t ? Math.max(0, Math.round((Date.now() - t.getTime()) / 6e4)) : null; })()} : null;
 
   // Excepciones: cada una con nivel, responsable, próxima acción y vencimiento
   const ex = [], add = (nivel, texto, resp, accion, vence) => ex.push({nivel, texto, resp, accion, vence: vence ? (typeof vence === 'string' ? vence : iso_(vence)) : iso_(hoy)});
@@ -408,7 +413,7 @@ function carga_(cx, L, nCancel, eventos, gpsMap, hoy, tc, conf, vjs) {
     docs: eventos.filter(e => e.tipo === 'doc').map(e => { const m = String(e.texto).match(/(https:\/\/\S+)\s*$/); return {tipo: e.hito, texto: String(e.texto).replace(/\s*·\s*https:\/\/\S+\s*$/, ''), url: m ? m[1] : '', fecha: e.fecha, autor: e.autor}; }),
     temp: {sem: cerrada ? 'apagado' : tmp.sem, estado: tmp.estado, linea1: tmp.linea1, linea2: tmp.linea2, actual: tmp.actual, min: tmp.min, max: tmp.max, fueraMin: tmp.fueraMin,
       regla: tmp.regla, plataforma: rec ? rec.plataforma || '' : '', ref: rec ? rec.serie || rec.viaje || '' : '', sinRecorder: !!(rec && rec.sinRecorder === '1'), tieneLiga: !!(rec && rec.liga),
-      diag: (tmp.avisos[0] || {}).diag || ''},
+      diag: (tmp.avisos[0] || {}).diag || '', ubic},
     rates: {mxCot: cx.rateMxCot || '', mxReal: cx.rateMxReal || '', usCot: cx.rateUsCot || '', usReal: cx.rateUsReal || '', monedaMx: cx.monedaMx || '', monedaUs: cx.monedaUs || ''},
     cajas, dinero,
     lineas, lineasCanceladas: nCancel,

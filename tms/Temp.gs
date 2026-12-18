@@ -255,6 +255,7 @@ function leerTemperaturas() {
     try { leerCorreosUBQ_(add, res); } catch (e) { res.errores.push('Correos DeltaTrak: ' + e.message); }
     // 3) Correos «seguimiento y temperatura» que manda el robot de Instinct desde logistics@ (Copeland, SensiWatch…)
     try { leerCorreosSeguimiento_(ss, add, res); } catch (e) { res.errores.push('Correos de seguimiento: ' + e.message); }
+    try { res.ubicadas = ubicarLecturas_(t); } catch (e) { res.errores.push('Ubicar lugares: ' + e.message); }
     if (nuevas.length) agregarFilas_(t, nuevas);
     // Limpieza: lecturas de más de 21 días (las alertas y cierres se quedan)
     const corte = Utilities.formatDate(new Date(Date.now() - UMBRAL.diasLecturas * 864e5), TZ, 'yyyy-MM-dd');
@@ -284,12 +285,41 @@ function parsearCorreoSeguimiento_(asunto, cuerpo, fecha) {
   const t = String(asunto || '') + '\n' + String(cuerpo || '');
   const po = (String(asunto).match(/PO\s+([A-Z0-9-]+)/i) || t.match(/PO\s+([A-Z0-9-]+)/i) || [])[1];
   if (!po) return null;
-  const pre = t.match(/PO\s+[A-Z0-9-]+\s*·\s*(-?\d+(?:\.\d+)?)\s*·\s*([^·\n]+?)(?:\s+Babia\b|\n|$)/i);
+  const pre = t.match(/PO\s+[A-Z0-9-]+\s*·\s*(-?\d+(?:\.\d+)?)\s*(?:°\s*F)?\s*·\s*([^·\n]+?)(?:\s+Babia\b|\s*·|\n|$)/i);
   const temp = pre ? +pre[1] : (t.match(/TEMPERATURA\s*(-?\d+(?:\.\d+)?)\s*°?\s*F/i) || [])[1];
   const sp = (t.match(/set point\s*(-?\d+(?:\.\d+)?)\s*°?\s*F/i) || [])[1];
   const trk = (t.match(/tracker\s+([A-Z0-9-]{6,})/i) || [])[1] || '';
   const plat = /copeland/i.test(t) ? 'copeland' : /sensiwatch|sensitech/i.test(t) ? 'sensiwatch' : /deltatrak|ubq/i.test(t) ? 'deltatrak' : '';
-  return {po, f: temp === undefined || temp === null || temp === '' ? null : +temp, lugar: pre ? pre[2].trim() : '', setPoint: sp ? +sp : null, tracker: trk.toUpperCase(), plataforma: plat, cuando: fecha || new Date()};
+  // Coordenadas si el robot las manda («30.71,-101.20»); si no, se ubica por el nombre del lugar
+  const co = t.match(/(-?\d{1,2}\.\d{2,})\s*,\s*(-?\d{2,3}\.\d{2,})/);
+  let lugar = pre ? pre[2].trim() : (t.match(/(?:ubicaci[oó]n|lugar|location)\s*[:·]\s*([^\n·]+)/i) || [])[1] || '';
+  lugar = lugar.replace(/(-?\d{1,2}\.\d{2,})\s*,\s*(-?\d{2,3}\.\d{2,})/, '').replace(/\s*·\s*$/, '').replace(/°\s*F/i, '').trim();
+  return {po, f: temp === undefined || temp === null || temp === '' ? null : +temp, lugar, lat: co ? +co[1] : null, lon: co ? +co[2] : null, setPoint: sp ? +sp : null, tracker: trk.toUpperCase(), plataforma: plat, cuando: fecha || new Date()};
+}
+// Convierte «Ozona, TX» en coordenadas (servicio de mapas de Google). Se guarda para no repetir la consulta.
+function geocodificar_(lugar) {
+  lugar = String(lugar || '').trim();
+  if (!lugar || lugar.length < 3) return null;
+  const k = 'GEO|' + lugar.toUpperCase().slice(0, 80), P = PropertiesService.getScriptProperties(), ya = P.getProperty(k);
+  if (ya) { if (ya === 'x') return null; const [a, b] = ya.split(','); return {lat: +a, lon: +b}; }
+  try {
+    if (typeof Maps === 'undefined') return null;
+    const r = Maps.newGeocoder().geocode(lugar), g = r && r.results && r.results[0];
+    if (!g) { P.setProperty(k, 'x'); return null; }
+    const ll = g.geometry.location, v = {lat: Math.round(ll.lat * 100) / 100, lon: Math.round(ll.lng * 100) / 100};
+    P.setProperty(k, v.lat + ',' + v.lon); return v;
+  } catch (e) { return null; }
+}
+// Lecturas viejas del robot que llegaron sin ubicación: se ubican por el lugar (hasta 25 por vuelta)
+function ubicarLecturas_(t) {
+  let n = 0;
+  t.rows.filter(x => /robot de seguimiento/i.test(x.fuente) && !x.lat && x.texto).slice(-25).forEach(x => {
+    const lugar = String(x.texto).split(' · ')[0];
+    if (/set point|tracker/i.test(lugar)) return;
+    const pos = geocodificar_(lugar); if (!pos) return;
+    x.lat = String(pos.lat); x.lon = String(pos.lon); actualizarFila_(t, x); n++;
+  });
+  return n;
 }
 function leerCorreosSeguimiento_(ss, add, res) {
   if (typeof GmailApp === 'undefined') throw new Error('Gmail no disponible');
@@ -299,8 +329,9 @@ function leerCorreosSeguimiento_(ss, add, res) {
     const o = parsearCorreoSeguimiento_(m.getSubject(), m.getPlainBody(), m.getDate());
     if (!o || o.f === null) return;
     const c = porPO[norm_(o.po)];
+    const pos = o.lat !== null ? {lat: o.lat, lon: o.lon} : geocodificar_(o.lugar);
     add({clave: 'seg:' + m.getId(), carga: c ? c.id : '', ref: o.tracker || o.po, fuente: 'Robot de seguimiento (correo)', tipo: 'lectura', sensor: 'aire', f: String(o.f),
-      horaPlat: fhTxt_(o.cuando), horaLeida: ahora_(), texto: [o.lugar, o.setPoint !== null ? 'set point ' + o.setPoint + ' °F (BOL)' : '', o.tracker ? 'tracker ' + o.tracker : ''].filter(Boolean).join(' · ')});
+      horaPlat: fhTxt_(o.cuando), horaLeida: ahora_(), lat: pos ? String(pos.lat) : '', lon: pos ? String(pos.lon) : '', texto: [o.lugar, o.setPoint !== null ? 'set point ' + o.setPoint + ' °F (BOL)' : '', o.tracker ? 'tracker ' + o.tracker : ''].filter(Boolean).join(' · ')});
     // Si la carga aún no tiene recorder en el TMS, se toma el del correo (plataforma y tracker)
     if (c && o.tracker && !conRec.has(c.id)) {
       conRec.add(c.id);

@@ -464,6 +464,8 @@ html,body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoo
 .trk{position:relative;width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
 .trk svg{width:18px;height:40px;transform:rotate(var(--r));filter:drop-shadow(0 0 6px var(--c)) drop-shadow(0 2px 3px rgba(0,0,0,.6));transition:transform .3s}
 .trk.aprox svg{opacity:.82}
+.tchip{position:absolute;left:30px;top:-2px;font:800 11px/1 var(--disp);padding:3px 6px;border-radius:7px;background:rgba(14,21,27,.9);border:1px solid currentColor;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.tchip.verde{color:#9be15d}.tchip.ambar{color:#ffb23f}.tchip.rojo{color:#ff7a5c;background:rgba(80,20,14,.92)}.tchip.gris{color:#9fb0bb}
 .trk.vivo::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;--o:155,225,93;animation:anillo 2s ease-out infinite}
 .trk:hover svg{filter:drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 2px #fff)}
 .leaflet-tooltip.trk-tip{background:rgba(14,21,27,.92);color:#e9f0f3;border:1px solid rgba(255,255,255,.1);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4);padding:7px 10px;font:600 12px/1.35 var(--cuerpo,system-ui)}
@@ -1478,7 +1480,7 @@ function vistaUnidades() {
   const por = {}; let sinUbicar = 0;
   abiertas.forEach(c => { const k = destinoDe(c); if (!k) { sinUbicar++; return; } const x = por[k] = por[k] || {k, total: 0, ruta: 0, rojo: 0, prox: null}; x.total++; if (enRuta(c)) x.ruta++; if (c.sem === 'rojo') x.rojo++; if (c.entrega && dDias(c.entrega) >= -1 && (!x.prox || c.entrega < x.prox)) x.prox = c.entrega; });
   const dest = Object.values(por).sort((a, b) => b.total - a.total);
-  const conGps = abiertas.filter(c => c.gps && c.gps.lat);
+  const conGps = abiertas.filter(c => (c.gps && c.gps.lat) || (c.temp && c.temp.ubic && c.temp.ubic.lat));
   const nRuta = abiertas.filter(enRuta).length, nRojo = abiertas.filter(c => c.sem === 'rojo').length;
   const lista = S.uDest ? abiertas.filter(c => destinoDe(c) === S.uDest) : abiertas.filter(c => c.gps || enRuta(c));
   const max = Math.max(1, ...dest.map(x => x.total));
@@ -1487,10 +1489,10 @@ function vistaUnidades() {
   <div class="red"><div id="mapa" aria-label="Mapa de la red de Babia"></div>
     <div class="hud vidrio"><span class="vivo"><i></i>En vivo${hora ? ' · PROGRAMA leído ' + hora : ''}</span>
       <h1>La red de Babia</h1><p>${S.uCli ? esc(S.uCli) + ' · ' : ''}Del Bajío a ${dest.length} destino${dest.length === 1 ? '' : 's'} en ${new Set(dest.map(x => NODOS[x.k].cam ? 'CAM' : /, (QC|ON)$/.test(NODOS[x.k].n) ? 'CA' : /, [A-Z]{2}$/.test(NODOS[x.k].n) && !/NL$/.test(NODOS[x.k].n) ? 'US' : 'MX')).size} países</p>
-      <div class="hud-n"><div class="g"><b>${nRuta}</b><span>camiones en ruta</span></div><div class="${nRojo ? 'r' : ''}"><b>${nRojo}</b><span>por atender</span></div><div><b>${conGps.length}</b><span>con GPS en vivo</span></div></div></div>
+      <div class="hud-n"><div class="g"><b>${nRuta}</b><span>camiones en ruta</span></div><div class="${nRojo ? 'r' : ''}"><b>${nRojo}</b><span>por atender</span></div><div><b>${conGps.length}</b><span>con ubicación real</span></div></div></div>
     <div class="rank vidrio"><h3>Cargas abiertas por destino</h3>${dest.map(x => `<button data-dest="${x.k}" class="${S.uDest === x.k ? 'on' : ''}" aria-pressed="${S.uDest === x.k}"><span class="nm">${esc(NODOS[x.k].n)}</span><span class="ct">${x.total}${x.rojo ? `<em>${x.rojo}!</em>` : ''}</span><span class="bar"><i style="width:${Math.round(100 * x.total / max)}%"></i></span></button>`).join('')}
       ${sinUbicar ? `<h3 style="margin:10px 0 4px 6px;font-weight:600">${sinUbicar} sin destino en el mapa</h3>` : ''}</div>
-    <div class="red-ley vidrio"><span><i class="l-o"></i>Empaques</span><span><i class="l-c"></i>Cruce</span><span><i class="l-d"></i>Destino · tamaño = cargas</span><span><i class="l-r"></i>Ruta activa</span><span><i class="l-t"></i>Camión (late = GPS en vivo; quieto = posición aproximada)</span></div></div>
+    <div class="red-ley vidrio"><span><i class="l-o"></i>Empaques</span><span><i class="l-c"></i>Cruce</span><span><i class="l-d"></i>Destino · tamaño = cargas</span><span><i class="l-r"></i>Ruta activa</span><span><i class="l-t"></i>Camión · late = ubicación real (GPS o recorder) · etiqueta = temperatura</span></div></div>
   <div class="red-bajo">
     <section><h2 class="sec">Destinos ${S.uDest ? `<button class="lib" id="uTodos">ver todos</button>` : ''}</h2>
       <div class="dest-grid">${dest.map(x => `<button class="dest ${S.uDest === x.k ? 'on' : ''} ${x.rojo ? 'rojo' : ''}" data-dest="${x.k}"><b>${x.total}</b><span class="n">${esc(NODOS[x.k].n)}</span>
@@ -1540,9 +1542,13 @@ function vistaUnidades() {
   abiertas.filter(c => enRuta(c) || (c.gps && c.gps.lat)).forEach(c => {
     const k = destinoDe(c), L2 = k && legs[k];
     if (S.uDest && k !== S.uDest) return;
-    let pos = null, vivo = false;
-    if (c.gps && c.gps.lat) {
-      vivo = true; const ll = [c.gps.lat, c.gps.lon];
+    let pos = null, vivo = false, fuente = 'aprox';
+    const ub = c.temp && c.temp.ubic, ubFresca = ub && ub.edadMin !== null && ub.edadMin < 12 * 60;
+    if (c.gps && c.gps.lat && !(ubFresca && c.gps.edadMin > ub.edadMin)) {
+      vivo = true; fuente = 'gps'; const ll = [c.gps.lat, c.gps.lon];
+      pos = {ll, r: L2 ? rumbo(ll, NODOS[k].ll) : 0};
+    } else if (ub && ub.lat) {
+      vivo = ubFresca; fuente = 'robot'; const ll = [ub.lat, ub.lon];
       pos = {ll, r: L2 ? rumbo(ll, NODOS[k].ll) : 0};
     } else if (L2) {
       const n = cuenta[k + c.etapa] = (cuenta[k + c.etapa] || 0) + 1, sep = (n - 1) * .045;
@@ -1553,12 +1559,18 @@ function vistaUnidades() {
       else { const t = sh && en && en > sh ? (ahora - sh) / (en - sh) : .4; pos = enArco(L2.b, Math.max(.12, Math.min(.86, t)) - sep); }
     }
     if (!pos) return;
-    const col = semColor(c);
-    L.marker(pos.ll, {icon: L.divIcon({className: '', html: `<div class="trk ${vivo ? 'vivo' : 'aprox'}" style="--c:${col};--r:${Math.round(pos.r)}deg">${SVG_TRK(col)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20]}), zIndexOffset: 1000, riseOnHover: true})
-      .bindTooltip(`<b>${esc(c.po)}</b> · ${esc(c.cliente)}<br>${esc(c.productor || '')} → ${esc(c.destino || 'sin destino')}<br><span>${esc(d.etapas[c.etapa] || '')} · ${vivo ? '📍 ' + esc(c.gps.donde || 'GPS en vivo') + (c.gps.edadMin != null ? ' · hace ' + edad(c.gps.edadMin) : '') : 'posición aproximada'}${c.entrega ? ' · entrega ' + relativo(c.entrega) : ''}</span>`, {className: 'trk-tip', direction: 'top', offset: [0, -14]})
+    const col = semColor(c), T = c.temp || {}, hayT = T.actual !== null && T.actual !== undefined && T.actual !== '';
+    const tSem = T.sem === 'rojo' ? 'rojo' : T.sem === 'ambar' ? 'ambar' : T.sem === 'verde' ? 'verde' : 'gris';
+    const chip = hayT ? `<span class="tchip ${tSem}">${(+T.actual).toFixed(1)}°</span>` : '';
+    const donde = fuente === 'gps' ? '📍 ' + esc(c.gps.donde || 'GPS') + (c.gps.edadMin != null ? ' · hace ' + edad(c.gps.edadMin) : '')
+      : fuente === 'robot' ? '📍 ' + esc(ub.lugar || 'ubicación del recorder') + (ub.edadMin != null ? ' · hace ' + edad(ub.edadMin) : '') : 'Posición aproximada por etapa';
+    const tLinea = hayT ? `🌡 <b style="font-size:12px;color:${tSem === 'rojo' ? '#ff7a5c' : tSem === 'ambar' ? '#ffb23f' : '#9be15d'}">${(+T.actual).toFixed(1)} °F</b> · ${esc(T.linea1 || '')}${T.regla ? ' · rango ' + esc(T.regla) : ''}`
+      : `🌡 <span>${esc(T.linea1 || 'Sin lectura de temperatura')}</span>`;
+    L.marker(pos.ll, {icon: L.divIcon({className: '', html: `<div class="trk ${vivo ? 'vivo' : 'aprox'}" style="--c:${col};--r:${Math.round(pos.r)}deg">${SVG_TRK(col)}${chip}</div>`, iconSize: [40, 40], iconAnchor: [20, 20]}), zIndexOffset: 1000 + (tSem === 'rojo' ? 200 : 0), riseOnHover: true})
+      .bindTooltip(`<b>${esc(c.po)}</b> · ${esc(c.cliente)}<br>${esc(c.productor || '')} → ${esc(c.destino || 'sin destino')}<br>${tLinea}<br><span>${esc(d.etapas[c.etapa] || '')} · ${donde}${c.entrega ? ' · entrega ' + relativo(c.entrega) : ''}</span>`, {className: 'trk-tip', direction: 'top', offset: [0, -14]})
       .addTo(mapa).on('click', () => abrir(c.id));
   });
-  const pts = [NODOS.bajio.ll].concat(dest.map(x => NODOS[x.k].ll), conGps.map(c => [c.gps.lat, c.gps.lon]));
+  const pts = [NODOS.bajio.ll].concat(dest.map(x => NODOS[x.k].ll), conGps.map(c => c.gps && c.gps.lat ? [c.gps.lat, c.gps.lon] : [c.temp.ubic.lat, c.temp.ubic.lon]));
   const ancho2 = $('#mapa').clientWidth > 900;
   const pad = ancho2 ? {paddingTopLeft: [400, 50], paddingBottomRight: [430, 70]} : {padding: [40, 40]};
   if (S.uDest) mapa.fitBounds([NODOS.bajio.ll, NODOS[S.uDest].ll].concat(lista.filter(c => c.gps && c.gps.lat).map(c => [c.gps.lat, c.gps.lon])), Object.assign({maxZoom: 6}, pad));

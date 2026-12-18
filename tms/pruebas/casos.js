@@ -196,6 +196,19 @@ ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mo
     `PO 6383988041: ${o.f} °F en ${o.lugar}, set point ${o.setPoint} °F, tracker ${o.tracker}; B100 quedó con ${cA.temp.plataforma} ${cA.temp.ref} · ${cA.temp.linea1}`);
 }
 
+// ---------- Ubicación del camión con lo que manda el robot (coordenadas o ciudad) ----------
+{
+  const o1 = ctx.parsearCorreoSeguimiento_('Babia | PO 6383988039 | seguimiento y temperatura', 'PO 6383988039 · 35.2 °F · Ozona, TX · 30.71,-101.20 · 18/12 16:40', new Date(2026, 11, 13, 9, 30));
+  MUNDO.geo = 0;
+  MUNDO.correos = [{id: 's2', asunto: 'Babia | PO B100 | seguimiento y temperatura', cuerpo: 'PO B100 · 34.6 · Ozona, TX Babia · Seguimiento\nset point 34 °F (BOL)', fecha: new Date(2026, 11, 13, 9, 45)},
+    {id: 's3', asunto: 'Babia | PO B100 | seguimiento y temperatura', cuerpo: 'PO B100 · 34.8 · Ozona, TX Babia · Seguimiento', fecha: new Date(2026, 11, 13, 9, 50)}];
+  como('dueno@test'); ctx.leerTemperaturas(); MUNDO.correos = [];
+  const geoVeces = MUNDO.geo;
+  const cA = carga(datos(), 'B100')[0], u = cA.temp.ubic || {};
+  ok('El camión se ubica con las coordenadas o la ciudad que manda el robot', o1.lat === 30.71 && o1.lon === -101.2 && o1.f === 35.2 && /Ozona/.test(o1.lugar) && u.lat === 30.71 && u.lon === -101.2 && /Ozona/.test(u.lugar) && geoVeces <= 2,
+    `coordenadas leídas ${o1.lat},${o1.lon} (${o1.lugar}); B100 en ${u.lugar} ${u.lat},${u.lon}; consultas al mapa: ${geoVeces}`);
+}
+
 // ---------- Robot de facturas (correo a logistics@) y prueba de entrega ----------
 {
   como('jorge@babia.test');
