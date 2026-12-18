@@ -209,6 +209,18 @@ ok('Falla de sincronización visible (no silenciosa)', d12.sync.error, `error mo
     `coordenadas leídas ${o1.lat},${o1.lon} (${o1.lugar}); B100 en ${u.lugar} ${u.lat},${u.lon}; consultas al mapa: ${geoVeces}`);
 }
 
+// ---------- Clave de entrada para todos (además de la cuenta de Google) ----------
+{
+  como('dueno@test'); ctx.ponerClave('Prueba 123');
+  como('jorge@babia.test'); let pide = ''; try { ctx.datos(true); } catch (e) { pide = e.message; }
+  let mala = ''; try { ctx.entrar('otra cosa'); } catch (e) { mala = e.message; }
+  ctx.entrar('prueba123'); let ya = true; try { ctx.datos(true); } catch (e) { ya = false; }
+  const sinHuellaClara = !Object.values(MUNDO.props).some(v => /prueba/i.test(String(v)));
+  como('dueno@test'); ctx.ponerClave('');
+  ok('Clave de entrada: la pide, rechaza la mala, abre con la buena y no guarda la clave en claro', pide === 'CLAVE_REQUERIDA' && mala === 'Clave incorrecta' && ya && sinHuellaClara,
+    `sin clave: ${pide}; mala: ${mala}; con la buena entra: ${ya}; clave en claro guardada: ${!sinHuellaClara}`);
+}
+
 // ---------- Robot de facturas (correo a logistics@) y prueba de entrega ----------
 {
   como('jorge@babia.test');

@@ -30,7 +30,7 @@ function cargar(ctx) {
   const props = MUNDO.props;
   Object.assign(ctx, {
     SpreadsheetApp: {create: n => { const l = new Libro('db' + (++MUNDO.creados)); MUNDO.libros[l.id] = l; return l; }, openById: id => { if (!MUNDO.libros[id]) throw new Error('no existe ' + id); return MUNDO.libros[id]; }},
-    PropertiesService: {getScriptProperties: () => ({getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }})},
+    PropertiesService: {getScriptProperties: () => ({getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }})},
     LockService: {getScriptLock: () => ({tryLock: () => true, waitLock: () => {}, releaseLock: () => {}})},
     Session: {getActiveUser: () => ({getEmail: () => MUNDO.usuario}), getEffectiveUser: () => ({getEmail: () => MUNDO.dueno})},
     CacheService: {getScriptCache: () => ({get: k => MUNDO.cache[k], put: (k, v) => { MUNDO.cache[k] = v; }, remove: k => { delete MUNDO.cache[k]; }})},
@@ -41,7 +41,7 @@ function cargar(ctx) {
     Utilities: {
       formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'), y = d.getFullYear(), M = p(d.getMonth() + 1), D = p(d.getDate()), h = p(d.getHours()), m = p(d.getMinutes()), s = p(d.getSeconds());
         return f.replace("'T'", 'T').replace('yyyy', y).replace('MM', M).replace('dd', D).replace('HH', h).replace('mm', m).replace('ss', s); },
-      getUuid: () => crypto.randomUUID(),
+      getUuid: () => crypto.randomUUID(), DigestAlgorithm: {SHA_256: 'sha256'}, Charset: {UTF_8: 'utf8'}, computeDigest: (a, t) => crypto.createHash('sha256').update(String(t)).digest(),
       newBlob: s => ({getBytes: () => Buffer.from(s), getDataAsString: () => String(s)}), gzip: b => ({getBytes: () => zlib.gzipSync(b.getBytes())}),
       base64Encode: b => Buffer.from(b).toString('base64'), base64Decode: s => Buffer.from(s, 'base64'), newBlob: (b, m, n) => ({bytes: b, mime: m, nombre: n}), ungzip: b => ({getDataAsString: () => zlib.gunzipSync(b.getBytes()).toString()})}
   });

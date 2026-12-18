@@ -570,6 +570,15 @@ body{background:#f2f4f1}
 .marca{gap:12px}.marca .logo{display:inline-flex;align-items:center;height:38px;padding:0 12px;background:#fff;border-radius:11px;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 4px 14px rgba(0,0,0,.3)}
 .marca .logo img{height:25px;width:auto;display:block}.marca .logo b{display:none;color:#435464;font:800 20px var(--disp)}.marca .logo.sin img{display:none}.marca .logo.sin b{display:inline}
 .marca>span:last-child{font-weight:700;color:var(--ten-d)}
+#candado{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 400px at 80% 0%,rgba(155,225,93,.2),transparent 60%),radial-gradient(700px 400px at 0% 100%,rgba(255,122,47,.16),transparent 60%),#0d141a}
+.cand{width:min(400px,100%);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:30px 28px;color:var(--txt-d);display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.cand .logo{align-self:flex-start;background:#fff;border-radius:12px;padding:8px 14px}.cand .logo img{height:30px;display:block}
+.cand h1{margin:10px 0 0;font:800 30px/1.05 var(--disp);letter-spacing:-.03em;color:#fff}.cand p{margin:0 0 8px;color:var(--ten-d);font-size:14px}
+.cand label{font-size:13px;font-weight:700;color:var(--ten-d)}
+.cand input{height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.25);color:#fff;font-size:17px;padding:0 14px}
+.cand input:focus{outline:2px solid var(--neon);border-color:transparent}
+.cand .btn{height:48px;border-radius:12px;font-size:16px;margin-top:6px;background:var(--neon);border-color:var(--neon);color:#10200a;font-weight:800}
+.cErr{min-height:20px;color:#ff9c98;font-weight:700;font-size:14px}
 h2.sec em .lib,h2.sec .lib{color:var(--neon2);text-decoration:none;font-weight:700}h2.sec .lib{color:#2f6b17}
 @media (max-width:760px){.barra{background:var(--tinta)!important}.barra .tabs{background:rgba(15,23,29,.97)!important}.hero{padding:22px 18px;border-radius:20px}.hero .marcador{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.barra .sync::before{animation:none}.carta,.hero .marcador button{transition:none}}
@@ -592,6 +601,7 @@ h2.sec em .lib,h2.sec .lib{color:var(--neon2);text-decoration:none;font-weight:7
     <span class="yo txt" id="yo"></span>
     <button class="btn" id="recargar">Actualizar</button>
     <button class="btn" id="corteBtn">Corte</button>
+    <button class="btn" id="claveBtn" hidden>Clave</button>
     <button class="btn prim" id="nueva" hidden>+ Orden nueva</button>
   </div>
 </header>
@@ -625,7 +635,7 @@ function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.style.displa
 function llamar(fn, ...args) {
   return new Promise((ok, mal) => {
     if (!(window.google && google.script)) return mal(new Error('Sin conexión con el servidor'));
-    google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args);
+    google.script.run.withSuccessHandler(ok).withFailureHandler(e => { if (/CLAVE_REQUERIDA/.test(e && e.message)) pantallaClave(); mal(e); })[fn](...args);
   });
 }
 function cerrarModal() { $('#modal').classList.remove('ver'); S.viaje = null; }
@@ -641,12 +651,37 @@ function recibir(d) {
   $('#yo').textContent = d.usuario.nombre + ' · ' + (ROL[d.usuario.rol] || d.usuario.rol);
   $('#nueva').hidden = !P('capturar');
   $('#tabViajes').hidden = !d.viajes;
+  $('#claveBtn').hidden = !P('admin');
   const s = d.sync || {}, sy = $('#sync');
   if (s.error) { sy.className = 'sync mal'; sy.textContent = 'Falló la lectura del PROGRAMA'; sy.title = s.error + ' (' + s.errorEn + ')'; }
   else { sy.className = 'sync'; sy.textContent = 'PROGRAMA leído ' + (s.ok ? s.ok.slice(11, 16) : '—'); sy.title = s.disparador ? 'Se lee solo cada 5 minutos' : 'Se lee al abrir o actualizar (sin disparador automático)'; }
   pintar(); if (S.abierta) abrir(S.abierta, true); if (S.viaje) abrirViaje(S.viaje, true);
 }
-function fallo(e) { $('#app').innerHTML = '<div class="error">No pude leer la operación: ' + esc(e && e.message || e) + '</div>'; $('#sync').textContent = 'Sin datos'; }
+// Pantalla de clave de entrada (la revisa el servidor; aquí solo se pide)
+function pantallaClave() {
+  if ($('#candado')) return;
+  const d = document.createElement('div'); d.id = 'candado'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'cTit');
+  d.innerHTML = `<form class="cand"><span class="logo"><img src="https://static.wixstatic.com/media/5d9c4f_1d53be684ed24eca80fc9c590e925c37~mv2.png" alt="Babia"></span>
+    <h1 id="cTit">Operación Babia</h1><p>Escribe la clave del equipo para entrar. Se pide una vez cada 30 días.</p>
+    <label for="cIn">Clave</label><input id="cIn" type="password" autocomplete="current-password" required>
+    <button class="btn prim" type="submit">Entrar</button><div class="cErr" id="cErr" role="alert"></div></form>`;
+  document.body.appendChild(d); setTimeout(() => $('#cIn').focus(), 50);
+  d.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const b = d.querySelector('button'); b.disabled = true; b.textContent = 'Revisando…'; $('#cErr').textContent = '';
+    google.script.run.withSuccessHandler(() => { d.remove(); cargar(false); })
+      .withFailureHandler(er => { b.disabled = false; b.textContent = 'Entrar'; $('#cErr').textContent = er && er.message || 'No se pudo revisar la clave'; $('#cIn').select(); }).entrar($('#cIn').value);
+  };
+}
+function cambiarClave() {
+  $('#modalc').innerHTML = `<h2>Clave de entrada</h2><p>${S.datos.usuario.clave ? 'Hay una clave activa. Si la cambias, todos la vuelven a escribir.' : 'Hoy se entra solo con la cuenta de Babia.'} Déjala vacía y guarda para quitarla.</p>
+    <form id="fClave"><label for="nClave">Clave nueva (mínimo 6)</label><input id="nClave" type="password" autocomplete="new-password">
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn prim" type="submit">Guardar</button><button class="btn" type="button" id="cxClave">Cancelar</button></div></form>`;
+  $('#modal').classList.add('ver'); $('#nClave').focus();
+  $('#cxClave').onclick = cerrarModal;
+  $('#fClave').onsubmit = e => { e.preventDefault(); llamar('ponerClave', $('#nClave').value).then(r => { cerrarModal(); toast(r === 'ok' ? 'Clave guardada: el equipo la escribirá al entrar' : 'Clave quitada'); cargar(true); }).catch(er => toast(er.message)); };
+}
+function fallo(e) { if (/CLAVE_REQUERIDA/.test(e && e.message)) { $('#sync').textContent = 'Con clave'; return pantallaClave(); }
+  $('#app').innerHTML = '<div class="error">No pude leer la operación: ' + esc(e && e.message || e) + '</div>'; $('#sync').textContent = 'Sin datos'; }
 function catalogo() {
   if (S.cat) return Promise.resolve(S.cat);
   if (window.CAT) return Promise.resolve(S.cat = window.CAT);
@@ -1673,6 +1708,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.vis
 $('#recargar').onclick = () => { S.cat = null; cargar(true); };
 $('#nueva').onclick = ordenNueva;
 $('#corteBtn').onclick = () => S.datos && corte();
+$('#claveBtn').onclick = () => S.datos && cambiarClave();
 $('#velo').onclick = cerrar;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') cerrarModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#modal').classList.contains('ver')) cerrarModal(); else cerrar(); } });

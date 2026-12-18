@@ -60,7 +60,40 @@ function usuario_() {
 }
 function requiere_(u, permiso) {
   if (!u.p) throw new Error('Sin acceso. Pide al administrador que te dé de alta en la pestaña «usuarios».');
+  if (!desbloqueado_(u.email)) throw new Error('CLAVE_REQUERIDA');
   if (permiso && !u.p[permiso]) throw new Error('Tu rol (' + u.rol + ') no puede hacer este cambio.');
+}
+
+// Clave de entrada, además de la cuenta de Google. Solo se guarda su huella (SHA-256 con sal) en las propiedades
+// del script, nunca la clave. Cada persona la escribe una vez y queda abierta 30 días; si se cambia la clave, todos la vuelven a escribir.
+const CLAVE_DIAS = 30;
+const normClave_ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+const huellaClave_ = (s, sal) => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + '|' + normClave_(s), Utilities.Charset.UTF_8));
+const claveActiva_ = () => !!prop_('CLAVE_HASH');
+function desbloqueado_(email) {
+  if (!claveActiva_()) return true;
+  const [t, ver] = String(prop_('CLAVE_OK|' + email) || '').split('|');
+  return +t > Date.now() && ver === prop_('CLAVE_VER');
+}
+function entrar(clave) {
+  const u = usuario_();
+  if (!u.p) throw new Error('Sin acceso. Pide al administrador que te dé de alta.');
+  if (!claveActiva_()) return 'ok';
+  const c = CacheService.getScriptCache(), k = 'INTENTOS|' + u.email, n = +(c.get(k) || 0);
+  if (n >= 8) throw new Error('Demasiados intentos. Espera 15 minutos.');
+  if (huellaClave_(clave, prop_('CLAVE_SAL')) !== prop_('CLAVE_HASH')) { c.put(k, String(n + 1), 900); throw new Error('Clave incorrecta'); }
+  c.remove(k); setProp_('CLAVE_OK|' + u.email, (Date.now() + CLAVE_DIAS * 864e5) + '|' + prop_('CLAVE_VER'));
+  return 'ok';
+}
+// Solo el administrador. Vacía = quitar la clave.
+function ponerClave(clave) {
+  const u = usuario_(); requiere_(u, 'admin');
+  if (!normClave_(clave)) { ['CLAVE_HASH', 'CLAVE_SAL', 'CLAVE_VER'].forEach(k => PropertiesService.getScriptProperties().deleteProperty(k)); return 'sin clave'; }
+  if (normClave_(clave).length < 6) throw new Error('La clave debe tener al menos 6 letras o números.');
+  const sal = Utilities.getUuid(), ver = String(Date.now());
+  setProp_('CLAVE_SAL', sal); setProp_('CLAVE_HASH', huellaClave_(clave, sal)); setProp_('CLAVE_VER', ver);
+  setProp_('CLAVE_OK|' + u.email, (Date.now() + CLAVE_DIAS * 864e5) + '|' + ver);
+  return 'ok';
 }
 
 /* ---------------- Web ---------------- */
@@ -85,7 +118,7 @@ function datos(forzar) {
   try { const z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(out)).getBytes()); if (z.length < 95000) cache.put(key, z, 240); } catch (e) {}
   return conUsuario_(out, u);
 }
-function conUsuario_(json, u) { const d = JSON.parse(json); d.usuario = {nombre: u.nombre, rol: u.rol, p: u.p}; d.sync = estadoSync_(); return JSON.stringify(d); }
+function conUsuario_(json, u) { const d = JSON.parse(json); d.usuario = {nombre: u.nombre, rol: u.rol, p: u.p, clave: claveActiva_()}; d.sync = estadoSync_(); return JSON.stringify(d); }
 function limpiarCache_() { const c = CacheService.getScriptCache(); Object.keys(ROLES).forEach(n => c.remove('tms2' + n)); }
 
 // Quien no tiene permiso de dinero no recibe compra, venta ni margen; sin «rates» tampoco recibe fletes.
