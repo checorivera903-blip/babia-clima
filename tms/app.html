@@ -434,8 +434,8 @@ html,body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoo
 .red-ley{position:absolute;left:18px;bottom:18px;z-index:600;display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 14px;font-size:12px;font-weight:600;color:#9fb0bb;border-radius:12px}
 .red-ley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .red-ley .l-o{background:#ff7a2f;box-shadow:0 0 8px #ff7a2f}.red-ley .l-c{background:#fff}.red-ley .l-d{background:#9be15d;box-shadow:0 0 8px #9be15d}.red-ley .l-r{width:22px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#d9ff9e)}
-.ruta-glow{filter:blur(5px)}
-.ruta{filter:drop-shadow(0 0 3px rgba(155,225,93,.55))}
+.red path.ruta-glow{filter:blur(5px)}
+.red path.ruta{filter:drop-shadow(0 0 3px rgba(155,225,93,.55))}
 .dibuja{stroke-dasharray:100;stroke-dashoffset:100;animation:dibuja 1.6s cubic-bezier(.6,.1,.2,1) forwards}
 .cometa{stroke-dasharray:1.2 23.8;animation:cometa 2.6s linear infinite;filter:drop-shadow(0 0 4px #e8ffc9)}
 @keyframes dibuja{to{stroke-dashoffset:0}}
@@ -451,19 +451,28 @@ html,body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoo
 .nodo b{display:block;font:800 12.5px var(--disp);color:#fff}.nodo small{font-size:10.5px;color:#9fb0bb;font-weight:600}
 .nodo small em{font-style:normal;color:#ff7a5c}
 .nodo.origen .pt{width:22px;height:22px;background:#ff7a2f;box-shadow:0 0 0 4px rgba(255,122,47,.25),0 0 24px #ff7a2f}
-.nodo.origen .pt::before,.nodo.origen .pt::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ff7a2f;animation:onda 2.4s ease-out infinite}
+.nodo.origen .pt::before,.nodo.origen .pt::after{content:"";position:absolute;inset:0;border-radius:50%;--o:255,122,47;animation:anillo 2.4s ease-out infinite}
 .nodo.origen .pt::after{animation-delay:1.2s}
 .nodo.origen b{font-size:14px}
 .nodo.cruce .pt{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 12px rgba(255,255,255,.6)}
 .nodo.destino{cursor:pointer}
 .nodo.destino .pt{width:var(--s);height:var(--s);background:radial-gradient(circle at 35% 30%,#e2ffb9,#9be15d 45%,#5aa52f);box-shadow:0 0 0 3px rgba(155,225,93,.18),0 0 22px rgba(155,225,93,.65)}
-.nodo.destino.alerta .pt::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #ff7a5c;animation:onda2 2.2s ease-out infinite}
-@keyframes onda2{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
+.nodo.destino.urge .pt::after{content:"";position:absolute;inset:0;border-radius:50%;--o:255,122,92;animation:anillo 2.2s ease-out infinite}
+@keyframes anillo{0%{box-shadow:0 0 0 0 rgba(var(--o),.75)}100%{box-shadow:0 0 0 14px rgba(var(--o),0)}}
 .nodo.destino:hover .et,.nodo.destino.on .et{border-color:#9be15d;box-shadow:0 0 0 1px #9be15d}
 .nodo.destino.on .pt{box-shadow:0 0 0 4px #fff,0 0 30px #9be15d}
+.trk{position:relative;width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
+.trk svg{width:18px;height:40px;transform:rotate(var(--r));filter:drop-shadow(0 0 6px var(--c)) drop-shadow(0 2px 3px rgba(0,0,0,.6));transition:transform .3s}
+.trk.aprox svg{opacity:.82}
+.trk.vivo::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;--o:155,225,93;animation:anillo 2s ease-out infinite}
+.trk:hover svg{filter:drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 2px #fff)}
+.leaflet-tooltip.trk-tip{background:rgba(14,21,27,.92);color:#e9f0f3;border:1px solid rgba(255,255,255,.1);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4);padding:7px 10px;font:600 12px/1.35 var(--cuerpo,system-ui)}
+.leaflet-tooltip.trk-tip::before{display:none}
+.trk-tip b{font:800 13px var(--disp);color:#fff}.trk-tip span{color:#9fb0bb}
+.red-ley .l-t{width:8px;height:16px;border-radius:2px;background:linear-gradient(#9be15d 0 30%,#e8f1f5 30%)}
 .camion{position:relative;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px rgba(14,21,27,.9),0 0 14px var(--c)}
-.camion::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);animation:onda 2s ease-out infinite}
-@media (prefers-reduced-motion:reduce){.dibuja{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.cometa{display:none}.nodo .pt::before,.nodo .pt::after,.camion::after,.hud .vivo i{animation:none}.rank .bar i{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.dibuja{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.cometa{display:none}.nodo .pt::before,.nodo .pt::after,.camion::after,.trk.vivo::before,.hud .vivo i{animation:none}.rank .bar i{animation:none}}
 @media (max-width:900px){.rank{display:none}.hud{padding:14px}.hud-n b{font-size:24px}.red #mapa{height:78vh}}
 .red-bajo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
 .red-bajo .u-lista{max-height:560px;box-shadow:var(--sombra);border:0}
@@ -1455,6 +1464,12 @@ function capasNoche(m) {
 function colorU(c) { const s = (c.gps && c.gps.sem || '').toLowerCase(); return /atender/.test(s) ? '#e0452f' : /vigilar|carga/.test(s) ? '#d98a00' : '#1f9d55'; }
 function iconoNoche(c) { return L.divIcon({className: '', html: `<div class="camion" style="--c:${colorU(c)}" title="${esc(c.po + ' · ' + (c.gps.donde || ''))}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7]}); }
 function icono(c) { return L.divIcon({className: '', html: `<div class="camion" style="--c:${colorU(c)}" title="${esc(c.po + ' · ' + (c.gps.donde || ''))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2 6h12v9H2zM14 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2" fill="currentColor"/><circle cx="17" cy="17" r="2" fill="currentColor"/></svg></div>`, iconSize: [26, 26], iconAnchor: [13, 13]}); }
+// Camioncito visto desde arriba (apunta al norte; se gira con el rumbo)
+const SVG_TRK = c => `<svg viewBox="0 0 15 34" aria-hidden="true"><rect x="1.5" y="9" width="12" height="24" rx="2" fill="#e9f1f5"/><rect x="1.5" y="9" width="12" height="24" rx="2" fill="none" stroke="rgba(0,0,0,.25)"/><path d="M4 13h7M4 17h7M4 21h7M4 25h7M4 29h7" stroke="#b9c7cf" stroke-width=".8"/><rect x="2.5" y="1" width="10" height="7.2" rx="3" fill="${c}"/><rect x="4" y="2.2" width="7" height="2.4" rx="1" fill="rgba(10,16,20,.65)"/></svg>`;
+const rumbo = (a, b) => { const p = L.CRS.EPSG3857.latLngToPoint(L.latLng(a), 0), q = L.CRS.EPSG3857.latLngToPoint(L.latLng(b), 0); return Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / Math.PI; };
+function enArco(P, t) { const f = Math.max(0, Math.min(1, t)) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), u = f - i; return {ll: [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u], r: rumbo(P[i], P[i + 1])}; }
+const fechaMs = f => f ? new Date(f.slice(0, 10) + 'T08:00:00').getTime() : null;
+const semColor = c => c.gps && c.gps.sem ? colorU(c) : c.sem === 'rojo' ? '#ff6b57' : c.sem === 'amarillo' ? '#ffb23f' : '#9be15d';
 function vistaUnidades() {
   const d = S.datos;
   const abiertas = d.cargas.filter(c => !c.cerrada && !c.vieja && (!S.uCli || c.cliente === S.uCli));
@@ -1475,7 +1490,7 @@ function vistaUnidades() {
       <div class="hud-n"><div class="g"><b>${nRuta}</b><span>camiones en ruta</span></div><div class="${nRojo ? 'r' : ''}"><b>${nRojo}</b><span>por atender</span></div><div><b>${conGps.length}</b><span>con GPS en vivo</span></div></div></div>
     <div class="rank vidrio"><h3>Cargas abiertas por destino</h3>${dest.map(x => `<button data-dest="${x.k}" class="${S.uDest === x.k ? 'on' : ''}" aria-pressed="${S.uDest === x.k}"><span class="nm">${esc(NODOS[x.k].n)}</span><span class="ct">${x.total}${x.rojo ? `<em>${x.rojo}!</em>` : ''}</span><span class="bar"><i style="width:${Math.round(100 * x.total / max)}%"></i></span></button>`).join('')}
       ${sinUbicar ? `<h3 style="margin:10px 0 4px 6px;font-weight:600">${sinUbicar} sin destino en el mapa</h3>` : ''}</div>
-    <div class="red-ley vidrio"><span><i class="l-o"></i>Empaques</span><span><i class="l-c"></i>Cruce</span><span><i class="l-d"></i>Destino · tamaño = cargas</span><span><i class="l-r"></i>Camiones en camino</span></div></div>
+    <div class="red-ley vidrio"><span><i class="l-o"></i>Empaques</span><span><i class="l-c"></i>Cruce</span><span><i class="l-d"></i>Destino · tamaño = cargas</span><span><i class="l-r"></i>Ruta activa</span><span><i class="l-t"></i>Camión (late = GPS en vivo; quieto = posición aproximada)</span></div></div>
   <div class="red-bajo">
     <section><h2 class="sec">Destinos ${S.uDest ? `<button class="lib" id="uTodos">ver todos</button>` : ''}</h2>
       <div class="dest-grid">${dest.map(x => `<button class="dest ${S.uDest === x.k ? 'on' : ''} ${x.rojo ? 'rojo' : ''}" data-dest="${x.k}"><b>${x.total}</b><span class="n">${esc(NODOS[x.k].n)}</span>
@@ -1505,9 +1520,10 @@ function vistaUnidades() {
     if (animar) [l].forEach(c => c.getElement().style.animationDelay = retraso + 's');
     if (x.ruta) { const c = conLargo(L.polyline(P, {color: '#f4ffe6', weight: ancho(x.total) + 1.5, opacity: 1, lineCap: 'round', interactive: false}).addTo(mapa), 'cometa'); c.getElement().style.animationDelay = (animar ? 1.6 + retraso : 0) - Math.random() * 2.6 + 's'; c.getElement().style.animationDuration = (2 + 3 * Math.random()).toFixed(2) + 's'; }
   };
-  const usados = new Set(), hechos = new Set();
+  const usados = new Set(), hechos = new Set(), legs = {};
   dest.forEach((x, i) => {
     const N = NODOS[x.k], cruce = N.cam ? 'hidalgo' : N.directo ? null : 'pharr', curva = (i % 2 ? .2 : -.2);
+    legs[x.k] = cruce ? {a: arco(NODOS.bajio.ll, NODOS[cruce].ll, 0), b: arco(NODOS[cruce].ll, N.ll, curva)} : {a: null, b: arco(NODOS.bajio.ll, N.ll, curva)};
     if (cruce) { usados.add(cruce); if (!hechos.has(cruce)) { hechos.add(cruce); const tot = dest.filter(y => (NODOS[y.k].cam ? 'hidalgo' : NODOS[y.k].directo ? null : 'pharr') === cruce); tramo(NODOS.bajio.ll, NODOS[cruce].ll, {k: S.uDest && tot.some(y => y.k === S.uDest) ? S.uDest : cruce, total: tot.reduce((n, y) => n + y.total, 0), ruta: tot.reduce((n, y) => n + y.ruta, 0)}, 0, 0); } tramo(NODOS[cruce].ll, N.ll, x, curva, .7 + i * .06); }
     else tramo(NODOS.bajio.ll, N.ll, x, curva, .2);
   });
@@ -1517,10 +1533,31 @@ function vistaUnidades() {
   nodo(NODOS.bajio.ll, `<span class="pt"></span><div class="et"><b>${NODOS.bajio.n}</b><small>${NODOS.bajio.sub}</small></div>`, 'origen izq', 500);
   usados.forEach(k => nodo(NODOS[k].ll, `<span class="pt"></span><div class="et"><b>${NODOS[k].n}</b><small>${NODOS[k].sub}</small></div>`, 'cruce' + lado(NODOS[k]), 400));
   dest.forEach(x => nodo(NODOS[x.k].ll, `<span class="pt" style="--s:${Math.round(18 + 18 * Math.sqrt(x.total / max))}px">${x.total}</span><div class="et"><b>${esc(NODOS[x.k].n)}</b><small>${x.ruta ? x.ruta + ' en ruta' : 'programadas'}${x.rojo ? ` · <em>${x.rojo} por atender</em>` : ''}</small></div>`,
-    'destino' + lado(NODOS[x.k]) + (x.rojo ? ' alerta' : '') + (S.uDest === x.k ? ' on' : ''), 600 + x.total)
+    'destino' + lado(NODOS[x.k]) + (x.rojo ? ' urge' : '') + (S.uDest === x.k ? ' on' : ''), 600 + x.total)
     .on('click', () => { S.uDest = S.uDest === x.k ? '' : x.k; S.uAnim = 0; vistaUnidades(); }));
-  // Camiones con GPS
-  conGps.forEach(c => L.marker([c.gps.lat, c.gps.lon], {icon: iconoNoche(c), zIndexOffset: 1000}).addTo(mapa).on('click', () => abrir(c.id)));
+  // Camiones: con GPS van donde reporta; sin GPS, en su tramo según la etapa y las fechas (posición aproximada)
+  const ahora = Date.now(), cuenta = {};
+  abiertas.filter(c => enRuta(c) || (c.gps && c.gps.lat)).forEach(c => {
+    const k = destinoDe(c), L2 = k && legs[k];
+    if (S.uDest && k !== S.uDest) return;
+    let pos = null, vivo = false;
+    if (c.gps && c.gps.lat) {
+      vivo = true; const ll = [c.gps.lat, c.gps.lon];
+      pos = {ll, r: L2 ? rumbo(ll, NODOS[k].ll) : 0};
+    } else if (L2) {
+      const n = cuenta[k + c.etapa] = (cuenta[k + c.etapa] || 0) + 1, sep = (n - 1) * .045;
+      const sh = fechaMs(c.ship), en = fechaMs(c.entrega);
+      if (c.etapa === 2 && L2.a) pos = enArco(L2.a, Math.min(.88, .25 + (sh ? (ahora - sh) / 864e5 * .3 : .3)) - sep);
+      else if (c.etapa === 3 && L2.a) pos = enArco(L2.b, .04 + sep);
+      else if (c.etapa === 5) pos = enArco(L2.b, .95 - sep);
+      else { const t = sh && en && en > sh ? (ahora - sh) / (en - sh) : .4; pos = enArco(L2.b, Math.max(.12, Math.min(.86, t)) - sep); }
+    }
+    if (!pos) return;
+    const col = semColor(c);
+    L.marker(pos.ll, {icon: L.divIcon({className: '', html: `<div class="trk ${vivo ? 'vivo' : 'aprox'}" style="--c:${col};--r:${Math.round(pos.r)}deg">${SVG_TRK(col)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20]}), zIndexOffset: 1000, riseOnHover: true})
+      .bindTooltip(`<b>${esc(c.po)}</b> · ${esc(c.cliente)}<br>${esc(c.productor || '')} → ${esc(c.destino || 'sin destino')}<br><span>${esc(d.etapas[c.etapa] || '')} · ${vivo ? '📍 ' + esc(c.gps.donde || 'GPS en vivo') + (c.gps.edadMin != null ? ' · hace ' + edad(c.gps.edadMin) : '') : 'posición aproximada'}${c.entrega ? ' · entrega ' + relativo(c.entrega) : ''}</span>`, {className: 'trk-tip', direction: 'top', offset: [0, -14]})
+      .addTo(mapa).on('click', () => abrir(c.id));
+  });
   const pts = [NODOS.bajio.ll].concat(dest.map(x => NODOS[x.k].ll), conGps.map(c => [c.gps.lat, c.gps.lon]));
   const ancho2 = $('#mapa').clientWidth > 900;
   const pad = ancho2 ? {paddingTopLeft: [400, 50], paddingBottomRight: [430, 70]} : {padding: [40, 40]};
