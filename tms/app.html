@@ -485,6 +485,91 @@ html,body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoo
 .dest.on{box-shadow:0 0 0 2px #79c050,var(--sombra)}.dest:hover{background:#fafcf8}
 .dest.vacia{opacity:.8;cursor:default}.dest.vacia b{color:var(--tenue)}
 @media (max-width:900px){.red-bajo{grid-template-columns:1fr}.red #mapa{height:60vh}.red-cifras{display:none}}
+
+/* ===== Babia 2.0: barra y portada oscuras (como el mapa), contenido claro y fácil de leer ===== */
+:root{--tinta:#0f171d;--tinta2:#17222b;--neon:#9be15d;--neon2:#c6f59a;--txt-d:#e9f0f3;--ten-d:#9fb0bb;--rojo-t:#b42318;--rojo-f:#fdecea;--amb-t:#9a5b00;--amb-f:#fff3dc;--ok-t:#2f6b17;--ok-f:#e9f6df}
+body{background:#f2f4f1}
+.barra{background:var(--tinta)!important;box-shadow:0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(10,16,20,.18);border:0;height:62px}
+.marca{color:#fff}.marca span{color:var(--ten-d)}
+.tabs{background:rgba(255,255,255,.05);padding:4px;border-radius:12px;gap:2px}
+.tabs button{color:var(--ten-d);padding:7px 14px;border-radius:9px;font-weight:700;font-size:14px;transition:background .15s,color .15s}
+.tabs button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tabs button[aria-current="page"]{background:var(--neon)!important;color:#10200a!important;box-shadow:0 0 18px rgba(155,225,93,.35)!important}
+.tabs button:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+.barra .sync{background:rgba(155,225,93,.1);border:1px solid rgba(155,225,93,.25);color:var(--neon2);display:inline-flex;align-items:center;gap:7px;font-weight:700}
+.barra .sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--neon);box-shadow:0 0 0 0 rgba(155,225,93,.6);animation:latido 1.8s infinite}
+.barra .sync.mal{background:rgba(229,72,77,.12);border-color:rgba(229,72,77,.4);color:#ff9c98}.barra .sync.mal::before{background:#ff6b6b;animation:none}
+.barra .yo{color:var(--ten-d);border-color:rgba(255,255,255,.1)!important}
+.barra .btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:var(--txt-d)}
+.barra .btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.barra .btn.prim{background:var(--neon);border-color:var(--neon);color:#10200a;font-weight:800}
+/* Portada de Hoy */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:30px 30px 26px;margin:4px 0 30px;color:var(--txt-d);
+  background:radial-gradient(900px 300px at 85% -20%,rgba(155,225,93,.22),transparent 60%),radial-gradient(600px 260px at -10% 120%,rgba(255,122,47,.16),transparent 60%),linear-gradient(160deg,#16222b,#0d141a);box-shadow:0 20px 50px rgba(14,21,27,.22)}
+.hero .hoy-cab{margin:0 0 24px}
+.hero .hoy-cab h1{color:#fff;font-size:clamp(34px,4.6vw,58px)}
+.hero .hoy-cab p{color:var(--ten-d)}
+.hero .hoy-cab .lib{color:var(--neon2)}
+.hero .marcador{background:transparent!important;border:0;box-shadow:none!important;gap:12px;margin:0;overflow:visible}
+.hero .marcador button{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 20px 16px;color:var(--txt-d);transition:transform .15s,background .15s,border-color .15s}
+.hero .marcador button:hover{background:rgba(255,255,255,.09);transform:translateY(-2px)}
+.hero .marcador button[aria-pressed="true"]{background:rgba(255,255,255,.12);border-color:currentColor;box-shadow:none}
+.hero .marcador b{font-variant-numeric:tabular-nums;color:#fff}
+.hero .marcador span{color:var(--ten-d)}
+.hero .marcador .rojo{color:#ff7a6e}.hero .marcador .rojo b{color:#ff8a7e;text-shadow:0 0 24px rgba(255,107,94,.45)}
+.hero .marcador .ambar{color:#ffc061}.hero .marcador .ambar b{color:#ffc061;text-shadow:0 0 24px rgba(255,178,63,.35)}
+.hero .marcador .hielo{color:#7fd8ff}.hero .marcador .hielo b{color:#8fdcff;text-shadow:0 0 24px rgba(127,216,255,.35)}
+.hero .marcador .cero b{color:#4a5a63}
+.hero .marcador button::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:currentColor;opacity:.55}
+.hero .marcador button:not(.rojo):not(.ambar):not(.hielo)::after{background:var(--neon)}
+/* Secciones */
+.bloque header h2,h2.sec{font:800 22px var(--disp);letter-spacing:-.02em;color:#17222b}
+.bloque header em,h2.sec em{font-style:normal;font:800 13px var(--disp);background:#17222b;color:var(--neon2);padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:3px}
+/* Tarjetas: blancas con orilla de color, el problema en grande */
+.carta{background:#fff!important;border:1px solid #e4e9e5!important;border-left:5px solid #cfd8cf!important;border-radius:18px;box-shadow:0 1px 2px rgba(15,23,29,.04),0 10px 30px rgba(15,23,29,.06);transition:transform .15s,box-shadow .15s}
+.carta:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,29,.05),0 18px 40px rgba(15,23,29,.1)}
+.carta.rojo{border-left-color:#e5484d!important}.carta.ambar{border-left-color:#f5a524!important}.carta.verde{border-left-color:#46a758!important}
+.carta .po{font-size:22px;font-variant-numeric:tabular-nums;color:#0f171d}
+.carta .que{font-size:16.5px;line-height:1.3}
+.carta .que.rojo{color:var(--rojo-t)!important}.carta .que.ambar{color:var(--amb-t)!important}
+.carta .hacer{background:#f5f7f4;border-radius:10px;padding:8px 10px;font-size:13.5px}
+.sello{font:800 12px var(--disp);padding:5px 10px;border-radius:999px}
+.sello.rojo{background:var(--rojo-f)!important;color:var(--rojo-t)!important}.sello.ambar{background:var(--amb-f)!important;color:var(--amb-t)!important}.sello.verde{background:var(--ok-f)!important;color:var(--ok-t)!important}
+.carta .pie .btn{border-radius:12px;font-weight:800;height:42px}
+.btn.paso{background:#17222b!important;border-color:#17222b!important;color:var(--neon2)!important}
+.btn.paso:hover{box-shadow:0 0 0 3px rgba(155,225,93,.35)}
+.btn.paso.confirma{background:var(--naranja)!important;border-color:var(--naranja)!important;color:#fff!important}
+/* Avisos en Tablero y Cargas */
+.alerta{background:#fff!important;border:1px solid #f1d3d0!important;border-left:5px solid #e5484d!important;box-shadow:0 8px 24px rgba(15,23,29,.05)}
+.alerta .que{color:var(--rojo-t)}
+/* Filtros y pestañas */
+.chip{background:#fff;border:1px solid #e1e7e2;color:#4b5a63;font-weight:700;border-radius:999px;transition:background .15s,border-color .15s}
+.chip:hover{border-color:#b9c7bd}
+.chip[aria-pressed="true"]{background:#17222b!important;border-color:#17222b!important;color:var(--neon2)!important}
+.seg-tabs{background:#fff;border-radius:16px;padding:5px;display:inline-flex;box-shadow:0 1px 2px rgba(15,23,29,.04),0 8px 24px rgba(15,23,29,.06)}
+.seg-tabs button{border:0!important;background:transparent;border-radius:12px;padding:10px 18px;color:#4b5a63}
+.seg-tabs button[aria-pressed="true"]{background:#17222b!important;color:#fff!important}
+.seg-tabs button[aria-pressed="true"] b{color:var(--neon)}
+.seg-dia{display:flex;align-items:center;gap:10px;color:#17222b!important;font-size:15px;margin-top:26px}
+.seg-dia::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--neon);box-shadow:0 0 0 4px rgba(155,225,93,.2)}
+/* Tablas */
+.tabla-w{border-radius:16px!important;border:1px solid #e6ebe7!important}
+.tabla-w th{background:#f7f9f6;color:#5f6f79;font-size:12px;font-weight:700;position:sticky;top:0;z-index:1}
+.tabla-w tbody tr{transition:background .12s}.tabla-w tbody tr:hover{background:#f6faf2}
+.tabla-w td{font-size:14px}
+.seg .falta,.tabla-w .falta{display:inline-block;background:var(--rojo-f);color:var(--rojo-t);padding:3px 8px;border-radius:7px;font-size:12px;font-weight:800;letter-spacing:.01em}
+/* Tablero: color por etapa arriba de cada columna */
+.col{border-radius:18px!important;border:1px solid #e6ebe7!important;box-shadow:0 8px 24px rgba(15,23,29,.05);overflow:hidden}
+.col header{border-top:4px solid #cfd8cf;background:#fbfcfa}
+.col:nth-child(1) header{border-top-color:#9aa6ad}.col:nth-child(2) header{border-top-color:#ff7a2f}.col:nth-child(3) header{border-top-color:#f5a524}
+.col:nth-child(4) header{border-top-color:#2c6a93}.col:nth-child(5) header{border-top-color:#7fc4e8}.col:nth-child(6) header{border-top-color:#79c050}.col:nth-child(7) header{border-top-color:#2f6b17}
+.col header span{background:#17222b;color:var(--neon2);font-size:14px;padding:2px 10px;border-radius:999px}
+/* Cifras pequeñas de encabezado (Tablero, Cargas, Programa) */
+.cifra{border-radius:16px!important;border:1px solid #e6ebe7!important}
+.cifra b{font-variant-numeric:tabular-nums}
+h2.sec em .lib,h2.sec .lib{color:var(--neon2);text-decoration:none;font-weight:700}h2.sec .lib{color:#2f6b17}
+@media (max-width:760px){.barra{background:var(--tinta)!important}.barra .tabs{background:rgba(15,23,29,.97)!important}.hero{padding:22px 18px;border-radius:20px}.hero .marcador{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){.barra .sync::before{animation:none}.carta,.hero .marcador button{transition:none}}
 </style>
 </head>
 <body>
@@ -723,13 +808,15 @@ function vistaHoy() {
       <div><b>${esc(c.po)}</b><br><span>${esc(c.cliente)} · ${esc(c.productor || '')}</span></div><div class="s3"><span>${ruta(c)}</span></div>
       <div><span>Sale</span> <b>${relativo(c.ship)}</b></div><div>${c.carrierMX || !c.pideMX ? `<span>${esc(c.carrierMX || 'carga en EUA')}</span>` : '<span class="falta">sin carrier</span>'}</div></button>`).join('')}</div></section>`;
   } else cuerpo = `<section class="bloque">${mazo(lista) || '<div class="tranquilo">Nada aquí por ahora.</div>'}</section>`;
-  $('#app').innerHTML = `<section class="hoy-cab"><div><h1>${esc(saludo)}</h1><p>${esc(fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1))} · ${vivas.length} cargas abiertas${viejas ? ` · <button class="lib" data-ir="cargas">${viejas} con más de 10 días</button>` : ''}</p></div></section>
-    <div class="marcador" role="group" aria-label="Resumen">${cif('atender', atender.length, 'Atender', 'rojo')}${cif('vigilar', vigilar.length, 'Vigilar', 'ambar')}${cif('ruta', ruta_.length, 'En ruta', 'hielo')}${cif('salen', salen.length, 'Salen hoy y mañana', '')}</div>
+  $('#app').innerHTML = `<section class="hero"><section class="hoy-cab"><div><h1>${esc(saludo)}</h1><p>${esc(fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1))} · ${vivas.length} cargas abiertas${viejas ? ` · <button class="lib" data-ir="cargas">${viejas} con más de 10 días</button>` : ''}</p></div></section>
+    <div class="marcador" role="group" aria-label="Resumen">${cif('atender', atender.length, 'Atender', 'rojo')}${cif('vigilar', vigilar.length, 'Vigilar', 'ambar')}${cif('ruta', ruta_.length, 'En ruta', 'hielo')}${cif('salen', salen.length, 'Salen hoy y mañana', '')}</div></section>
     ${cuerpo}${bandejaSinPO()}`;
   document.querySelectorAll('[data-hf]').forEach(b => b.onclick = () => { S.hoyF = S.hoyF === b.dataset.hf ? 'pend' : b.dataset.hf; S.hoyMas = false; vistaHoy(); });
   document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrir(b.dataset.id));
   document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { S.vista = b.dataset.ir; pintar(); });
   if ($('#hoyMas')) $('#hoyMas').onclick = () => { S.hoyMas = true; vistaHoy(); };
+  // Las cifras cuentan hacia arriba solo la primera vez que se abre
+  if (!S.contado && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.contado = 1; document.querySelectorAll('.marcador b').forEach(b => { const fin = +b.textContent || 0, t0 = performance.now(); const paso = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }); }
   // Un toque marca el paso; pide confirmar con un segundo toque para evitar errores
   document.querySelectorAll('[data-paso]').forEach(b => b.onclick = () => {
     const c = S.datos.cargas.find(x => x.id === b.dataset.c), p = b.dataset.paso;
