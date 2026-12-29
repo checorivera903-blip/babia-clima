@@ -1,242 +1,242 @@
 {
- "fecha": "2026-12-21",
- "actualizado": "2026-12-29T04:02Z",
+ "fecha": "2026-12-28",
+ "actualizado": "2026-12-29T23:44Z",
  "fuente": "USDA AMS Specialty Crops Market News · National Shipping Point Trends (FVWTRDS)",
  "productos": {
   "brocoli": [
    {
     "origen": "MEXICO CROSSINGS THROUGH TEXAS",
-    "mov": "103-79-65",
-    "trading": "Moderate",
-    "precios": "Slightly Higher",
-    "detalle": "20 pound cartons loose Crown Cut Short Trim mostly 17.00-18.00",
-    "central": 17.5
-   },
-   {
-    "origen": "WESTERN ARIZONA",
-    "mov": "48-59*-42",
+    "mov": "79-65-68",
     "trading": "early Moderate, late Fairly Active",
     "precios": "Much Higher",
-    "detalle": "Cartons bunched 14s mostly 21.45-24.25, 18s mostly 21.95-24.75; 20 pound cartons loose Crown Cut mostly 23.95-26.25, Short Trim mostly 24.95-27.25. Wide range in price",
-    "central": 22.85
+    "detalle": "20 pound cartons loose Crown Cut Short Trim mostly 21.00-23.00",
+    "central": 22.0
    },
    {
     "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
-    "mov": "7-30-28",
-    "trading": "early Moderate, late Active",
+    "mov": "30-28-34",
+    "trading": "Active",
+    "precios": "Higher",
+    "detalle": "Cartons bunched 14s mostly 27.00-30.00. 20 lb cartons loose Crown Cut 29.95-32.95",
+    "central": 28.5
+   },
+   {
+    "origen": "WESTERN ARIZONA",
+    "mov": "59-42-25",
+    "trading": "early Fairly Active, late Very Active",
     "precios": "Much Higher",
-    "detalle": "cartons bunched 14s mostly 23.00-25.00. 20 lb cartons loose Crown Cut 25.95-27.95",
-    "central": 24.0
+    "detalle": "Cartons bunched 14s mostly 28.95-31.95, 18s mostly 30.95-31.95; 20 pound cartons loose Crown Cut mostly 30.95-33.95, Short Trim mostly 31.95-33.95. Wide range in price",
+    "central": 30.45
    },
    {
     "origen": "SANTA MARIA CALIFORNIA",
-    "mov": "26-29-27",
+    "mov": "29-27-12",
     "trading": "Moderate",
     "precios": "Higher",
-    "detalle": "Cartons bunched 14s mostly 13.55-15.55, 20 pound loose Crown Cut and short trim mostly 23.55-25.55",
-    "central": 14.55
+    "detalle": "Cartons bunched 14s mostly 48.55-20.85, 20 pound loose Crown Cut and short trim mostly 29.55-31.55",
+    "central": 34.7
    }
   ],
   "repollo": [
    {
     "origen": "MEXICO CROSSINGS THROUGH TEXAS",
-    "mov": "18-26-18",
-    "trading": "early Moderate, late Fairly Slow",
-    "precios": "Slightly Lower",
+    "mov": "26-18-15",
+    "trading": "early Fairly Slow, late Moderate",
+    "precios": "Generally Unchanged",
     "detalle": "Round Green Type 50 pound medium cartons mostly 15.00-16.00, 50 pound sacks mostly 9.00-10.00",
     "central": 15.5
    },
    {
-    "origen": "SAN ANTONIO-WINTER GARDEN-LAREDO DISTRICT TEXAS",
-    "mov": "11-12-14",
-    "trading": "early Moderate, late Slow",
-    "precios": "Lower",
-    "detalle": "Round Green Type 50 pound medium cartons mostly 13.00-14.00",
-    "central": 13.5
+    "origen": "LOWER RIO GRANDE VALLEY, TEXAS",
+    "mov": "4-11-7",
+    "trading": "early Fairly Slow, late Moderate",
+    "precios": "Slightly Higher",
+    "detalle": "Round Green Type 50 pound medium cartons mostly 14.00-15.00",
+    "central": 14.5
    },
    {
     "origen": "NORTH, CENTRAL AND SOUTH FLORIDA",
-    "mov": "3-23*-12",
-    "trading": "early Moderate, late Fairly Slow",
-    "precios": "Lower",
-    "detalle": "Round Green Type 50 pound medium cartons mostly 14.00",
-    "central": 14.0
+    "mov": "23-12-7",
+    "trading": "",
+    "precios": "",
+    "detalle": "Light harvest has begun. Expect sufficient number of shippers for first F.O.B. report within 7 days",
+    "central": null
    },
    {
     "origen": "NEW YORK",
-    "mov": "31-20-11",
+    "mov": "20-11-5",
     "trading": "",
     "precios": "",
     "detalle": "",
     "central": null
    },
    {
+    "origen": "SAN ANTONIO-WINTER GARDEN-LAREDO DISTRICT TEXAS",
+    "mov": "12-14-5",
+    "trading": "early Slow, late Moderate",
+    "precios": "Slightly Higher",
+    "detalle": "Round Green Type 50 pound medium cartons mostly 14.00",
+    "central": 14.0
+   },
+   {
     "origen": "SOUTH GEORGIA",
-    "mov": "19-19-10",
+    "mov": "19-10-5",
     "trading": "Fairly Slow",
-    "precios": "Slightly Lower",
-    "detalle": "Includes palletizing and precooling. 1 3/4 bushel crates and 50 pound cartons Round Green medium mostly 12.35. Wide range in quality. IMPERIAL/COACHELLA/PALO VERDE VALLEYS CA, CENTRAL/W AZ, MX CROSSINGS THROUGH CALEXICO CA/SAN LUIS AZ Shipments 35-46- 39---- C",
+    "precios": "Generally Unchanged",
+    "detalle": "Includes palletizing and precooling. 1 3/4 bushel crates and 50 pound cartons Round Green medium mostly 12.35. Wide range in quality. IMPERIAL/COACHELLA/PALO VERDE VALLEYS CA, CENTRAL/W AZ, MX CROSSINGS THROUGH CALEXICO CA/SAN LUIS AZ Shipments 46-39- 41---- C",
     "central": 12.35
    }
   ],
   "zanahoria": [
    {
     "origen": "MEXICO CROSSINGS THROUGH TEXAS",
-    "mov": "53-53-47",
-    "trading": "early Moderate, late Fairly Slow",
+    "mov": "53-47-33",
+    "trading": "Fairly Slow",
     "precios": "Generally Unchanged",
     "detalle": "50 lb sacks loose jumbo mostly 9.00-10.00",
     "central": 9.5
    },
    {
     "origen": "PORTS OF ENTRY SOUTH FLORIDA",
-    "mov": "4-4-3",
+    "mov": "4-3-3",
     "trading": "Active",
-    "precios": "Higher",
-    "detalle": "Cartons 5-lb film bags Mixed Color 32.00-34.75, Orange 30.00-34.75. KERN DISTRICT CALIFORNIA",
+    "precios": "Unchanged",
+    "detalle": "Cartons 5-lb film bags Mixed Color 32.00-34.75, Orange 30.00-34.75. USDA Specialty Crops Market News Washington, DC 20250 Phone ( 202 ) 720-1990 FVWTRDS KERN DISTRICT CALIFORNIA",
     "central": 33.38
    }
   ],
   "coliflor": [
    {
     "origen": "WESTERN ARIZONA",
-    "mov": "41-59*-62",
-    "trading": "Moderate",
+    "mov": "59-62-35",
+    "trading": "early Moderate, late Active",
     "precios": "Higher",
-    "detalle": "Cartons film wrapped White 12s mostly 16.45-19.75, 9s mostly 15.45-18.75, 16s mostly 14.45-17.75. Wide range in price",
-    "central": 18.1
-   },
-   {
-    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
-    "mov": "8-7-15",
-    "trading": "Moderate",
-    "precios": "",
-    "detalle": "",
-    "central": null
+    "detalle": "Cartons film wrapped White 12s mostly 20.95-22.95, 9s and 16s mostly 17.55-20.95. Wide range in price",
+    "central": 21.95
    },
    {
     "origen": "SANTA MARIA CALIFORNIA",
-    "mov": "11-11-14",
+    "mov": "11-14-12",
     "trading": "Moderate",
     "precios": "Generally Unchanged",
     "detalle": "Carton film wrapped White 12s mostly 14.55-16.55",
     "central": 15.55
+   },
+   {
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "7-15-10",
+    "trading": "Moderate",
+    "precios": "Generally Unchanged",
+    "detalle": "Cartons film wrapped White 9s and 12s unofficial prices from trade sources mostly 18.00-21.00. Supplies insufficient and in too few hands to establish a market.  The first F.O.B. report is expected to be issued the week of December 27. SOUTH AND CENTRAL DISTRI",
+    "central": 19.5
    }
   ],
   "apio": [
    {
     "origen": "OXNARD DISTRICT CALIFORNIA",
-    "mov": "66-151-165",
+    "mov": "151-165-91",
     "trading": "Moderate",
-    "precios": "Much Lower",
-    "detalle": "Cartons 2-3 dozen mostly 30.50-33.75; Hearts cartons film bags 18s mostly 31.65-34.75.  Wide range in price",
-    "central": 32.12
+    "precios": "Higher",
+    "detalle": "Cartons 2 - 2 1/2 dozen mostly 34.95-36.95, 3 dozen 36.95-39.95; Hearts cartons film bags 18s mostly 34.95-36.95",
+    "central": 35.95
    },
    {
     "origen": "SANTA MARIA CALIFORNIA",
-    "mov": "36-45-57",
+    "mov": "45-57-29",
     "trading": "Moderate",
     "precios": "Much Lower",
-    "detalle": "Cartons 2 and 2 1/2 dozen mostly 19.55-21.55",
-    "central": 20.55
-   },
-   {
-    "origen": "SALINAS-WATSONVILLE CALIFORNIA",
-    "mov": "116-37-17",
-    "trading": "Moderate",
-    "precios": "Generally Unchanged",
-    "detalle": "ORGANIC cartons 2-2 1/2 dozen 45.95-50.95 (wide range in prices); Hearts cartons film bags 18s supplies insufficient and in too few hands to establish a market",
-    "central": 48.45
+    "detalle": "Cartons 2 and 2 1/2 dozen mostly 23.55-25.55. IMPERIAL, COACHELLA VALLEYS CA, CENTRAL AND WESTERN AZ, MEXICO CROSSINGS THROUGH CALEXICO AND SAN LU Shipments 44-43*- 35---Crossings 2-1-2---",
+    "central": 24.55
    }
   ],
   "boston": [
    {
     "origen": "WESTERN ARIZONA",
-    "mov": "3-2-3",
-    "trading": "early Moderate, late Fairly Slow",
-    "precios": "Generally Unchanged",
-    "detalle": "Cartons 24s mostly 11.75-13.90.  Wide range in price",
-    "central": 12.82
+    "mov": "2-3-2",
+    "trading": "early Fairly Slow, late Moderate",
+    "precios": "Higher",
+    "detalle": "Cartons 24s mostly 14.95-16.95.  Wide range in price",
+    "central": 15.95
    }
   ],
   "hoja_verde": [
    {
     "origen": "WESTERN ARIZONA",
-    "mov": "24-25*-24",
-    "trading": "early Moderate, late Fairly Slow",
-    "precios": "Slightly Lower",
-    "detalle": "Cartons 24s mostly 11.65-13.75. Wide range in price",
-    "central": 12.7
+    "mov": "25-24-17",
+    "trading": "early Fairly Slow",
+    "precios": "Higher",
+    "detalle": "Cartons 24s mostly 14.95-16.95. Wide range in price",
+    "central": 15.95
    },
    {
     "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
-    "mov": "5-9-6",
+    "mov": "9-6-8",
     "trading": "Moderate",
-    "precios": "Slightly Lower",
-    "detalle": "Carton 24s mostly 11.95-13.95",
-    "central": 12.95
+    "precios": "Higher",
+    "detalle": "Carton 24s mostly 13.95-15.95",
+    "central": 14.95
    }
   ],
   "lechuga": [
    {
     "origen": "WESTERN ARIZONA",
-    "mov": "303-308*-313",
-    "trading": "Moderate",
-    "precios": "Slightly Lower",
-    "detalle": "Cartons 24s film lined mostly 10.75-13.90, film wrapped mostly 11.75-14.90; 30s film wrapped mostly 10.75-12.00. Wide range in price",
-    "central": 12.32
+    "mov": "308-313-201",
+    "trading": "early Moderate, late Active",
+    "precios": "Much Higher",
+    "detalle": "Cartons 24s film lined mostly 18.95-20.95, film wrapped mostly 19.95-21.95 ; 30s film wrapped mostly 18.55-20.75. Wide range in price",
+    "central": 19.95
    },
    {
     "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
-    "mov": "39-105-100",
+    "mov": "105-100-87",
     "trading": "Moderate",
-    "precios": "Slightly Lower",
-    "detalle": "Film lined 24s mostly 12.50-13.95, film wrapped 24s mostly 12.95-14.55",
-    "central": 13.22
+    "precios": "Slightly Higher",
+    "detalle": "Film lined 24s mostly 14.50-15.95, film wrapped 24s mostly 14.95-16.45",
+    "central": 15.22
    },
    {
     "origen": "MEXICO CROSSINGS THROUGH TEXAS",
-    "mov": "19-16-19",
-    "trading": "Fairly Slow",
-    "precios": "Generally Unchanged",
-    "detalle": "Cartons 24s film wrapped mostly 11.00-12.00",
-    "central": 11.5
+    "mov": "16-19-12",
+    "trading": "Moderate",
+    "precios": "Much Higher",
+    "detalle": "Cartons 24s film wrapped mostly 14.00-15.00",
+    "central": 14.5
    }
   ],
   "hoja_roja": [
    {
-    "origen": "WESTERN ARIZONA",
-    "mov": "5-5-5",
-    "trading": "early Moderate, late Fairly Slow at Slightly Higher prices",
-    "precios": "Slightly Higher",
-    "detalle": "Cartons 24s mostly 12.50-14.45. Wide range in price",
-    "central": 13.47
+    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
+    "mov": "4-3-5",
+    "trading": "Moderate",
+    "precios": "Higher",
+    "detalle": "Cartons 24s mostly 13.95-15.95",
+    "central": 14.95
    },
    {
-    "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
-    "mov": "1-4-3",
-    "trading": "Moderate",
-    "precios": "Slightly Lower",
-    "detalle": "Cartons 24s mostly 11.95-13.95",
-    "central": 12.95
+    "origen": "WESTERN ARIZONA",
+    "mov": "5-5-4",
+    "trading": "early Fairly Slow, late Moderate",
+    "precios": "Higher",
+    "detalle": "Cartons 24s mostly 14.95-16.95. Wide range in price",
+    "central": 15.95
    }
   ],
   "romana": [
    {
     "origen": "WESTERN ARIZONA",
-    "mov": "259-241*-227",
-    "trading": "early Moderate, late Fairly Slow at Slightly Higher prices",
+    "mov": "241-227-173",
+    "trading": "early Fairly Slow, late Moderate",
     "precios": "Slightly Higher",
-    "detalle": "Cartons 24s mostly 12.00-14.45; Hearts cartons 12 3-count packages mostly 14.75-16.75, cartons film lined 48s mostly 16.50-19.00. Wide range in price",
-    "central": 13.22
+    "detalle": "Cartons 24s mostly 12.50-14.90; Hearts cartons 12 3-count packages mostly 14.75-16.90, cartons film lined 48s mostly 18.75-20.95. Wide range in price",
+    "central": 13.7
    },
    {
     "origen": "IMPERIAL AND COACHELLA VALLEYS CALIFORNIA",
-    "mov": "33-82-73",
+    "mov": "81*-72*-66",
     "trading": "Moderate",
-    "precios": "Generally Unchanged",
-    "detalle": "ORGANIC Cartons 24s mostly 22.95-24.95; Hearts 12 3-count packages mostly 26.75-28.55",
-    "central": 23.95
+    "precios": "Slightly Higher",
+    "detalle": "cartons 24s mostly 13.95-14.95, Hearts cartons 12 3-count packages mostly 17.95-18.95",
+    "central": 14.45
    }
   ]
  },
@@ -261,6 +261,10 @@
    [
     "2026-12-21",
     17.5
+   ],
+   [
+    "2026-12-28",
+    22.0
    ]
   ],
   "brocoli|WESTERN ARIZONA": [
@@ -283,6 +287,10 @@
    [
     "2026-12-21",
     22.85
+   ],
+   [
+    "2026-12-28",
+    30.45
    ]
   ],
   "brocoli|SANTA MARIA CALIFORNIA": [
@@ -305,6 +313,10 @@
    [
     "2026-12-21",
     14.55
+   ],
+   [
+    "2026-12-28",
+    34.7
    ]
   ],
   "brocoli|SALINAS-WATSONVILLE CALIFORNIA": [
@@ -337,6 +349,10 @@
    [
     "2026-12-21",
     24.0
+   ],
+   [
+    "2026-12-28",
+    28.5
    ]
   ],
   "repollo|MEXICO CROSSINGS THROUGH TEXAS": [
@@ -358,6 +374,10 @@
    ],
    [
     "2026-12-21",
+    15.5
+   ],
+   [
+    "2026-12-28",
     15.5
    ]
   ],
@@ -381,6 +401,10 @@
    [
     "2026-12-21",
     12.35
+   ],
+   [
+    "2026-12-28",
+    12.35
    ]
   ],
   "coliflor|SANTA MARIA CALIFORNIA": [
@@ -403,6 +427,10 @@
    [
     "2026-12-21",
     15.55
+   ],
+   [
+    "2026-12-28",
+    15.55
    ]
   ],
   "coliflor|SALINAS-WATSONVILLE CALIFORNIA": [
@@ -423,6 +451,10 @@
    [
     "2026-11-30",
     31.25
+   ],
+   [
+    "2026-12-28",
+    19.5
    ]
   ],
   "apio|SALINAS-WATSONVILLE CALIFORNIA": [
@@ -467,6 +499,10 @@
    [
     "2026-12-21",
     32.12
+   ],
+   [
+    "2026-12-28",
+    35.95
    ]
   ],
   "apio|SANTA MARIA CALIFORNIA": [
@@ -489,6 +525,10 @@
    [
     "2026-12-21",
     20.55
+   ],
+   [
+    "2026-12-28",
+    24.55
    ]
   ],
   "zanahoria|MEXICO CROSSINGS THROUGH TEXAS": [
@@ -511,6 +551,10 @@
    [
     "2026-12-21",
     9.5
+   ],
+   [
+    "2026-12-28",
+    9.5
    ]
   ],
   "zanahoria|PORTS OF ENTRY SOUTH FLORIDA": [
@@ -532,6 +576,10 @@
    ],
    [
     "2026-12-21",
+    33.38
+   ],
+   [
+    "2026-12-28",
     33.38
    ]
   ],
@@ -563,6 +611,10 @@
    [
     "2026-12-21",
     13.22
+   ],
+   [
+    "2026-12-28",
+    15.22
    ]
   ],
   "lechuga|SANTA MARIA CALIFORNIA": [
@@ -591,6 +643,10 @@
    [
     "2026-12-21",
     11.5
+   ],
+   [
+    "2026-12-28",
+    14.5
    ]
   ],
   "lechuga|RED LEAF WESTERN ARIZONA": [
@@ -627,6 +683,10 @@
    [
     "2026-12-21",
     12.82
+   ],
+   [
+    "2026-12-28",
+    15.95
    ]
   ],
   "hoja_verde|WESTERN ARIZONA": [
@@ -645,6 +705,10 @@
    [
     "2026-12-21",
     12.7
+   ],
+   [
+    "2026-12-28",
+    15.95
    ]
   ],
   "hoja_verde|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
@@ -663,6 +727,10 @@
    [
     "2026-12-21",
     12.95
+   ],
+   [
+    "2026-12-28",
+    14.95
    ]
   ],
   "hoja_verde|SANTA MARIA CALIFORNIA": [
@@ -687,6 +755,10 @@
    [
     "2026-12-21",
     13.47
+   ],
+   [
+    "2026-12-28",
+    15.95
    ]
   ],
   "hoja_roja|SANTA MARIA CALIFORNIA": [
@@ -703,6 +775,10 @@
    [
     "2026-12-21",
     13.22
+   ],
+   [
+    "2026-12-28",
+    13.7
    ]
   ],
   "romana|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA": [
@@ -721,6 +797,10 @@
    [
     "2026-12-21",
     23.95
+   ],
+   [
+    "2026-12-28",
+    14.45
    ]
   ],
   "romana|FVWTRDS SANTA MARIA CALIFORNIA": [
@@ -747,6 +827,10 @@
    [
     "2026-12-21",
     13.5
+   ],
+   [
+    "2026-12-28",
+    14.0
    ]
   ],
   "coliflor|WESTERN ARIZONA": [
@@ -761,6 +845,10 @@
    [
     "2026-12-21",
     18.1
+   ],
+   [
+    "2026-12-28",
+    21.95
    ]
   ],
   "apio|IMPERIAL AND COACHELLA VALLEYS CALIFORNIA AND WESTERN ARIZONA": [
@@ -781,12 +869,20 @@
    [
     "2026-12-21",
     12.95
+   ],
+   [
+    "2026-12-28",
+    14.95
    ]
   ],
   "repollo|LOWER RIO GRANDE VALLEY, TEXAS": [
    [
     "2026-12-14",
     16.0
+   ],
+   [
+    "2026-12-28",
+    14.5
    ]
   ],
   "repollo|NORTH, CENTRAL AND SOUTH FLORIDA": [
@@ -799,6 +895,10 @@
    [
     "2026-12-21",
     12.32
+   ],
+   [
+    "2026-12-28",
+    19.95
    ]
   ]
  }
